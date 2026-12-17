@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AF STORE | Admin Panel</title>
+<style>
+:root{--bg:#080808;--panel:#111;--panel2:#171717;--gold:#f6bd25;--gold2:#ffdf75;--muted:#aaa;--line:#332a19;--white:#f7f4ec;--green:#51dc82;--red:#ff7474}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,Arial,sans-serif}
+.wrap{width:min(1200px,94%);margin:auto}.top{position:sticky;top:0;z-index:10;background:#080808ed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:900;font-size:22px;color:var(--gold2)}.brand span{color:#fff}
+button,input,select,textarea{font:inherit}.btn{border:1px solid #5c471e;background:#17130b;color:var(--gold2);border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#ffe18a,#d99b13);color:#1a1204;border:0}.btn.red{border-color:#713333;color:#ff9b9b}.btn.green{border-color:#245e39;color:#79eca0}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}.loginBox{width:min(430px,100%);padding:28px;background:linear-gradient(150deg,#17150f,#0f0f0f);border:1px solid #4a3919;border-radius:18px;box-shadow:0 20px 70px #000}
+h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}.field label{font-size:13px;color:#d8cfbd}.field input,.field select,.field textarea{width:100%;padding:12px;background:#080808;border:1px solid #3b3327;border-radius:9px;color:#fff;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
+.dashboard{padding:30px 0 60px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat{padding:18px;background:#111;border:1px solid #30291b;border-radius:14px}.stat b{font-size:28px;color:var(--gold2)}.stat small{display:block;color:#999;margin-top:4px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}.toolbar select{background:#111;color:#fff;border:1px solid #3b3327;border-radius:9px;padding:10px}
+.orders{display:grid;gap:14px}.order{background:linear-gradient(150deg,#151515,#0e0e0e);border:1px solid #30291b;border-radius:15px;padding:18px}.orderHead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}.orderNo{font-size:20px;font-weight:900;color:var(--gold2)}.meta{color:#999;font-size:12px;margin-top:4px}.badge{display:inline-block;padding:6px 10px;border-radius:99px;font-size:11px;font-weight:900;text-transform:uppercase}.pending{background:#3b2f12;color:#ffe18a}.approved{background:#12351f;color:#7df0a0}.rejected{background:#3b1717;color:#ff9b9b}.delivered{background:#172a3b;color:#83c8ff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.box{padding:14px;border:1px solid #29241b;background:#0b0b0b;border-radius:10px}.box b{color:#ddd}.items{margin:8px 0 0;padding-left:18px;color:#c7c0b2;line-height:1.7}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.reason{color:#ff9b9b;margin-top:8px;font-size:13px}.empty{text-align:center;padding:45px;color:#999;border:1px dashed #3b3327;border-radius:14px}
+.hidden{display:none!important}.error{color:#ff8d8d;margin-top:10px;font-size:13px}.ok{color:#75e99b;margin-top:10px;font-size:13px}
+@media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.nav{min-height:64px}.dashboard{padding-top:20px}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login">
+  <div class="loginBox">
+    <div class="brand">AF <span>STORE</span></div>
+    <h1 style="margin:12px 0 6px">Admin Panel</h1>
+    <p class="sub">Secure login karke customer orders manage karein.</p>
+    <form id="loginForm">
+      <div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div>
+      <div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div>
+      <button class="btn primary" style="width:100%" type="submit">LOGIN</button>
+      <div id="loginMsg"></div>
+    </form>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+<header class="top"><div class="wrap nav">
+  <div class="brand">AF <span>STORE</span> <small style="color:#777;font-size:11px">ADMIN</small></div>
+  <div style="display:flex;gap:8px"><button class="btn" onclick="loadOrders()">↻ Refresh</button><button class="btn red" onclick="logout()">Logout</button></div>
+</div></header>
+
+<main class="wrap dashboard">
+  <div style="display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap">
+    <div><h1>Orders</h1><p class="sub">Yahan website ke tamam customer orders show honge. Payment approve/reject aur UC delivered yahin se karein.</p></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sAll">0</b><small>Total Orders</small></div>
+    <div class="stat"><b id="sPending">0</b><small>Pending Payment</small></div>
+    <div class="stat"><b id="sApproved">0</b><small>Payment Approved</small></div>
+    <div class="stat"><b id="sDelivered">0</b><small>UC Delivered</small></div>
+  </div>
+
+  <div class="toolbar">
+    <select id="filter" onchange="renderOrders()">
+      <option value="all">All Orders</option>
+      <option value="pending">Pending</option>
+      <option value="approved">Payment Approved</option>
+      <option value="rejected">Rejected</option>
+      <option value="delivered">UC Delivered</option>
+    </select>
+    <input id="search" placeholder="Order no / Player ID / PUBG name" oninput="renderOrders()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
+  </div>
+
+  <div id="orders" class="orders"></div>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let orders=[];
+
+function esc(v){
+  return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function money(v){return 'Rs. '+Number(v||0).toLocaleString('en-PK')}
+function statusClass(s){return s==='approved'?'approved':s==='rejected'?'rejected':s==='delivered'?'delivered':'pending'}
+function statusText(s){return s==='approved'?'PAYMENT APPROVED':s==='rejected'?'REJECTED':s==='delivered'?'UC DELIVERED':'PENDING PAYMENT'}
+
+async function isAdmin(){
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  if(!user) return false;
+  const {data,error}=await supabaseClient.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+  if(error) throw error;
+  return !!data;
+}
+
+async function start(){
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session){showLogin();return}
+  try{
+    if(await isAdmin()) showApp(); else {await supabaseClient.auth.signOut(); showLogin('Is account ko admin access nahi mila.');}
+  }catch(e){showLogin(e.message)}
+}
+function showLogin(msg=''){document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');await loadOrders();subscribeRealtime()}
+async function logout(){await supabaseClient.auth.signOut();showLogin('')}
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const msg=document.getElementById('loginMsg');msg.className='';msg.textContent='Logging in...';
+  const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
+  if(error){msg.className='error';msg.textContent=error.message;return}
+  if(!(await isAdmin())){await supabaseClient.auth.signOut();msg.className='error';msg.textContent='Admin access nahi hai.';return}
+  showApp();
+});
+
+async function loadOrders(){
+  const {data,error}=await supabaseClient.from('orders').select('*').order('created_at',{ascending:false});
+  if(error){document.getElementById('orders').innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
+  orders=data||[];renderOrders();
+}
+function renderOrders(){
+  const filter=document.getElementById('filter').value;
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const filtered=orders.filter(o=>{
+    const okFilter=filter==='all' || o.status===filter;
+    const hay=[o.order_number,o.track_id,o.player_id,o.pubg_name].join(' ').toLowerCase();
+    return okFilter && (!q || hay.includes(q));
+  });
+  updateStats();
+  const box=document.getElementById('orders');
+  if(!filtered.length){box.innerHTML='<div class="empty">Is filter mein koi order nahi hai.</div>';return}
+  box.innerHTML=filtered.map(orderCard).join('');
+}
+function updateStats(){
+  document.getElementById('sAll').textContent=orders.length;
+  document.getElementById('sPending').textContent=orders.filter(x=>x.status==='pending').length;
+  document.getElementById('sApproved').textContent=orders.filter(x=>x.status==='approved').length;
+  document.getElementById('sDelivered').textContent=orders.filter(x=>x.status==='delivered').length;
+}
+function orderCard(o){
+  let items=[];
+  try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items||'[]')}catch(_){}
+  const itemHtml=items.map(i=>`<li>${esc(i.name)} × ${esc(i.qty)} — ${money(i.line_total)}</li>`).join('');
+  const created=o.created_at?new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
+  const actions=[];
+  if(o.status==='pending'){
+    actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ Approve Payment</button>`);
+    actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
+  }
+  if(o.status==='approved'){
+    actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 UC Delivered</button>`);
+    actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">Reject</button>`);
+  }
+  if(o.status==='rejected'){
+    actions.push(`<button class="btn" onclick="setStatus('${o.id}','pending')">↺ Move to Pending</button>`);
+  }
+  if(o.status==='delivered'){
+    actions.push(`<button class="btn" onclick="setStatus('${o.id}','approved')">↺ Re-open</button>`);
+  }
+  return `<article class="order">
+    <div class="orderHead">
+      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Track ID: <b style="color:#ddd">${esc(o.track_id||'-')}</b> · ${esc(created)}</div></div>
+      <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
+    </div>
+    <div class="grid">
+      <div class="box"><b>Customer / PUBG</b><div style="margin-top:8px">Name: ${esc(o.pubg_name)}</div><div>Player ID: ${esc(o.player_id)}</div></div>
+      <div class="box"><b>Payment</b><div style="margin-top:8px">${esc(o.payment_method)}</div><div>${esc(o.payment_details||'')}</div></div>
+      <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
+      <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}</div></div>
+    </div>
+    ${o.rejection_reason?`<div class="reason">Rejection reason: ${esc(o.rejection_reason)}</div>`:''}
+    <div class="actions">${actions.join('')}</div>
+  </article>`;
+}
+async function setStatus(id,status){
+  const patch={status};
+  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
+  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
+  const {error}=await supabaseClient.from('orders').update(patch).eq('id',id);
+  if(error) alert(error.message); else await loadOrders();
+}
+async function rejectOrder(id){
+  const reason=prompt('Reject payment ki wajah likhein:');
+  if(reason===null)return;
+  const {error}=await supabaseClient.from('orders').update({status:'rejected',rejection_reason:reason.trim()||'Payment not verified'}).eq('id',id);
+  if(error) alert(error.message); else await loadOrders();
+}
+function subscribeRealtime(){
+  supabaseClient.channel('afstore-orders-admin')
+    .on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>loadOrders())
+    .subscribe();
+}
+start();
+</script>
+</body>
+</html>
