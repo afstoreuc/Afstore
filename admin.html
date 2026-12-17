@@ -155,6 +155,7 @@ function orderCard(o){
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','pending')">↺ Move to Pending</button>`);
   }
   if(o.status==='delivered'){
+    actions.push(`<button class="btn" onclick="resendDeliveryEmail('${o.id}')">📧 Resend Delivery Email</button>`);
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','approved')">↺ Re-open</button>`);
   }
   return `<article class="order">
@@ -205,6 +206,19 @@ async function setStatus(id,status){
     }catch(emailErr){console.error('Customer delivery email failed:',emailErr);alert('Order UC Delivered mark ho gaya, lekin customer email send nahi ho saki.');}
   }
   await loadOrders();
+}
+async function resendDeliveryEmail(id){
+  const order=orders.find(o=>o.id===id);
+  if(!order?.order_number)return alert('Order number nahi mila.');
+  if(!order.customer_email)return alert('Is order ke sath customer email saved nahi hai.');
+  if(!confirm(`Kya ${order.customer_email} par delivery receipt dobara bhejni hai?`))return;
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('send-delivery-email',{body:{order_number:order.order_number}});
+    if(error){console.error('Delivery email resend failed:',error);alert('Email send nahi ho saki. Supabase/Resend configuration check karein.');}
+    else if(data?.ok)alert('Delivery email dobara send kar di gayi.');
+    else if(data?.skipped)alert('Email skip hui: '+(data.reason||'customer email missing'));
+    else alert('Email status confirm nahi ho saka.');
+  }catch(err){console.error(err);alert('Email send karte waqt error aaya.');}
 }
 async function rejectOrder(id){
   const reason=prompt('Reject payment ki wajah likhein:');
