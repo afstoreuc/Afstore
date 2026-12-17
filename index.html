@@ -118,31 +118,42 @@ async function submitOrder(e){
     line_total:Number(x.price*x.qty)
   }));
 
+  // Generate IDs in the browser so placing an order never needs
+  // a SELECT permission on the public orders table.
+  const now=Date.now();
+  const random=Math.random().toString(36).slice(2,8).toUpperCase();
+  const orderNo=`AF-${String(now).slice(-6)}`;
+  const trackId=`AFTRK-${random}${String(now).slice(-4)}`;
+
   const btn=e.submitter || e.target.querySelector('button[type="submit"]');
   if(btn){btn.disabled=true;btn.textContent='UPLOADING PAYMENT...';}
+
+  let uploadedPath='';
 
   try{
     const safeExt=screenshot.type==='image/png'?'png':(screenshot.type==='image/webp'?'webp':'jpg');
     const uniquePart=(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const screenshotPath=`payments/${uniquePart}.${safeExt}`;
+    uploadedPath=`payments/${uniquePart}.${safeExt}`;
 
     const {error:uploadError}=await supabaseClient
       .storage
       .from('payment-screenshots')
-      .upload(screenshotPath,screenshot,{
+      .upload(uploadedPath,screenshot,{
         cacheControl:'3600',
         contentType:screenshot.type,
         upsert:false
       });
 
-    if(uploadError) throw uploadError;
+    if(uploadError) throw new Error(`Screenshot upload failed: ${uploadError.message}`);
 
     const {data:publicData}=supabaseClient
       .storage
       .from('payment-screenshots')
-      .getPublicUrl(screenshotPath);
+      .getPublicUrl(uploadedPath);
 
     const payload={
+      order_number:orderNo,
+      track_id:trackId,
       pubg_name:pubgName,
       player_id:playerId,
       payment_method:method,
@@ -157,13 +168,13 @@ async function submitOrder(e){
 
     if(btn)btn.textContent='PLACING ORDER...';
 
-    const {data,error}=await supabaseClient
+    // Do NOT call .select() here. Public customers must be able
+    // to create an order without being able to read other orders.
+    const {error}=await supabaseClient
       .from('orders')
-      .insert(payload)
-      .select('order_number,track_id')
-      .single();
+      .insert(payload);
 
-    if(error) throw error;
+    if(error) throw new Error(`Order save failed: ${error.message}`);
 
     closeCheckout();
     cart=[];
@@ -172,20 +183,35 @@ async function submitOrder(e){
     try{localStorage.removeItem('afstore_cart');}catch(_){}
     updateCart();
 
-    const orderNo=data.order_number || 'AF-ORDER';
-    const trackId=data.track_id || orderNo;
     toast(`Order ${orderNo} submit ho gaya`);
     setTimeout(()=>{
-      alert(`AF STORE ORDER RECEIVED\n\nOrder No: ${orderNo}\nTrack ID: ${trackId}\n\nPayment screenshot bhi order ke sath admin panel mein available hai.`);
+      alert(`AF STORE ORDER RECEIVED
+
+Order No: ${orderNo}
+Track ID: ${trackId}
+
+Payment screenshot bhi admin panel mein available hai.`);
     },300);
   }catch(err){
     console.error(err);
+
+    // If the DB insert fails after the screenshot upload, remove the
+    // orphan screenshot so Storage does not fill with unused files.
+    if(uploadedPath){
+      try{
+        await supabaseClient.storage.from('payment-screenshots').remove([uploadedPath]);
+      }catch(_){}
+    }
+
     toast('Order submit nahi ho saka. Dobara try karein.');
-    alert('Order submit nahi ho saka.\n\n' + (err.message || 'Unknown error'));
+    alert('Order submit nahi ho saka.
+
+' + (err.message || 'Unknown error'));
   }finally{
     if(btn){btn.disabled=false;btn.textContent='PLACE ORDER';}
   }
 }
+
 function quickEnquiry(e){e.preventDefault();const msg=`Assalam-o-Alaikum AF STORE. Message: ${document.getElementById('qMessage').value}`;window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`,'_blank')}
 function showPaymentDetails(){const method=document.getElementById('payment').value;const box=document.getElementById('paymentInfo');box.innerHTML=method==='JazzCash Till ID'?'<b>JazzCash Till ID</b><br>Business Name: HA COMPUTER SHOP<br>Till ID: 980247291':`<b>${method}</b><br>Account Title: Afzaal Hassan<br>Account Number: 03284192094`}
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}

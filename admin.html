@@ -172,7 +172,7 @@ function orderCard(o){
       <div class="screenshotWrap">
         <b>Payment Screenshot</b>
         <div style="margin-top:10px">
-          <img src="${esc(o.screenshot_path)}" alt="Payment Screenshot" loading="lazy">
+          <img src="${esc(o.screenshot_path)}" alt="Payment Screenshot" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="meta" style="display:none;margin-top:8px;color:#ff9b9b">Screenshot load nahi ho saka. View Full Screenshot button try karein.</div>
         </div>
         <div class="screenshotActions">
           <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener">🖼️ View Full Screenshot</a>
