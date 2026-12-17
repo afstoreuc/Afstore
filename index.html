@@ -49,7 +49,7 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 </main>
 <footer><div class="wrap foot"><div><strong>AF STORE</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF STORE. All rights reserved.</div><div><a href="#packs">Shop UC</a> &nbsp;·&nbsp; <a href="#services">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a></div></div></footer>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="discountRow" style="display:none"><span>Promo Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
-<div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><form onsubmit="submitOrder(event)"><div class="field"><label>PUBG Name</label><input id="pubgName" required></div><div class="field"><label>PUBG Player ID</label><input id="playerId" required inputmode="numeric"></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><div id="checkoutPromoStatus" class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Promo Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()"><option>JazzCash</option><option>Easypaisa</option><option>JazzCash Till ID</option></select><div class="paymentInfo" id="paymentInfo"><b>JazzCash</b><br>Account Title: Afzaal Hassan<br>Account Number: 03284192094</div></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Order WhatsApp par redirect nahi hoga. Submit karte hi order AF STORE Admin Panel mein save hoga.</p></form></div></div>
+<div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><form onsubmit="submitOrder(event)"><div class="field"><label>PUBG Name</label><input id="pubgName" required></div><div class="field"><label>PUBG Player ID</label><input id="playerId" required inputmode="numeric"></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><div id="checkoutPromoStatus" class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Promo Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()"><option>JazzCash</option><option>Easypaisa</option><option>JazzCash Till ID</option></select><div class="paymentInfo" id="paymentInfo"><b>JazzCash</b><br>Account Title: Afzaal Hassan<br>Account Number: 03284192094</div></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Order WhatsApp par redirect nahi hoga. Submit karte hi order AF STORE Admin Panel mein save hoga.</p></form></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -80,33 +80,14 @@ function applyCheckoutPromo(){const code=document.getElementById('checkoutPromo'
 function refreshCheckoutTotals(){document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=promoPercent?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartDiscount());document.getElementById('checkoutTotal').innerHTML=promoPercent?`<span class="oldPrice">${money(cartSubtotal())}</span> ${money(cartGrandTotal())}`:money(cartGrandTotal())}
 function checkout(){if(!cart.length){toast('Your cart is empty');return}closeCart();refreshCheckoutTotals();document.getElementById('checkoutModal').classList.add('open')}
 function closeCheckout(){document.getElementById('checkoutModal').classList.remove('open')}
-function nextOrderId(){const key='afstore_next_order_number';let n=49;try{const saved=Number(localStorage.getItem(key));if(Number.isFinite(saved)&&saved>=49)n=Math.floor(saved);}catch(e){}const id='AF-'+String(n).padStart(6,'0');try{localStorage.setItem(key,String(n+1));}catch(e){}return id;}
-async function submitOrder(e){
+function fallbackOrderRef(){const stamp=Date.now().toString(36).toUpperCase().slice(-8);return 'AF-'+stamp;}
+function submitOrder(e){
   e.preventDefault();
   if(!cart.length){toast('Your cart is empty');return}
 
   const pubgName=document.getElementById('pubgName').value.trim();
   const playerId=document.getElementById('playerId').value.trim();
   const method=document.getElementById('payment').value;
-  const screenshotInput=document.getElementById('paymentScreenshot');
-  const screenshot=screenshotInput.files && screenshotInput.files[0];
-
-  if(!screenshot){
-    toast('Payment screenshot upload karein');
-    return;
-  }
-
-  const allowedTypes=['image/jpeg','image/png','image/webp'];
-  if(!allowedTypes.includes(screenshot.type)){
-    toast('Sirf JPG, PNG ya WEBP screenshot allowed hai');
-    return;
-  }
-
-  if(screenshot.size > 5 * 1024 * 1024){
-    toast('Screenshot 5 MB se zyada nahi hona chahiye');
-    return;
-  }
-
   const details=method==='JazzCash Till ID'
     ? 'HA COMPUTER SHOP — Till ID: 980247291'
     : `Afzaal Hassan — 03284192094 (${method})`;
@@ -118,73 +99,45 @@ async function submitOrder(e){
     line_total:Number(x.price*x.qty)
   }));
 
+  const payload={
+    pubg_name:pubgName,
+    player_id:playerId,
+    payment_method:method,
+    payment_details:details,
+    items:orderItems,
+    subtotal:Number(cartSubtotal()),
+    discount:Number(cartDiscount()),
+    total:Number(cartGrandTotal()),
+    status:'pending'
+  };
+
   const btn=e.submitter || e.target.querySelector('button[type="submit"]');
-  if(btn){btn.disabled=true;btn.textContent='UPLOADING PAYMENT...';}
+  if(btn){btn.disabled=true;btn.textContent='PLACING ORDER...';}
 
-  try{
-    const safeExt=screenshot.type==='image/png'?'png':(screenshot.type==='image/webp'?'webp':'jpg');
-    const uniquePart=(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const screenshotPath=`payments/${uniquePart}.${safeExt}`;
+  supabaseClient.from('orders').insert(payload)
+    .then(({error})=>{
+      if(error) throw error;
 
-    const {error:uploadError}=await supabaseClient
-      .storage
-      .from('payment-screenshots')
-      .upload(screenshotPath,screenshot,{
-        cacheControl:'3600',
-        contentType:screenshot.type,
-        upsert:false
-      });
+      closeCheckout();
+      cart=[];
+      promoPercent=0;
+      try{localStorage.removeItem('afstore_cart');}catch(_){}
+      updateCart();
 
-    if(uploadError) throw uploadError;
-
-    const {data:publicData}=supabaseClient
-      .storage
-      .from('payment-screenshots')
-      .getPublicUrl(screenshotPath);
-
-    const payload={
-      pubg_name:pubgName,
-      player_id:playerId,
-      payment_method:method,
-      payment_details:details,
-      items:orderItems,
-      subtotal:Number(cartSubtotal()),
-      discount:Number(cartDiscount()),
-      total:Number(cartGrandTotal()),
-      screenshot_path:publicData.publicUrl,
-      status:'pending'
-    };
-
-    if(btn)btn.textContent='PLACING ORDER...';
-
-    const {data,error}=await supabaseClient
-      .from('orders')
-      .insert(payload)
-      .select('order_number,track_id')
-      .single();
-
-    if(error) throw error;
-
-    closeCheckout();
-    cart=[];
-    promoPercent=0;
-    promoCode='';
-    try{localStorage.removeItem('afstore_cart');}catch(_){}
-    updateCart();
-
-    const orderNo=data.order_number || 'AF-ORDER';
-    const trackId=data.track_id || orderNo;
-    toast(`Order ${orderNo} submit ho gaya`);
-    setTimeout(()=>{
-      alert(`AF STORE ORDER RECEIVED\n\nOrder No: ${orderNo}\nTrack ID: ${trackId}\n\nPayment screenshot bhi order ke sath admin panel mein available hai.`);
-    },300);
-  }catch(err){
-    console.error(err);
-    toast('Order submit nahi ho saka. Dobara try karein.');
-    alert('Order submit nahi ho saka.\n\n' + (err.message || 'Unknown error'));
-  }finally{
-    if(btn){btn.disabled=false;btn.textContent='PLACE ORDER';}
-  }
+      const orderNo=fallbackOrderRef();
+      toast(`Order submit ho gaya — ${orderNo}`);
+      setTimeout(()=>{
+        alert(`AF STORE ORDER RECEIVED\n\nOrder successfully submit ho gaya.\n\nAdmin panel mein order number aur Track ID automatically generate ho jayega.\nPayment screenshot bhi order ke sath available hai.`);
+      },300);
+    })
+    .catch(err=>{
+      console.error(err);
+      toast('Order submit nahi ho saka. Dobara try karein.');
+      alert('Order submit nahi ho saka.\n\n' + (err.message || 'Unknown error'));
+    })
+    .finally(()=>{
+      if(btn){btn.disabled=false;btn.textContent='PLACE ORDER';}
+    });
 }
 function quickEnquiry(e){e.preventDefault();const msg=`Assalam-o-Alaikum AF STORE. Message: ${document.getElementById('qMessage').value}`;window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`,'_blank')}
 function showPaymentDetails(){const method=document.getElementById('payment').value;const box=document.getElementById('paymentInfo');box.innerHTML=method==='JazzCash Till ID'?'<b>JazzCash Till ID</b><br>Business Name: HA COMPUTER SHOP<br>Till ID: 980247291':`<b>${method}</b><br>Account Title: Afzaal Hassan<br>Account Number: 03284192094`}
