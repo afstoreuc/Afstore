@@ -204,9 +204,7 @@ Payment screenshot bhi admin panel mein available hai.`);
     }
 
     toast('Order submit nahi ho saka. Dobara try karein.');
-    alert('Order submit nahi ho saka.
-
-' + (err.message || 'Unknown error'));
+    alert('Order submit nahi ho saka.\n\n' + (err.message || 'Unknown error'));
   }finally{
     if(btn){btn.disabled=false;btn.textContent='PLACE ORDER';}
   }
