@@ -227,6 +227,24 @@ async function submitOrder(e){
     const orderNo=created?.order_number;
     if(!orderNo) throw new Error('Order number generate nahi hua.');
 
+    // Send a new-order notification to AF STORE email.
+    // Email failure must NOT cancel a successfully saved customer order.
+    try{
+      const {error:emailError}=await supabaseClient.functions.invoke('send-order-notification',{
+        body:{
+          order_number:orderNo,
+          pubg_name:pubgName,
+          player_id:playerId,
+          payment_method:method,
+          total:Number(cartGrandTotal()),
+          items:orderItems
+        }
+      });
+      if(emailError) console.warn('Order email notification failed:',emailError);
+    }catch(emailErr){
+      console.warn('Order email notification failed:',emailErr);
+    }
+
     closeCheckout();
     cart=[];
     promoPercent=0;
