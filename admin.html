@@ -16,6 +16,9 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}.toolbar select{background:#111;color:#fff;border:1px solid #3b3327;border-radius:9px;padding:10px}
 .orders{display:grid;gap:14px}.order{background:linear-gradient(150deg,#151515,#0e0e0e);border:1px solid #30291b;border-radius:15px;padding:18px}.orderHead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}.orderNo{font-size:20px;font-weight:900;color:var(--gold2)}.meta{color:#999;font-size:12px;margin-top:4px}.badge{display:inline-block;padding:6px 10px;border-radius:99px;font-size:11px;font-weight:900;text-transform:uppercase}.pending{background:#3b2f12;color:#ffe18a}.approved{background:#12351f;color:#7df0a0}.rejected{background:#3b1717;color:#ff9b9b}.delivered{background:#172a3b;color:#83c8ff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.box{padding:14px;border:1px solid #29241b;background:#0b0b0b;border-radius:10px}.box b{color:#ddd}.items{margin:8px 0 0;padding-left:18px;color:#c7c0b2;line-height:1.7}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.reason{color:#ff9b9b;margin-top:8px;font-size:13px}.empty{text-align:center;padding:45px;color:#999;border:1px dashed #3b3327;border-radius:14px}
+.screenshotWrap{margin-top:14px;padding:14px;border:1px solid #29241b;background:#0b0b0b;border-radius:10px}
+.screenshotWrap img{display:block;width:min(420px,100%);max-height:420px;object-fit:contain;border-radius:10px;border:1px solid #3b3327;background:#050505}
+.screenshotActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .hidden{display:none!important}.error{color:#ff8d8d;margin-top:10px;font-size:13px}.ok{color:#75e99b;margin-top:10px;font-size:13px}
 @media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.nav{min-height:64px}.dashboard{padding-top:20px}}
@@ -44,7 +47,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 
 <main class="wrap dashboard">
   <div style="display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap">
-    <div><h1>Orders</h1><p class="sub">Yahan website ke tamam customer orders show honge. Payment approve/reject aur UC delivered yahin se karein.</p></div>
+    <div><h1>Orders</h1><p class="sub">Yahan website ke tamam customer orders show honge. Payment screenshot, approve/reject aur UC delivered yahin se karein.</p></div>
   </div>
 
   <div class="stats">
@@ -165,6 +168,21 @@ function orderCard(o){
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
       <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}</div></div>
     </div>
+    ${o.screenshot_path ? `
+      <div class="screenshotWrap">
+        <b>Payment Screenshot</b>
+        <div style="margin-top:10px">
+          <img src="${esc(o.screenshot_path)}" alt="Payment Screenshot" loading="lazy">
+        </div>
+        <div class="screenshotActions">
+          <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener">🖼️ View Full Screenshot</a>
+          <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener" download>⬇ Download</a>
+        </div>
+      </div>` : `
+      <div class="screenshotWrap">
+        <b>Payment Screenshot</b>
+        <div class="meta" style="margin-top:8px">Is order ke sath payment screenshot available nahi hai.</div>
+      </div>`}
     ${o.rejection_reason?`<div class="reason">Rejection reason: ${esc(o.rejection_reason)}</div>`:''}
     <div class="actions">${actions.join('')}</div>
   </article>`;
