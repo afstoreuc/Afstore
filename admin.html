@@ -123,7 +123,7 @@ function renderOrders(){
   const q=document.getElementById('search').value.trim().toLowerCase();
   const filtered=orders.filter(o=>{
     const okFilter=filter==='all' || o.status===filter;
-    const hay=[o.order_number,o.track_id,o.player_id,o.pubg_name].join(' ').toLowerCase();
+    const hay=[o.order_number,o.player_id,o.pubg_name].join(' ').toLowerCase();
     return okFilter && (!q || hay.includes(q));
   });
   updateStats();
@@ -159,7 +159,7 @@ function orderCard(o){
   }
   return `<article class="order">
     <div class="orderHead">
-      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Track ID: <b style="color:#ddd">${esc(o.track_id||'-')}</b> · ${esc(created)}</div></div>
+      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Order No. hi Track ID hai · ${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:#ddd">${esc(o.order_number)}</b>`:''}</div></div>
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
     </div>
     <div class="grid">
@@ -185,6 +185,7 @@ function orderCard(o){
       </div>`}
     ${o.rejection_reason?`<div class="reason">Rejection reason: ${esc(o.rejection_reason)}</div>`:''}
     <div class="actions">${actions.join('')}</div>
+    ${o.status==='delivered'?`<div class="ok" style="margin-top:10px">✓ Receipt unlocked for customer. Receipt No: ${esc(o.order_number)}</div>`:''}
   </article>`;
 }
 async function setStatus(id,status){
