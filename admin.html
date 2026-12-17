@@ -65,7 +65,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
       <option value="rejected">Rejected</option>
       <option value="delivered">UC Delivered</option>
     </select>
-    <input id="search" placeholder="Order no / Player ID / PUBG name" oninput="renderOrders()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
+    <input id="search" placeholder="Order no / Player ID / PUBG name / Email" oninput="renderOrders()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
   </div>
 
   <div id="orders" class="orders"></div>
@@ -123,7 +123,7 @@ function renderOrders(){
   const q=document.getElementById('search').value.trim().toLowerCase();
   const filtered=orders.filter(o=>{
     const okFilter=filter==='all' || o.status===filter;
-    const hay=[o.order_number,o.player_id,o.pubg_name].join(' ').toLowerCase();
+    const hay=[o.order_number,o.player_id,o.pubg_name,o.customer_email].join(' ').toLowerCase();
     return okFilter && (!q || hay.includes(q));
   });
   updateStats();
@@ -163,7 +163,7 @@ function orderCard(o){
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
     </div>
     <div class="grid">
-      <div class="box"><b>Customer / PUBG</b><div style="margin-top:8px">Name: ${esc(o.pubg_name)}</div><div>Player ID: ${esc(o.player_id)}</div></div>
+      <div class="box"><b>Customer / PUBG</b><div style="margin-top:8px">Name: ${esc(o.pubg_name)}</div><div>Player ID: ${esc(o.player_id)}</div><div style="margin-top:7px;overflow-wrap:anywhere">Email: ${o.customer_email?`<a href="mailto:${esc(o.customer_email)}" style="color:var(--gold2)">${esc(o.customer_email)}</a>`:`<span class="meta">Not provided</span>`}</div></div>
       <div class="box"><b>Payment</b><div style="margin-top:8px">${esc(o.payment_method)}</div><div>${esc(o.payment_details||'')}</div></div>
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
       <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}</div></div>
@@ -189,11 +189,22 @@ function orderCard(o){
   </article>`;
 }
 async function setStatus(id,status){
+  const order=orders.find(o=>o.id===id);
   const patch={status};
   if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
   if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
   const {error}=await supabaseClient.from('orders').update(patch).eq('id',id);
-  if(error) alert(error.message); else await loadOrders();
+  if(error){alert(error.message);return}
+  if(status==='delivered' && order?.order_number){
+    try{
+      const {data,error:emailError}=await supabaseClient.functions.invoke('send-delivery-email',{body:{order_number:order.order_number}});
+      if(emailError){console.error('Customer delivery email failed:',emailError);alert('Order UC Delivered mark ho gaya, lekin customer email send nahi ho saki. Email service/configuration check karein.');}
+      else if(data?.skipped){alert('Order UC Delivered mark ho gaya. Customer email available nahi thi, is liye notification skip hui.');}
+      else if(data?.ok){alert('Order UC Delivered mark ho gaya aur customer ko delivery email bhej di gayi.');}
+      else{alert('Order UC Delivered mark ho gaya, lekin email status confirm nahi ho saka.');}
+    }catch(emailErr){console.error('Customer delivery email failed:',emailErr);alert('Order UC Delivered mark ho gaya, lekin customer email send nahi ho saki.');}
+  }
+  await loadOrders();
 }
 async function rejectOrder(id){
   const reason=prompt('Reject payment ki wajah likhein:');
