@@ -41,6 +41,16 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 @keyframes afFade{from{opacity:0}to{opacity:1}}@keyframes afPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:420px){.af-dialog{padding:24px 17px 18px;border-radius:18px}.af-actions button{flex:1;min-width:0}}
 
+
+/* AF STORE rejection reason selector */
+.af-reason-modal{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:16px;background:#000d;backdrop-filter:blur(6px)}
+.af-reason-modal.show{display:flex}.af-reason-dialog{width:min(440px,100%);padding:24px 20px;background:linear-gradient(155deg,#1b1913,#090909 75%);border:1px solid #9a711e;border-radius:18px;box-shadow:0 22px 80px #000;color:#f8f2e4}
+.af-reason-dialog h3{margin:0 0 8px;color:#ffdf85;font-size:20px}.af-reason-dialog p{margin:0 0 16px;color:#cfc5b1;font-size:13px;line-height:1.5}
+.af-reason-dialog label{display:block;text-align:left;color:#e8c66f;font-size:12px;font-weight:800;margin:12px 0 7px}
+.af-reason-dialog select,.af-reason-dialog textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #6b511e;border-radius:10px;background:#090909;color:#fff;font:inherit;outline:none}
+.af-reason-dialog textarea{min-height:94px;resize:vertical}.af-reason-dialog select:focus,.af-reason-dialog textarea:focus{border-color:#f6bd25;box-shadow:0 0 0 3px #f6bd251c}
+.af-reason-actions{display:flex;gap:10px;margin-top:18px}.af-reason-actions button{flex:1;padding:12px;border-radius:10px;border:1px solid #70551e;background:#211b10;color:#f8d77f;font-weight:900;cursor:pointer}.af-reason-actions .primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}
+
 </style>
 </head>
 <body>
@@ -125,6 +135,31 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 </main>
 </div>
 
+
+<div id="afReasonModal" class="af-reason-modal" role="dialog" aria-modal="true" aria-labelledby="afReasonTitle">
+  <div class="af-reason-dialog">
+    <h3 id="afReasonTitle">✕ Reject Order – AF STORE</h3>
+    <p>Customer ko rejection ki wajah isi selection ke mutabiq show hogi.</p>
+    <label for="afReasonSelect">Rejection Reason Select Karein</label>
+    <select id="afReasonSelect">
+      <option value="">-- Reason Select Karein --</option>
+      <option>Fake Player ID</option>
+      <option>Player Name Galt Hai</option>
+      <option>Fake Payment Screenshot</option>
+      <option>Payment Ka Screenshot Bhaijo</option>
+      <option>Payment Kam Send Ki Hai | Payment Pori Send Kare</option>
+      <option value="__custom__">Custom Reason Type</option>
+    </select>
+    <div id="afCustomReasonWrap" class="hidden">
+      <label for="afCustomReason">Apni Custom Reason Likhein</label>
+      <textarea id="afCustomReason" maxlength="500" placeholder="Rejection ki wajah type karein..."></textarea>
+    </div>
+    <div class="af-reason-actions">
+      <button type="button" id="afReasonCancel">CANCEL</button>
+      <button type="button" class="primary" id="afReasonConfirm">REJECT ORDER</button>
+    </div>
+  </div>
+</div>
 
 <div id="afModal" class="af-modal" role="dialog" aria-modal="true" aria-labelledby="afModalTitle">
   <div class="af-dialog" id="afDialog" data-kind="info">
@@ -329,11 +364,38 @@ async function resendDeliveryEmail(id){
     else alert('Email status confirm nahi ho saka.');
   }catch(err){console.error(err);alert('Email send karte waqt error aaya.');}
 }
+async function chooseRejectionReason(){
+  const modal=document.getElementById('afReasonModal');
+  const select=document.getElementById('afReasonSelect');
+  const customWrap=document.getElementById('afCustomReasonWrap');
+  const custom=document.getElementById('afCustomReason');
+  select.value='';custom.value='';customWrap.classList.add('hidden');modal.classList.add('show');
+  return new Promise(resolve=>{
+    const cleanup=()=>{modal.classList.remove('show');select.removeEventListener('change',onChange);document.getElementById('afReasonCancel').removeEventListener('click',onCancel);document.getElementById('afReasonConfirm').removeEventListener('click',onConfirm);document.removeEventListener('keydown',onKey)};
+    const finish=value=>{cleanup();resolve(value)};
+    const onChange=()=>{const isCustom=select.value==='__custom__';customWrap.classList.toggle('hidden',!isCustom);if(isCustom)custom.focus()};
+    const onCancel=()=>finish(null);
+    const onConfirm=()=>{let reason=select.value;if(!reason){alert('Pehle rejection reason select karein.');return}if(reason==='__custom__'){reason=custom.value.trim();if(!reason){alert('Custom reason likhein.');custom.focus();return}}finish(reason)};
+    const onKey=e=>{if(e.key==='Escape')onCancel();if(e.key==='Enter'&&e.target!==custom)onConfirm()};
+    select.addEventListener('change',onChange);document.getElementById('afReasonCancel').addEventListener('click',onCancel);document.getElementById('afReasonConfirm').addEventListener('click',onConfirm);document.addEventListener('keydown',onKey);
+  });
+}
 async function rejectOrder(id){
-  const reason=await prompt('Reject payment ki wajah likhein:');
+  const order=orders.find(o=>o.id===id);
+  if(!order){alert('Order nahi mila. Refresh karke dobara try karein.');return;}
+  const reason=await chooseRejectionReason();
   if(reason===null)return;
-  const {error}=await supabaseClient.from('orders').update({status:'rejected',rejection_reason:reason.trim()||'Payment not verified'}).eq('id',id);
-  if(error) alert(error.message); else await loadOrders();
+  const {error}=await supabaseClient.from('orders').update({status:'rejected',rejection_reason:reason}).eq('id',id);
+  if(error){alert('Order reject nahi ho saka: '+error.message);return;}
+  await loadOrders();
+  if(!order.customer_email){alert('Order reject ho gaya. Customer email saved nahi thi, is liye email send nahi hui. Tracking page par rejection reason show hogi.');return;}
+  try{
+    const {data,error:emailError}=await supabaseClient.functions.invoke('send-rejection-email',{body:{order_number:order.order_number}});
+    if(emailError){console.error('Rejection email failed:',emailError);alert('Order reject ho gaya aur Tracking par reason show hogi, lekin customer email send nahi ho saki. Email service configuration check karein.');}
+    else if(data?.skipped){alert('Order reject ho gaya. Email skip hui: '+(data.reason||'customer email missing')+'. Tracking par reason show hogi.');}
+    else if(data?.ok){alert('Order reject ho gaya aur customer ko rejection email send kar di gayi.');}
+    else{alert('Order reject ho gaya, lekin email status confirm nahi ho saka. Tracking par reason show hogi.');}
+  }catch(emailErr){console.error('Rejection email failed:',emailErr);alert('Order reject ho gaya aur Tracking par reason show hogi, lekin customer email send nahi ho saki.');}
 }
 async function deleteOrder(id){
   const order=orders.find(o=>o.id===id);
