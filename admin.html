@@ -14,11 +14,14 @@ button,input,select,textarea{font:inherit}.btn{border:1px solid #5c471e;backgrou
 h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}.field label{font-size:13px;color:#d8cfbd}.field input,.field select,.field textarea{width:100%;padding:12px;background:#080808;border:1px solid #3b3327;border-radius:9px;color:#fff;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
 .dashboard{padding:30px 0 60px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat{padding:18px;background:#111;border:1px solid #30291b;border-radius:14px}.stat b{font-size:28px;color:var(--gold2)}.stat small{display:block;color:#999;margin-top:4px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}.toolbar select{background:#111;color:#fff;border:1px solid #3b3327;border-radius:9px;padding:10px}
+.navRight{display:flex;align-items:center;gap:10px;margin-left:auto;position:relative}.adminName{color:var(--gold2);font-weight:900;font-size:14px;text-align:right;max-width:190px;overflow-wrap:anywhere}.menuToggle{width:42px;height:40px;padding:8px 10px;display:grid;align-content:center;gap:5px}.menuToggle span{display:block;height:2px;width:20px;background:var(--gold2);border-radius:3px}.menuPanel{position:absolute;right:0;top:calc(100% + 10px);width:205px;padding:8px;background:#111;border:1px solid #5c471e;border-radius:12px;box-shadow:0 14px 36px #000b;z-index:30}.menuPanel .btn{display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px}.menuPanel.hidden{display:none!important}
+@media(max-width:480px){.adminName{font-size:12px;max-width:145px}.menuPanel{width:190px}}
 .orders{display:grid;gap:14px}.order{background:linear-gradient(150deg,#151515,#0e0e0e);border:1px solid #30291b;border-radius:15px;padding:18px}.orderHead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}.orderNo{font-size:20px;font-weight:900;color:var(--gold2)}.meta{color:#999;font-size:12px;margin-top:4px}.badge{display:inline-block;padding:6px 10px;border-radius:99px;font-size:11px;font-weight:900;text-transform:uppercase}.pending{background:#3b2f12;color:#ffe18a}.approved{background:#12351f;color:#7df0a0}.rejected{background:#3b1717;color:#ff9b9b}.delivered{background:#172a3b;color:#83c8ff}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.box{padding:14px;border:1px solid #29241b;background:#0b0b0b;border-radius:10px}.box b{color:#ddd}.items{margin:8px 0 0;padding-left:18px;color:#c7c0b2;line-height:1.7}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.reason{color:#ff9b9b;margin-top:8px;font-size:13px}.empty{text-align:center;padding:45px;color:#999;border:1px dashed #3b3327;border-radius:14px}
 .screenshotWrap{margin-top:14px;padding:14px;border:1px solid #29241b;background:#0b0b0b;border-radius:10px}
 .screenshotWrap img{display:block;width:min(420px,100%);max-height:420px;object-fit:contain;border-radius:10px;border:1px solid #3b3327;background:#050505}
 .screenshotActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.reviewReply{margin-top:13px;padding:14px;border:1px solid #59451f;background:linear-gradient(145deg,#17140d,#0c0c0c);border-radius:12px}.reviewReply label{display:block;color:var(--gold2);font-weight:800;font-size:13px;margin-bottom:8px}.reviewReply textarea{width:100%;min-height:88px;resize:vertical;padding:12px;background:#080808;border:1px solid #3b3327;border-radius:9px;color:#fff;outline:none;line-height:1.5}.reviewReply textarea:focus{border-color:var(--gold)}.reviewReply .replySaved{color:#79eca0;font-size:12px;margin-top:7px}
 .hidden{display:none!important}.error{color:#ff8d8d;margin-top:10px;font-size:13px}.ok{color:#75e99b;margin-top:10px;font-size:13px}
 @media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.nav{min-height:64px}.dashboard{padding-top:20px}}
@@ -58,7 +61,18 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <div id="appView" class="hidden">
 <header class="top"><div class="wrap nav">
   <div class="brand">AF <span>STORE</span> <small style="color:#777;font-size:11px">ADMIN</small></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="showSection('ordersSection')">Orders</button><button class="btn" onclick="showSection('reviewsSection');loadReviews()">⭐ Reviews</button><button class="btn" onclick="loadOrders()">↻ Refresh</button><button class="btn red" onclick="logout()">Logout</button></div>
+  <div class="navRight">
+    <span id="adminIdentity" class="adminName">ADMIN</span>
+    <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Open admin menu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
+    <div id="adminMenu" class="menuPanel hidden">
+      <label class="btn" for="adminAvatarFile">Admin DP</label>
+      <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadAdminAvatar();closeAdminMenu()">
+      <button class="btn" onclick="showSection('ordersSection');closeAdminMenu()">Orders</button>
+      <button class="btn" onclick="showSection('reviewsSection');loadReviews();closeAdminMenu()">⭐ Reviews</button>
+      <button class="btn" onclick="loadOrders();closeAdminMenu()">↻ Refresh</button>
+      <button class="btn red" onclick="logout()">Logout</button>
+    </div>
+  </div>
 </div></header>
 
 <main class="wrap dashboard">
@@ -90,7 +104,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 
   <section id="reviewsSection" class="hidden">
     <div style="display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap">
-      <div><h1>Customer Reviews</h1><p class="sub">Customer reviews ko approve karke website par publish karein, ya remove karein.</p></div>
+      <div><h1>Customer Reviews</h1><p class="sub">Customer reviews ko approve, reply, publish ya remove karein.</p></div>
       <button class="btn" onclick="loadReviews()">↻ Refresh Reviews</button>
     </div>
     <div class="stats" style="grid-template-columns:repeat(3,1fr)">
@@ -155,6 +169,19 @@ function confirm(message){return afPopup({title:'Please Confirm',message,kind:'w
 function prompt(message){return afPopup({title:'Enter Details',message,kind:'warning',icon:'✎',input:true,placeholder:'Yahan type karein',confirmText:'Submit',cancelText:'Cancel'})}
 
 
+function toggleAdminMenu(){
+  const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
+  const opening=menu.classList.contains('hidden');
+  menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));
+}
+function closeAdminMenu(){
+  document.getElementById('adminMenu').classList.add('hidden');
+  document.getElementById('adminMenuToggle').setAttribute('aria-expanded','false');
+}
+document.addEventListener('click',e=>{
+  const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
+  if(menu&&!menu.contains(e.target)&&button&&!button.contains(e.target))closeAdminMenu();
+});
 function showSection(sectionId){
   document.getElementById('ordersSection').classList.toggle('hidden',sectionId!=='ordersSection');
   document.getElementById('reviewsSection').classList.toggle('hidden',sectionId!=='reviewsSection');
@@ -183,7 +210,7 @@ async function start(){
   }catch(e){showLogin(e.message)}
 }
 function showLogin(msg=''){document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');await loadOrders();subscribeRealtime()}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF STORE':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';document.getElementById('adminIdentity').textContent=label+' ADMIN';await loadOrders();subscribeRealtime()}
 async function logout(){await supabaseClient.auth.signOut();showLogin('')}
 document.getElementById('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -325,50 +352,35 @@ async function deleteOrder(id){
 }
 
 async function loadReviews(){
-  const box=document.getElementById('reviews');
-  box.innerHTML='<div class="empty">Reviews load ho rahe hain...</div>';
-  const {data,error}=await supabaseClient.from('customer_reviews')
-    .select('id,customer_name,rating,review_text,is_approved,created_at')
-    .order('created_at',{ascending:false});
-  if(error){
-    box.innerHTML='<div class="empty">Reviews load nahi ho sake: '+esc(error.message)+'</div>';
-    return;
-  }
-  reviews=data||[];
-  renderReviews();
+ const box=document.getElementById('reviews');box.innerHTML='<div class="empty">Reviews load ho rahe hain...</div>';
+ const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,user_id,rating,review_text,review_image_url,is_approved,admin_reply,created_at').order('created_at',{ascending:false});
+ if(error){box.innerHTML='<div class="empty">Reviews load nahi ho sake: '+esc(error.message)+'</div>';return}
+ reviews=data||[];
+ const ids=reviews.map(r=>r.id),uids=[...new Set(reviews.map(r=>r.user_id).filter(Boolean))];
+ const [p,rr]=await Promise.all([
+  uids.length?supabaseClient.from('af_profiles').select('user_id,avatar_url,is_verified,is_admin').in('user_id',uids):Promise.resolve({data:[]}),
+  ids.length?supabaseClient.from('review_replies').select('id,review_id,user_id,reply_text,created_at').in('review_id',ids).order('created_at',{ascending:true}):Promise.resolve({data:[]})
+ ]);
+ reviewProfiles=p.data||[];reviewReplies=rr.data||[];renderReviews();
 }
+let reviewProfiles=[],reviewReplies=[];
 function renderReviews(){
-  const filter=document.getElementById('reviewFilter').value;
-  const q=document.getElementById('reviewSearch').value.trim().toLowerCase();
-  const filtered=reviews.filter(r=>{
-    const statusOk=filter==='all'||(filter==='approved'?r.is_approved:!r.is_approved);
-    const hay=[r.customer_name,r.review_text].join(' ').toLowerCase();
-    return statusOk&&(!q||hay.includes(q));
-  });
-  document.getElementById('rAll').textContent=reviews.length;
-  document.getElementById('rPending').textContent=reviews.filter(r=>!r.is_approved).length;
-  document.getElementById('rApproved').textContent=reviews.filter(r=>r.is_approved).length;
-  const box=document.getElementById('reviews');
-  if(!filtered.length){box.innerHTML='<div class="empty">Is filter mein koi review nahi hai.</div>';return}
-  box.innerHTML=filtered.map(r=>{
-    const date=r.created_at?new Date(r.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
-    const stars='★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))+'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0)));
-    const actions=r.is_approved
-      ? `<button class="btn" onclick="setReviewApproval('${r.id}',false)">↺ Unapprove</button>`
-      : `<button class="btn green" onclick="setReviewApproval('${r.id}',true)">✓ Approve & Publish</button>`;
-    return `<article class="order">
-      <div class="orderHead">
-        <div><div class="orderNo">${esc(r.customer_name)}</div><div class="meta">${esc(date)} · ${Number(r.rating)||0}/5 stars</div></div>
-        <span class="badge ${r.is_approved?'approved':'pending'}">${r.is_approved?'PUBLISHED':'PENDING'}</span>
-      </div>
-      <div class="box" style="margin-top:14px">
-        <div style="color:var(--gold2);font-size:20px;letter-spacing:2px">${stars}</div>
-        <div style="margin-top:8px;line-height:1.6;overflow-wrap:anywhere">${esc(r.review_text)}</div>
-      </div>
-      <div class="actions">${actions}<button class="btn red" onclick="removeReview('${r.id}')">✕ Remove Review</button></div>
-    </article>`;
-  }).join('');
+ const filter=document.getElementById('reviewFilter').value,q=document.getElementById('reviewSearch').value.trim().toLowerCase();
+ const filtered=reviews.filter(r=>{const ok=filter==='all'||(filter==='approved'?r.is_approved:!r.is_approved);return ok&&(!q||[r.customer_name,r.review_text,r.admin_reply].join(' ').toLowerCase().includes(q))});
+ document.getElementById('rAll').textContent=reviews.length;document.getElementById('rPending').textContent=reviews.filter(r=>!r.is_approved).length;document.getElementById('rApproved').textContent=reviews.filter(r=>r.is_approved).length;
+ const box=document.getElementById('reviews');if(!filtered.length){box.innerHTML='<div class="empty">Is filter mein koi review nahi hai.</div>';return}
+ box.innerHTML=filtered.map(r=>{
+  const date=r.created_at?new Date(r.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'',stars='★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))+'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0)));
+  const profile=reviewProfiles.find(x=>x.user_id===r.user_id),verified=!!profile?.is_verified;
+  const tickButton=r.user_id?`<button class="btn ${verified?'green':''}" onclick="toggleCustomerTick('${r.user_id}',${!verified})">${verified?'✓ Remove Yellow Tick':'✓ Approve Yellow Tick'}</button>`:'';
+  const replies=reviewReplies.filter(x=>x.review_id===r.id).map(x=>`<div class="box" style="margin-top:8px"><b>${esc(x.reply_text)}</b><div class="actions"><button class="btn red" onclick="removeCustomerReply('${x.id}')">Remove Reply</button></div></div>`).join('');
+  return `<article class="order"><div class="orderHead"><div><div class="orderNo">${esc(r.customer_name)} ${verified?'<span class="badge approved">✓ VERIFIED</span>':''}</div><div class="meta">${esc(date)} · ${Number(r.rating)||0}/5 stars</div></div><span class="badge ${r.is_approved?'approved':'pending'}">${r.is_approved?'PUBLISHED':'PENDING'}</span></div><div class="box" style="margin-top:14px"><div style="color:var(--gold2);font-size:20px;letter-spacing:2px">${stars}</div><div style="margin-top:8px;line-height:1.6;overflow-wrap:anywhere">${esc(r.review_text)}</div>${r.review_image_url?`<a href="${esc(r.review_image_url)}" target="_blank"><img src="${esc(r.review_image_url)}" alt="Review attachment" style="display:block;max-width:min(100%,420px);max-height:360px;object-fit:contain;margin-top:12px;border:1px solid var(--gold);border-radius:10px"></a>`:''}</div><div class="reviewReply"><label>✍️ AF STORE Reply</label><textarea id="reply-${r.id}" maxlength="1200" placeholder="Customer ke review ka jawab yahan likhein...">${esc(r.admin_reply||'')}</textarea><div class="actions"><button class="btn primary" onclick="saveReviewReply('${r.id}')">${r.admin_reply?'↻ Update Reply':'✓ Save Reply'}</button>${r.admin_reply?`<button class="btn red" onclick="clearReviewReply('${r.id}')">Remove Reply</button>`:''}</div></div><div class="box" style="margin-top:12px"><b>Customer Replies (${reviewReplies.filter(x=>x.review_id===r.id).length})</b>${replies||'<p class="sub">No customer replies yet.</p>'}</div><div class="actions">${r.is_approved?`<button class="btn" onclick="setReviewApproval('${r.id}',false)">↺ Unapprove</button>`:`<button class="btn green" onclick="setReviewApproval('${r.id}',true)">✓ Approve & Publish</button>`}${tickButton}<button class="btn red" onclick="removeReview('${r.id}')">✕ Remove Review</button></div></article>`;
+ }).join('');
 }
+async function toggleCustomerTick(userId,enabled){const {error}=await supabaseClient.from('af_profiles').upsert({user_id:userId,is_verified:enabled,updated_at:new Date().toISOString()});if(error){await alert('Yellow Tick update nahi hua: '+error.message);return}await loadReviews();}
+async function removeCustomerReply(id){if(!await confirm('Kya aap customer reply remove karna chahte hain?'))return;const {error}=await supabaseClient.from('review_replies').delete().eq('id',id);if(error){await alert('Reply remove nahi hui: '+error.message);return}await loadReviews()}
+async function uploadAdminAvatar(){const {data:{user}}=await supabaseClient.auth.getUser();const file=document.getElementById('adminAvatarFile')?.files?.[0];if(!user||!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){await alert('JPG, PNG ya WEBP image 5 MB se kam honi chahiye.');return}const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=`${user.id}/admin-avatar-${Date.now()}.${ext}`;const {error:upErr}=await supabaseClient.storage.from('af-community-media').upload(path,file,{contentType:file.type});if(upErr){await alert('Admin DP upload nahi hui: '+upErr.message);return}const url=supabaseClient.storage.from('af-community-media').getPublicUrl(path).data.publicUrl;const displayName=user.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'AF STORE';const {error}=await supabaseClient.from('af_profiles').upsert({user_id:user.id,display_name:displayName,avatar_url:url,avatar_path:path,updated_at:new Date().toISOString()});if(error){await alert('Admin profile update nahi hua: '+error.message);return}await alert('Admin profile photo update ho gayi.');}
+
 async function setReviewApproval(id,approved){
   const label=approved?'approve and publish':'unapprove';
   if(!await confirm(`Kya aap ye review ${label} karna chahte hain?`))return;
@@ -376,6 +388,24 @@ async function setReviewApproval(id,approved){
   if(error){alert('Review update nahi hua: '+error.message);return}
   await loadReviews();
 }
+
+async function saveReviewReply(id){
+  const field=document.getElementById(`reply-${id}`);
+  const reply=field?.value.trim()||'';
+  if(!reply){await alert('Reply khali hai. Pehle customer ke liye jawab likhein.');field?.focus();return}
+  const {error}=await supabaseClient.from('customer_reviews').update({admin_reply:reply}).eq('id',id);
+  if(error){await alert('Reply save nahi ho saka: '+error.message);return}
+  await loadReviews();
+  await alert('AF STORE ka reply successfully save ho gaya.');
+}
+async function clearReviewReply(id){
+  if(!await confirm('Kya aap is review ka admin reply remove karna chahte hain?'))return;
+  const {error}=await supabaseClient.from('customer_reviews').update({admin_reply:null}).eq('id',id);
+  if(error){await alert('Reply remove nahi ho saka: '+error.message);return}
+  await loadReviews();
+  await alert('Admin reply remove kar diya gaya.');
+}
+
 async function removeReview(id){
   if(!await confirm('Kya aap is customer review ko permanently remove karna chahte hain?'))return;
   const {error}=await supabaseClient.from('customer_reviews').delete().eq('id',id);
