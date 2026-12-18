@@ -22,6 +22,22 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .hidden{display:none!important}.error{color:#ff8d8d;margin-top:10px;font-size:13px}.ok{color:#75e99b;margin-top:10px;font-size:13px}
 @media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.nav{min-height:64px}.dashboard{padding-top:20px}}
+
+/* AF STORE branded popup system */
+.af-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.76);backdrop-filter:blur(7px)}
+.af-modal.show{display:flex;animation:afFade .18s ease-out}
+.af-dialog{width:min(430px,100%);position:relative;overflow:hidden;padding:27px 23px 22px;text-align:center;background:linear-gradient(155deg,#1b1913,#101010 68%);border:1px solid #6b511e;border-radius:22px;box-shadow:0 24px 90px #000,0 0 35px #e0a51a17;animation:afPop .22s ease-out}
+.af-dialog:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#a9750b,#ffe28a,#bd8412)}
+.af-icon{width:62px;height:62px;margin:0 auto 15px;border-radius:20px;display:grid;place-items:center;font-size:29px;background:#2b2414;border:1px solid #6b511e;color:#ffdc79}
+.af-dialog[data-kind="success"] .af-icon{background:#10291b;border-color:#286c42;color:#73eca0}
+.af-dialog[data-kind="error"] .af-icon{background:#321919;border-color:#793737;color:#ff9b9b}
+.af-dialog[data-kind="warning"] .af-icon{background:#302512;border-color:#76531c;color:#ffd27a}
+.af-dialog h3{font-size:20px;margin:0 0 9px;color:#ffe4a0}.af-dialog p{margin:0;color:#d2cbbb;line-height:1.6;font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+.af-dialog input{width:100%;margin-top:17px;padding:13px 14px;border:1px solid #5c4824;border-radius:11px;background:#090909;color:#fff;outline:none}.af-dialog input:focus{border-color:#f6bd25;box-shadow:0 0 0 3px #f6bd251c}
+.af-actions{display:flex;gap:10px;justify-content:center;margin-top:22px}.af-actions button{min-width:105px;border-radius:11px;padding:11px 17px;font-weight:800;cursor:pointer;border:1px solid #55421f;background:#211b10;color:#f8d77f}.af-actions .af-primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}.af-actions .af-danger{border:1px solid #743b3b;background:#351919;color:#ffb0b0}
+@keyframes afFade{from{opacity:0}to{opacity:1}}@keyframes afPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:420px){.af-dialog{padding:24px 17px 18px;border-radius:18px}.af-actions button{flex:1;min-width:0}}
+
 </style>
 </head>
 <body>
@@ -42,10 +58,11 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <div id="appView" class="hidden">
 <header class="top"><div class="wrap nav">
   <div class="brand">AF <span>STORE</span> <small style="color:#777;font-size:11px">ADMIN</small></div>
-  <div style="display:flex;gap:8px"><button class="btn" onclick="loadOrders()">↻ Refresh</button><button class="btn red" onclick="logout()">Logout</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="showSection('ordersSection')">Orders</button><button class="btn" onclick="showSection('reviewsSection');loadReviews()">⭐ Reviews</button><button class="btn" onclick="loadOrders()">↻ Refresh</button><button class="btn red" onclick="logout()">Logout</button></div>
 </div></header>
 
 <main class="wrap dashboard">
+  <section id="ordersSection">
   <div style="display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap">
     <div><h1>Orders</h1><p class="sub">Yahan website ke tamam customer orders show honge. Payment screenshot, approve/reject aur UC delivered yahin se karein.</p></div>
   </div>
@@ -69,7 +86,40 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
   </div>
 
   <div id="orders" class="orders"></div>
+  </section>
+
+  <section id="reviewsSection" class="hidden">
+    <div style="display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap">
+      <div><h1>Customer Reviews</h1><p class="sub">Customer reviews ko approve karke website par publish karein, ya remove karein.</p></div>
+      <button class="btn" onclick="loadReviews()">↻ Refresh Reviews</button>
+    </div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat"><b id="rAll">0</b><small>Total Reviews</small></div>
+      <div class="stat"><b id="rPending">0</b><small>Pending Approval</small></div>
+      <div class="stat"><b id="rApproved">0</b><small>Published</small></div>
+    </div>
+    <div class="toolbar">
+      <select id="reviewFilter" onchange="renderReviews()">
+        <option value="all">All Reviews</option>
+        <option value="pending">Pending</option>
+        <option value="approved">Approved / Published</option>
+      </select>
+      <input id="reviewSearch" placeholder="Search customer name or review" oninput="renderReviews()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
+    </div>
+    <div id="reviews" class="orders"><div class="empty">Reviews load ho rahe hain...</div></div>
+  </section>
 </main>
+</div>
+
+
+<div id="afModal" class="af-modal" role="dialog" aria-modal="true" aria-labelledby="afModalTitle">
+  <div class="af-dialog" id="afDialog" data-kind="info">
+    <div class="af-icon" id="afModalIcon">✦</div>
+    <h3 id="afModalTitle">AF STORE</h3>
+    <p id="afModalMessage"></p>
+    <input id="afModalInput" class="hidden" autocomplete="off">
+    <div class="af-actions" id="afModalActions"></div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -78,6 +128,37 @@ const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let orders=[];
+let reviews=[];
+
+// Branded AF STORE replacements for browser alert / confirm / prompt.
+function afPopup({title='AF STORE',message='',kind='info',icon='✦',input=false,placeholder='',confirmText='OK',cancelText='Cancel',danger=false}){
+  return new Promise(resolve=>{
+    const modal=document.getElementById('afModal'),dialog=document.getElementById('afDialog');
+    const field=document.getElementById('afModalInput'),actions=document.getElementById('afModalActions');
+    document.getElementById('afModalTitle').textContent=title;
+    document.getElementById('afModalMessage').textContent=String(message??'');
+    document.getElementById('afModalIcon').textContent=icon;
+    dialog.dataset.kind=kind;field.classList.toggle('hidden',!input);field.value='';field.placeholder=placeholder;
+    actions.innerHTML='';
+    const finish=value=>{modal.classList.remove('show');document.removeEventListener('keydown',onKey);resolve(value)};
+    const onKey=e=>{if(e.key==='Escape')finish(input?null:false);if(e.key==='Enter'&&input){e.preventDefault();finish(field.value)}};
+    const cancel=document.createElement('button');cancel.type='button';cancel.textContent=cancelText;cancel.onclick=()=>finish(input?null:false);
+    const ok=document.createElement('button');ok.type='button';ok.textContent=confirmText;ok.className=danger?'af-danger':'af-primary';ok.onclick=()=>finish(input?field.value:true);
+    if(input){actions.append(cancel,ok)}else if(cancelText){actions.append(cancel,ok)}else{actions.append(ok)}
+    modal.classList.add('show');document.addEventListener('keydown',onKey);
+    if(input)setTimeout(()=>field.focus(),30);else ok.focus();
+    modal.onclick=e=>{if(e.target===modal)finish(input?null:false)};
+  });
+}
+function alert(message){return afPopup({title:'AF STORE',message,kind:/nahi|nahi hua|error|failed|permission|confirm nahi/i.test(String(message))?'error':'success',icon:/nahi|error|failed|permission/i.test(String(message))?'⚠':'✓',cancelText:''})}
+function confirm(message){return afPopup({title:'Please Confirm',message,kind:'warning',icon:'?',confirmText:'Yes, Continue',cancelText:'Cancel'})}
+function prompt(message){return afPopup({title:'Enter Details',message,kind:'warning',icon:'✎',input:true,placeholder:'Yahan type karein',confirmText:'Submit',cancelText:'Cancel'})}
+
+
+function showSection(sectionId){
+  document.getElementById('ordersSection').classList.toggle('hidden',sectionId!=='ordersSection');
+  document.getElementById('reviewsSection').classList.toggle('hidden',sectionId!=='reviewsSection');
+}
 
 function esc(v){
   return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -158,6 +239,7 @@ function orderCard(o){
     actions.push(`<button class="btn" onclick="resendDeliveryEmail('${o.id}')">📧 Resend Delivery Email</button>`);
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','approved')">↺ Re-open</button>`);
   }
+  actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
   return `<article class="order">
     <div class="orderHead">
       <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Order No. hi Track ID hai · ${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:#ddd">${esc(o.order_number)}</b>`:''}</div></div>
@@ -211,7 +293,7 @@ async function resendDeliveryEmail(id){
   const order=orders.find(o=>o.id===id);
   if(!order?.order_number)return alert('Order number nahi mila.');
   if(!order.customer_email)return alert('Is order ke sath customer email saved nahi hai.');
-  if(!confirm(`Kya ${order.customer_email} par delivery receipt dobara bhejni hai?`))return;
+  if(!await confirm(`Kya ${order.customer_email} par delivery receipt dobara bhejni hai?`))return;
   try{
     const {data,error}=await supabaseClient.functions.invoke('send-delivery-email',{body:{order_number:order.order_number}});
     if(error){console.error('Delivery email resend failed:',error);alert('Email send nahi ho saki. Supabase/Resend configuration check karein.');}
@@ -221,11 +303,86 @@ async function resendDeliveryEmail(id){
   }catch(err){console.error(err);alert('Email send karte waqt error aaya.');}
 }
 async function rejectOrder(id){
-  const reason=prompt('Reject payment ki wajah likhein:');
+  const reason=await prompt('Reject payment ki wajah likhein:');
   if(reason===null)return;
   const {error}=await supabaseClient.from('orders').update({status:'rejected',rejection_reason:reason.trim()||'Payment not verified'}).eq('id',id);
   if(error) alert(error.message); else await loadOrders();
 }
+async function deleteOrder(id){
+  const order=orders.find(o=>o.id===id);
+  if(!order)return alert('Order nahi mila. Refresh karke dobara try karein.');
+  const expected=String(order.order_number||'').trim();
+  if(!expected)return alert('Order number verify nahi ho saka; delete cancel kar diya gaya.');
+  if(!await confirm(`WARNING: Order ${expected} permanently delete hoga. Ye action undo nahi ho sakta. Continue?`))return;
+  const typed=await prompt(`Safety check: is order ko delete karne ke liye Order Number exactly type karein:\n${expected}`);
+  if(typed===null || typed.trim()!==expected){alert('Order Number match nahi hua. Order delete nahi kiya gaya.');return;}
+  const {data,error}=await supabaseClient.from('orders').delete().eq('id',id).select('id').maybeSingle();
+  if(error){alert('Order delete nahi hua: '+error.message);return;}
+  if(!data){alert('Order delete nahi hua. Admin permission ya order status check karein.');return;}
+  orders=orders.filter(o=>o.id!==id);
+  renderOrders();
+  alert(`Order ${expected} permanently delete kar diya gaya.`);
+}
+
+async function loadReviews(){
+  const box=document.getElementById('reviews');
+  box.innerHTML='<div class="empty">Reviews load ho rahe hain...</div>';
+  const {data,error}=await supabaseClient.from('customer_reviews')
+    .select('id,customer_name,rating,review_text,is_approved,created_at')
+    .order('created_at',{ascending:false});
+  if(error){
+    box.innerHTML='<div class="empty">Reviews load nahi ho sake: '+esc(error.message)+'</div>';
+    return;
+  }
+  reviews=data||[];
+  renderReviews();
+}
+function renderReviews(){
+  const filter=document.getElementById('reviewFilter').value;
+  const q=document.getElementById('reviewSearch').value.trim().toLowerCase();
+  const filtered=reviews.filter(r=>{
+    const statusOk=filter==='all'||(filter==='approved'?r.is_approved:!r.is_approved);
+    const hay=[r.customer_name,r.review_text].join(' ').toLowerCase();
+    return statusOk&&(!q||hay.includes(q));
+  });
+  document.getElementById('rAll').textContent=reviews.length;
+  document.getElementById('rPending').textContent=reviews.filter(r=>!r.is_approved).length;
+  document.getElementById('rApproved').textContent=reviews.filter(r=>r.is_approved).length;
+  const box=document.getElementById('reviews');
+  if(!filtered.length){box.innerHTML='<div class="empty">Is filter mein koi review nahi hai.</div>';return}
+  box.innerHTML=filtered.map(r=>{
+    const date=r.created_at?new Date(r.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
+    const stars='★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))+'☆'.repeat(5-Math.max(0,Math.min(5,Number(r.rating)||0)));
+    const actions=r.is_approved
+      ? `<button class="btn" onclick="setReviewApproval('${r.id}',false)">↺ Unapprove</button>`
+      : `<button class="btn green" onclick="setReviewApproval('${r.id}',true)">✓ Approve & Publish</button>`;
+    return `<article class="order">
+      <div class="orderHead">
+        <div><div class="orderNo">${esc(r.customer_name)}</div><div class="meta">${esc(date)} · ${Number(r.rating)||0}/5 stars</div></div>
+        <span class="badge ${r.is_approved?'approved':'pending'}">${r.is_approved?'PUBLISHED':'PENDING'}</span>
+      </div>
+      <div class="box" style="margin-top:14px">
+        <div style="color:var(--gold2);font-size:20px;letter-spacing:2px">${stars}</div>
+        <div style="margin-top:8px;line-height:1.6;overflow-wrap:anywhere">${esc(r.review_text)}</div>
+      </div>
+      <div class="actions">${actions}<button class="btn red" onclick="removeReview('${r.id}')">✕ Remove Review</button></div>
+    </article>`;
+  }).join('');
+}
+async function setReviewApproval(id,approved){
+  const label=approved?'approve and publish':'unapprove';
+  if(!await confirm(`Kya aap ye review ${label} karna chahte hain?`))return;
+  const {error}=await supabaseClient.from('customer_reviews').update({is_approved:approved}).eq('id',id);
+  if(error){alert('Review update nahi hua: '+error.message);return}
+  await loadReviews();
+}
+async function removeReview(id){
+  if(!await confirm('Kya aap is customer review ko permanently remove karna chahte hain?'))return;
+  const {error}=await supabaseClient.from('customer_reviews').delete().eq('id',id);
+  if(error){alert('Review remove nahi hua: '+error.message);return}
+  await loadReviews();
+}
+
 function subscribeRealtime(){
   supabaseClient.channel('afstore-orders-admin')
     .on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>loadOrders())
