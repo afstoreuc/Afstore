@@ -268,7 +268,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 .reviewStars button:not(.active){color:#969083}
 .reviewStars button.active{color:#ffc537}
 .light .reviewStars button.active{color:#a76600!important}
-.light :is(.successPoster,.receiptPoster,.af-reject-card,.toast){--gold2:#ffdf75;--muted:#d8d2c5;--white:#fff;color:#fff}
+.light :is(.successPoster,.toast){--gold2:#ffdf75;--muted:#d8d2c5;--white:#fff;color:#fff}
 .trackForm input,.reviewFormCard,.reviewListCard,.afReviewIdentity,.field{min-width:0}
 .reviewFormCard,.reviewListCard,.trackCard,.afAccountBox,.modalBox{overflow-wrap:anywhere}
 .trackPanel .timelineConnector{flex:0 1 16px}
@@ -287,6 +287,42 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 #idPicker .choice[aria-pressed=true]{background:var(--pickerActive);font-weight:700}
 #idPicker .choice[aria-pressed=true]:after{content:'✓'}
 #idPicker button:focus-visible,.idTrigger:focus-visible,.trackForm input:focus-visible{outline:2px solid #c78a08;outline-offset:-3px}
+/* Customer receipts and rejection notices */
+.light :is(.receiptModal,.af-reject-overlay){background:rgba(48,36,12,.46)}
+.light .receiptWrap,.light .af-reject-card{
+ background:#fffdf7;color:#261e10;border-color:#b17b15;
+ box-shadow:0 0 0 3px #ffe39c88,0 16px 55px #28180044
+}
+.light .receiptPoster,.light .af-reject-card{
+ background:linear-gradient(150deg,#fff2c9 0%,#fffdf7 34%,#fffaf0 100%);color:#261e10
+}
+.light :is(.receiptPoster,.af-reject-card):before{border-color:#dec387}
+.light :is(.receiptTop,.receiptFooter,.receiptInfoBox,.receiptTotals,.receiptNote,.af-reject-note,.af-reject-details,.af-reject-row,.receiptLine.total,.receiptTable td,.receiptTable th){border-color:#dfcc9e}
+.light :is(.receiptBrand,.receiptNoLabel,.receiptFooter b,.receiptPoster .receiptTable th,.receiptInfoBox label,.af-reject-crown,.af-reject-brand,.af-reject-tag,.af-reject-row b,.af-reject-footer,.af-reject-card .af-reject-closex){color:#805100;text-shadow:none}
+.light :is(.receiptNo,.receiptTitle h2,.receiptInfoBox strong,.receiptPoster .receiptTable td,.receiptLine){color:#241c0f}
+.light :is(.receiptTag,.receiptTitle p,.receiptFooter span,.af-reject-note,.receiptNote){color:#534732}
+.light .receiptPoster .receiptTable td span{color:#63553d!important}
+.light :is(.receiptInfoBox,.receiptPoster .receiptTable,.receiptTotals,.af-reject-details,.af-reject-note){background:#fff}
+.light .receiptNote{background:#fcf4df}
+.light .receiptSectionTitle{background:linear-gradient(90deg,#ffce56,#ffe8ab);color:#382500}
+.light :is(.receiptDelivered,.receiptSuccess){background:#e7f8ed;color:#0b6132;border-color:#51a06d}
+.light :is(.receiptLine.discount,.receiptLine.total,.receiptSuccess strong,.receiptInfoBox strong[style]){color:#0b6132!important}
+.light .receiptSuccess span{color:#234f32}
+.light .af-reject-title{background:linear-gradient(90deg,#9e1e25,#bc222b,#9e1e25);border-color:#921520;text-shadow:none}
+.light .af-reject-reason{background:#fff1ef;border-color:#d78c85;color:#791b19}
+.light .af-reject-reason small{color:#922428}
+.af-reject-card:before{display:none}
+.af-reject-card{outline:1px solid #6b501e;outline-offset:-8px}
+.light .af-reject-card{outline-color:#dec387}
+.af-reject-reason{overflow-wrap:anywhere;white-space:pre-wrap}
+.light .af-reject-actions button:last-child,.light .receiptPdfAction{background:#fffbef;color:#684200;border-color:#b78424;box-shadow:none}
+.light .receiptCloseAction{background:#ac2027;box-shadow:none}
+.light .receiptAction{animation:none;box-shadow:0 2px 6px #79540020}
+@media print{
+ #receiptModal,#receiptModal *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #receiptModal .receiptPoster{overflow:visible}
+ #receiptModal .receiptTable tr,#receiptModal .receiptFooter{break-inside:avoid}
+}
 </style>
 <div class="quickTools"><button id="langButton" onclick="languageToggle()">Roman Urdu</button><button id="modeButton" onclick="themeToggle()">☀ Light</button><button onclick="showUpdates()">🔔 <span>Updates</span></button><button id="installApp" onclick="installStore()">Install App</button></div>
 <div id="shopNotice" hidden></div>
@@ -1089,10 +1125,20 @@ function showRejectPopup(o){
 }
 function showRejectPopupOnce(o){const key='af_rejection_popup_seen_'+String(o.order_number||'').toUpperCase();let seen=false;try{seen=localStorage.getItem(key)==='1'}catch(_){}if(seen)return;showRejectPopup(o);try{localStorage.setItem(key,'1')}catch(_){} }
 function closeRejectPopup(){document.getElementById('afRejectOverlay').classList.remove('show')}
+function receiptImageOptions(){
+ return {backgroundColor:document.body.classList.contains('light')?'#fffdf7':'#080808',scale:2,useCORS:true,onclone(doc){
+   const card=doc.getElementById('afRejectCard');
+   if(card){
+     card.style.maxHeight='none';card.style.overflow='visible';card.scrollTop=0;
+     card.parentElement.style.alignItems='flex-start';
+     card.querySelectorAll('.af-reject-closex,.af-reject-actions').forEach(el=>el.style.display='none')
+   }
+ }}
+}
 async function saveRejectReasonPic(){
  const card=document.getElementById('afRejectCard');
  if(typeof html2canvas!=='function'){alert('Picture save feature load nahi hui. Page refresh karke dobara try karein.');return}
- try{const canvas=await html2canvas(card,{backgroundColor:'#080808',scale:2,useCORS:true});const a=document.createElement('a');a.download='AF-STORE-Rejection-Receipt.png';a.href=canvas.toDataURL('image/png');a.click()}catch(e){console.error(e);alert('Picture save nahi ho saki. Screenshot le sakte hain.')}
+ try{const canvas=await html2canvas(card,receiptImageOptions());const a=document.createElement('a');a.download='AF-STORE-Rejection-Receipt.png';a.href=canvas.toDataURL('image/png');a.click()}catch(e){console.error(e);alert('Picture save nahi ho saki. Screenshot le sakte hain.')}
 }
 
 function receiptRows(items){
@@ -1147,7 +1193,7 @@ async function saveReceiptImage(){
   if(!poster){toast('Receipt pehle open karein');return}
   if(typeof window.html2canvas!=='function'){toast('Image save load nahi ho saka. Internet check karke dobara try karein.');return}
   try{
-    const canvas=await html2canvas(poster,{backgroundColor:'#080808',scale:2,useCORS:true});
+    const canvas=await html2canvas(poster,receiptImageOptions());
     const link=document.createElement('a');
     link.download='AF-STORE-Receipt-'+orderNo+'.png';
     link.href=canvas.toDataURL('image/png');
