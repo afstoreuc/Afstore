@@ -87,6 +87,32 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 
 <main class="wrap dashboard">
   <section id="ordersSection">
+<details id="promoManager" class="box" style="margin-bottom:20px" ontoggle="if(this.open)loadPromos()">
+<summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">PROMO CODES · Manage Discounts</summary>
+<style>
+#promoManager{min-width:0}#promoForm[hidden]{display:none}#promoForm{border:1px solid #644719;padding:15px;border-radius:12px;scroll-margin-top:86px}
+#promoForm label{display:grid;gap:6px;min-width:0}#promoForm input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--gold)}
+#promoForm .check{display:flex;align-items:center;gap:9px;padding:6px 0;overflow-wrap:anywhere}
+#promoManager small{display:block;color:#c7bdab;line-height:1.55}
+#promoManager .scope{background:#0b0b0b;border:1px solid #453721;border-radius:9px;padding:11px}
+#promoManager .scope summary{color:var(--gold2);cursor:pointer;font-weight:800}
+#promoManager .promoRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;border-top:1px solid #372d19;padding:14px 0;overflow-wrap:anywhere}
+</style>
+<div class="toolbar"><button id="addPromo" disabled class="btn primary" onclick="editPromo()">+ New Promo Code</button></div>
+<form class="field" hidden id="promoForm" onsubmit="savePromo(event)">
+<h3 id="promoHeading"></h3>
+<label>Promo Code<input name="code" required maxlength="40" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{0,39}" placeholder="e.g. AFSALE" autocapitalize="characters" style="text-transform:uppercase"></label>
+<label>Discount (%)<input name="percent" type="number" required min="0.01" max="99.99" step="0.01" inputmode="decimal" placeholder="e.g. 4.76"></label>
+<label>Last valid date · Pakistan (optional)<input name="expiry" type="date"></label>
+<b>Games, Packs &amp; Services</b>
+<small>Game khol kar packs tick karein. All select karne se us game ke naye packs aur services bhi shamil honge.</small>
+<div id="promoScopes" style="display:grid;gap:8px"></div>
+<label class="check"><input type="checkbox" name="enabled">Active</label>
+<small>Discount sirf selected items par lagega. Ek order par ek code.</small>
+<div class="toolbar"><button class="btn primary">Save Promo Code</button><button type="button" class="btn" onclick="closePromo()">Cancel</button></div>
+</form>
+<div id="promoList" aria-live="polite"></div>
+</details>
 <details class="box" id="packManager" style="margin-bottom:20px" ontoggle="if(this.open)loadGamePacks()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">GAME PACKAGES · Packs &amp; Services</summary>
 <style>
@@ -278,6 +304,62 @@ document.getElementById('loginForm').addEventListener('submit',async e=>{
   showApp();
 });
 
+const promoForm=document.getElementById('promoForm'),promoList=document.getElementById('promoList');
+const promoGames=['PUBG Mobile','Free Fire','Yalla Ludo','Ludo King'];
+let promoPacks=[],editingPromo=null,promoLoading=false;
+async function loadPromos(){
+ if(promoLoading||!promoForm.hidden)return;
+ promoLoading=true;document.getElementById('addPromo').disabled=true;
+ promoList.textContent='Loading…';
+ try{
+ const [codes,packs]=await Promise.all([supabaseClient.from('af_promos').select('*').order('code'),supabaseClient.from('af_game_packs').select('id,game,label,kind,active').order('price')]);
+ if(codes.error||packs.error)throw codes.error||packs.error;
+ promoPacks=packs.data;promoList.replaceChildren();
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Karachi'}).format(new Date());
+ for(const p of codes.data){
+ const row=document.createElement('div');row.className='promoRow';
+ const info=document.createElement('div');info.textContent=p.code+' · '+p.percent+'%';
+ const meta=document.createElement('small');meta.textContent=(!p.active?'OFF':p.expires&&p.expires<today?'EXPIRED':'ACTIVE')+(p.expires?' · '+p.expires:' · No expiry');
+ const scope=document.createElement('small');scope.textContent=[...p.games.map(g=>g+' (All)'),...p.pack_ids.map(id=>{const x=promoPacks.find(i=>i.id===id);return x?x.game+' · '+x.label:'Unavailable'})].join(' / ');
+ const btn=document.createElement('button');btn.className='btn';btn.textContent='Edit';btn.onclick=()=>editPromo(p);
+ info.append(meta,scope);row.append(info,btn);promoList.append(row)
+ }
+ if(!codes.data.length)promoList.textContent='Abhi koi code save nahi hai.';
+ document.getElementById('addPromo').disabled=false;
+ }catch(e){promoList.textContent='Load nahi hua. '+e.message}finally{promoLoading=false}
+}
+function closePromo(){promoForm.reset();promoForm.hidden=true;editingPromo=null;promoList.hidden=false;document.getElementById('addPromo').disabled=false}
+function editPromo(p=null){
+ if(!promoForm.hidden)return;
+ editingPromo=p;promoForm.hidden=false;promoList.hidden=true;document.getElementById('addPromo').disabled=true;
+ document.getElementById('promoHeading').textContent=p?'Edit Promo Code':'New Promo Code';
+ const f=promoForm.elements;f.code.value=p?.code||'';f.percent.value=p?.percent||'';f.expiry.value=p?.expires||'';f.enabled.checked=p?.active??false;
+ const box=document.getElementById('promoScopes');box.replaceChildren();
+ for(const game of promoGames){
+ const section=document.createElement('details'),summary=document.createElement('summary');section.className='scope';section.append(summary);
+ const tick=(key,value,label,checked)=>{
+ const l=document.createElement('label'),input=document.createElement('input');l.className='check';input.type='checkbox';input.name=key;input.value=value;input.checked=!!checked;l.append(input,document.createTextNode(label));section.append(l);return input
+ };
+ const all=tick('games',game,'All packs & services',p?.games.includes(game));
+ const items=promoPacks.filter(x=>x.game===game).map(x=>tick('pack_ids',x.id,(x.kind==='service'?'Service · ':'Pack · ')+x.label+(x.active?'':' (OFF)'),p?.pack_ids.includes(x.id)));
+ if(!items.length){const note=document.createElement('small');note.textContent='Is game ka koi pack abhi save nahi hai.';section.append(note)}
+ function sync(){for(const i of items)i.disabled=all.checked;const n=items.filter(i=>i.checked).length;summary.textContent=game+(all.checked?' · All':n?' · '+n+' selected':'')}
+ section.onchange=sync;sync();box.append(section)
+ }
+ promoForm.scrollIntoView({block:'start',behavior:'smooth'})
+}
+async function savePromo(e){
+ e.preventDefault();const f=promoForm.elements,values=new FormData(promoForm);
+ const row={code:f.code.value.trim().toUpperCase(),percent:Number(f.percent.value),expires:f.expiry.value||null,active:f.enabled.checked,games:values.getAll('games'),pack_ids:values.getAll('pack_ids')};
+ if(!row.games.length&&!row.pack_ids.length)return alert('Kam az kam ek game, pack ya service select karein.');
+ if(!await confirm(row.code+' · '+row.percent+'% · '+(row.active?'Active':'Off')+' save karein?'))return;
+ promoForm.inert=true;
+ try{
+ const table=supabaseClient.from('af_promos');
+ const {error}=await (editingPromo?table.update(row).eq('id',editingPromo.id):table.insert(row)).select('id').single();
+ if(error)throw error;closePromo();await loadPromos();await alert('Promo code save ho gaya.')
+ }catch(err){await alert(err.code==='23505'?'Ye code pehle se hai. Edit karein.':'Save nahi hua. '+err.message)}finally{promoForm.inert=false}
+}
 const packForm=document.getElementById('gamePackForm'), gameFilter=document.getElementById('packGame');
 let adminPacks=[],editingPack=null,previewObject='';
 function pictureUrl(path){return !path?'':path.startsWith('af-media/')?path:supabaseClient.storage.from('af-community-media').getPublicUrl(path).data.publicUrl}
@@ -343,7 +425,7 @@ async function saveGamePack(e){
  const table=supabaseClient.from('af_game_packs');
  const {error}=await (old?table.update(row).eq('id',old.id):table.insert(row)).select('id').single();
  if(error){if(uploaded&&error.code==='23505')await supabaseClient.storage.from('af-community-media').remove([uploaded]);throw error}
- closePack();await loadGamePacks();await alert('Save ho gaya. Store refresh karke check karein.')
+ closePack();await loadGamePacks();if(document.getElementById("promoManager").open)await loadPromos();await alert('Save ho gaya. Store refresh karke check karein.')
  }catch(err){await alert('Save nahi hua. '+err.message)}finally{packForm.inert=false}
 }
 async function loadOrders(){
@@ -406,7 +488,7 @@ function orderCard(o){
       <div class="box"><b>Customer / Game</b><div style="margin-top:8px">Name: ${esc(o.pubg_name)}</div><div>Player ID: ${esc(o.player_id)}</div><div style="margin-top:7px;overflow-wrap:anywhere">Email: ${o.customer_email?`<a href="mailto:${esc(o.customer_email)}" style="color:var(--gold2)">${esc(o.customer_email)}</a>`:`<span class="meta">Not provided</span>`}</div></div>
       <div class="box"><b>Payment</b><div style="margin-top:8px">${esc(o.payment_method)}</div><div>${esc(o.payment_details||'')}</div></div>
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
-      <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}</div></div>
+      <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}${o.promo_code?" · "+esc(o.promo_code):""}</div></div>
     </div>
     ${o.screenshot_path ? `
       <div class="screenshotWrap">
