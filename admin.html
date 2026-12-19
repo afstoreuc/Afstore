@@ -73,21 +73,24 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
   <div class="brand">AF <span>STORE</span> <small style="color:#777;font-size:11px">ADMIN</small></div>
   <div class="navRight">
     <span id="adminIdentity" class="adminName">ADMIN</span>
-    <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Open admin menu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
+    <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Admin menu" aria-controls="adminMenu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
     <div id="adminMenu" class="menuPanel hidden">
-      <label class="btn" for="adminAvatarFile">Admin DP</label>
-      <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="uploadAdminAvatar();closeAdminMenu()">
-      <button class="btn" onclick="showSection('ordersSection');closeAdminMenu()">Orders</button>
-      <button class="btn" onclick="showSection('reviewsSection');loadReviews();closeAdminMenu()">⭐ Reviews</button>
-      <button class="btn" onclick="loadOrders();closeAdminMenu()">↻ Refresh</button>
-      <button class="btn red" onclick="logout()">Logout</button>
+      <nav id="opNav" aria-label="Admin navigation"></nav>
+      <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAdminAvatar()">
+      <button class="btn red" onclick="closeAdminMenu();logout()">Logout</button>
     </div>
   </div>
 </div></header>
 
 <main class="wrap dashboard">
   <style>
-#ops{margin-bottom:20px;min-width:0}#ops nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}#ops nav button{padding:10px 13px;font-size:13px}
+#ops{margin-bottom:20px;min-width:0}#adminMenu{width:min(354px,94vw);max-height:calc(100vh - 94px);max-height:calc(100dvh - 94px);overflow-y:auto;overscroll-behavior:contain;padding:12px;border-radius:16px;background:#0e0d0b}
+#opNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#opNav b{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--gold2);padding:9px 3px 3px}
+#adminMenu .btn{font-size:13px;min-height:44px;margin:0;padding:8px 10px;line-height:1.25;overflow-wrap:anywhere}
+#adminMenu .red{margin-top:10px;text-align:center}
+#adminMenu .btn:focus-visible{outline:2px solid var(--gold2)}
+#opPanel .box{scroll-margin-top:92px}
 #ops .stats{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}#ops .stat{overflow-wrap:anywhere;padding:14px}#ops .stat b{font-size:clamp(16px,2.2vw,24px)}
 #ops .box{margin:10px 0;min-width:0;overflow-wrap:anywhere}#ops summary{cursor:pointer;font-weight:bold;color:var(--gold2);padding:8px 0}
 #ops .miniRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #392e1c;padding:13px 0}
@@ -98,12 +101,12 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 #ops .chart div{flex:1;min-width:0;text-align:center;font-size:11px;color:#d4c6ad}
 #ops .chart i{display:block;background:linear-gradient(#ffe696,#bd8520);border-radius:4px 4px 0 0;min-height:2px;margin:6px auto;max-width:65px}
 #ops img{max-width:100%}.opsWarn{padding:12px;border-radius:10px;background:#381b0c;color:#ffcb90;margin:9px 0;overflow-wrap:anywhere}
-#ops .field select{max-width:100%}#ops [hidden]{display:none!important}.staffOnly #ordersSection,.staffOnly #reviewsSection,.staffOnly #adminMenu>:not(.red){display:none!important}
+#ops .field select{max-width:100%}#ops [hidden]{display:none!important}.staffOnly #ordersSection,.staffOnly #reviewsSection{display:none!important}
 #ops table{border-collapse:collapse;width:100%;font-size:13px}#ops td,#ops th{text-align:left;padding:10px;border-bottom:1px solid #42351e}
 </style>
-<div id="ops"><nav id="opNav"></nav><div id="opPanel"></div></div>
-<section id="ordersSection">
-<details id="fieldManager" class="box" style="margin-bottom:20px" ontoggle="if(this.open)loadFields()">
+<div id="ops" class="hidden"><div id="opPanel"></div></div>
+
+<details id="fieldManager" class="box hidden" style="margin-bottom:20px" ontoggle="if(this.open)loadFields()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">CUSTOM ORDER FIELDS · Checkout</summary>
 <style>
 #fieldManager{min-width:0}#fieldEditor[hidden],#fieldEditor [hidden]{display:none!important}
@@ -128,7 +131,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <small>Sirf top-up ki details lein. Password, PIN, OTP ya card details na maangein.</small>
 <div class="toolbar"><button class="btn primary">Save Field</button><button type="button" class="btn" onclick="closeField()">Cancel</button></div></form>
 <div id="fieldsList" aria-live="polite"></div></details>
-<details id="promoManager" class="box" style="margin-bottom:20px" ontoggle="if(this.open)loadPromos()">
+<details id="promoManager" class="box hidden" style="margin-bottom:20px" ontoggle="if(this.open)loadPromos()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">PROMO CODES · Manage Discounts</summary>
 <style>
 #promoManager{min-width:0}#promoForm[hidden]{display:none}#promoForm{border:1px solid #644719;padding:15px;border-radius:12px;scroll-margin-top:86px}
@@ -159,7 +162,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 </form>
 <div id="promoList" aria-live="polite"></div>
 </details>
-<details class="box" id="packManager" style="margin-bottom:20px" ontoggle="if(this.open)loadGamePacks()">
+<details class="box hidden" id="packManager" style="margin-bottom:20px" ontoggle="if(this.open)loadGamePacks()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">GAME PACKAGES · Packs &amp; Services</summary>
 <style>
 #packManager{min-width:0}#packManager img{width:64px;height:64px;border-radius:9px;object-fit:contain;background:#070707}
@@ -183,6 +186,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <label class="tick"><input type="checkbox" name="active">Live on store</label>
 <div class="toolbar"><button class="btn primary" type="submit">Save Changes</button><button class="btn" type="button" onclick="closePack()">Cancel</button></div></form>
 <div id="packList" aria-live="polite"></div></details>
+<section id="ordersSection" class="hidden">
 
   <div style="display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap">
     <div><h1>Orders</h1><p class="sub">Yahan website ke tamam customer orders show honge. Payment screenshot, approve/reject aur top-up delivered yahin se karein.</p></div>
@@ -313,19 +317,39 @@ async function refreshGames(){
  const select=$a(name),before=select.value;select.innerHTML=gameList.map(g=>opt(g.game,g.title,g.game===before)).join('')
  }
 }
-const opTabs=['Overview','Orders','Games','Payments','Costs','Customers','Suppliers','Design','Tickets','Security','Reports'];
+const sectionMap={Orders:'ordersSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager'};
+const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Login & Activity':'activityLog'};
 function opMenu(){
- $a('opNav').innerHTML=opTabs.filter(t=>access.admin||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report)||t==='Security').map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('')+(access.admin?button(sctx?'Sound ON':'Enable sound','toggleSound()'):'')
+ const groups=[
+ ['Business',['Overview','Orders','Customers','Reports']],
+ ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Suppliers','Costs']],
+ ['Support',['Tickets','Reviews']],
+ ['Account',['Security','Staff Access','Data Backup','Login & Activity']]
+ ];
+ const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
+ $a('opNav').innerHTML=groups.map(([name,items])=>{
+ const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
+ return links?'<b>'+name+'</b>'+links:''
+ }).join('')+(access.admin?button('Admin DP',"closeAdminMenu();document.getElementById('adminAvatarFile').click()")+button(sctx?'Sound ON':'Enable sound','closeAdminMenu();toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }
 async function opsTab(t){
- panelKey=t;opMenu();pl().innerHTML='<small>Loading…</small>';
- if(access.admin)showSection('ordersSection');
- if(t==='Orders'){pl().innerHTML='';$a('ordersSection').scrollIntoView({block:'start'});return}
+ closeAdminMenu();
+ const jump=securityLinks[t];if(jump)t='Security';
+ panelKey=t;opMenu();
+ const target=sectionMap[t]||'ops';
+ for(const id of ['ops',...Object.values(sectionMap)])$a(id).classList.toggle('hidden',id!==target);
+ window.scrollTo(0,0);
+ if(target!=='ops'){
+  if(t==='Reviews')await loadReviews();
+  if($a(target).tagName==='DETAILS')$a(target).open=true;
+  return
+ }
+ pl().innerHTML='<small>Loading…</small>';
  try{
  if(t==='Overview'||t==='Reports'){await showReport(t);return}
- if(t==='Customers'){await refreshDirectory();drawPeople();return}
+ if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
  if(t==='Tickets')return await showTickets();
- if(t==='Security')return await securityPanel();
+ if(t==='Security'){await securityPanel();if(jump&&panelKey===t)$a(jump)?.scrollIntoView();return}
  if(t==='Costs')return await showCosts();
  await showCollection(t)
  }catch(e){pl().textContent=e.message}
@@ -455,7 +479,7 @@ async function securityPanel(){
  if(!access.admin)return;
  await refreshDirectory();
  const logs=await checked(db.from('af_history').select('*').order('at_time',{ascending:false}).limit(250));if(panelKey!=='Security')return;
- pl().insertAdjacentHTML('beforeend','<div class="box"><h3>Staff access</h3><small>Choose an existing confirmed account. Staff can use the same Admin link. Payment approval stays with admins.</small><form class="field" id="staffForm"><select name="uid" required>'+opt('','Select account')+directory.filter(u=>!u.is_owner).map(u=>opt(u.uid,u.email)).join('')+'</select>'+['active','tickets','report'].map(k=>'<label class="check"><input type="checkbox" name="'+k+'">'+k+'</label>').join('')+'<button class="btn primary">Save permissions</button></form>'+staffList.filter(s=>s.active).map(s=>'<small>'+esc(directory.find(u=>u.uid===s.user_id)?.email||s.user_id)+' · '+[s.tickets?'Tickets':'',s.report?'Reports':''].join(' ')+'</small>').join('')+'</div><div class="box"><h3>Business data backup</h3><small>JSON · Store tables and file references. Does not include login credentials or uploaded file contents. Keep this download private.</small>'+button('Download backup','backupData()')+'</div><div class="box"><h3>Login & activity history</h3><small>Latest 250 recorded events</small>'+logs.map(l=>'<div class="miniRow"><div>'+esc(l.action+' · '+l.entity+' · '+(l.record_key||''))+'<small>'+stamp(l.at_time)+' · '+esc(directory.find(x=>x.uid===l.actor)?.email||'System')+'</small></div></div>').join('')+'</div>');
+ pl().insertAdjacentHTML('beforeend','<div class="box" id="staffAccess"><h3>Staff access</h3><small>Choose an existing confirmed account. Staff can use the same Admin link. Payment approval stays with admins.</small><form class="field" id="staffForm"><select name="uid" required>'+opt('','Select account')+directory.filter(u=>!u.is_owner).map(u=>opt(u.uid,u.email)).join('')+'</select>'+['active','tickets','report'].map(k=>'<label class="check"><input type="checkbox" name="'+k+'">'+k+'</label>').join('')+'<button class="btn primary">Save permissions</button></form>'+staffList.filter(s=>s.active).map(s=>'<small>'+esc(directory.find(u=>u.uid===s.user_id)?.email||s.user_id)+' · '+[s.tickets?'Tickets':'',s.report?'Reports':''].join(' ')+'</small>').join('')+'</div><div class="box" id="dataBackup"><h3>Business data backup</h3><small>JSON · Store tables and file references. Does not include login credentials or uploaded file contents. Keep this download private.</small>'+button('Download backup','backupData()')+'</div><div class="box" id="activityLog"><h3>Login & activity history</h3><small>Latest 250 recorded events</small>'+logs.map(l=>'<div class="miniRow"><div>'+esc(l.action+' · '+l.entity+' · '+(l.record_key||''))+'<small>'+stamp(l.at_time)+' · '+esc(directory.find(x=>x.uid===l.actor)?.email||'System')+'</small></div></div>').join('')+'</div>');
  const form=$a('staffForm'),f=form.elements;
  f.uid.onchange=()=>{const row=staffList.find(x=>x.user_id===f.uid.value);for(const k of ['active','tickets','report'])f[k].checked=!!row?.[k]};
  form.onsubmit=async e=>{e.preventDefault();const row={user_id:f.uid.value,active:f.active.checked,tickets:f.tickets.checked,report:f.report.checked};if(!await confirm('Change staff access for '+f.uid.selectedOptions[0].textContent+'?'))return;try{await checked(db.from('af_staff').upsert(row));await securityPanel()}catch(err){alert(err.message)}}
@@ -517,7 +541,7 @@ function prompt(message){return afPopup({title:'Enter Details',message,kind:'war
 function toggleAdminMenu(){
   const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
   const opening=menu.classList.contains('hidden');
-  menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));
+  menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));if(opening)menu.scrollTop=0;
 }
 function closeAdminMenu(){
   document.getElementById('adminMenu').classList.add('hidden');
@@ -527,11 +551,9 @@ document.addEventListener('click',e=>{
   const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
   if(menu&&!menu.contains(e.target)&&button&&!button.contains(e.target))closeAdminMenu();
 });
-function showSection(sectionId){
-  document.getElementById('ordersSection').classList.toggle('hidden',sectionId!=='ordersSection');
-  document.getElementById('reviewsSection').classList.toggle('hidden',sectionId!=='reviewsSection');
-}
-
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$a('adminMenu').classList.contains('hidden')){closeAdminMenu();$a('adminMenuToggle').focus()}
+});
 function esc(v){
   return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
