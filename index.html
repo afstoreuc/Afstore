@@ -359,7 +359,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 
 <div class="afPromoBar" hidden id="afBanner">🎉 SPECIAL OFFER <strong id="offerPercent"></strong> · Promo code required<small id="afuc5Countdown"></small></div>
 <main>
-<div class="hero crownHero"><img class="heroPoster" src="af-media/af-banner-dark.webp" alt="AF STORE featured gaming banner"><div class="wrap"><div class="heroContent">
+<div class="hero crownHero"><img class="heroPoster" src="af-media/af-banner-dark.webp?v=matched" alt="AF STORE featured gaming banner"><div class="wrap"><div class="heroContent">
 <div class="eyebrow">Pakistan's Premium Gaming Store</div><h1>WELCOME TO<br><span>AF STORE</span></h1>
 <p>YOUR TRUSTED GAMING STORE. Select your game and choose a top-up package.</p>
 <div class="actions"><a class="btn primary" href="#games">SHOP NOW&nbsp; →</a><a class="btn secondary" href="https://wa.me/923394092090" target="_blank" rel="noopener">WHATSAPP SUPPORT</a></div><div id="slideNav"></div>
@@ -535,7 +535,7 @@ function updateBrand(){
  const banner=hero.dataset.banner;
  const standard=!banner||['af-media/0d4fd26296d6d403.webp','af-media/af-banner-dark.webp'].includes(banner);
  hero.closest('.hero').classList.toggle('crownHero',standard);
- hero.src=standard?'af-media/af-banner-'+mode+'.webp':imagePath(banner)
+ hero.src=standard?'af-media/af-banner-'+mode+'.webp'+(light?'':'?v=matched'):imagePath(banner)
 }
 function themeToggle(change=true){
  const light=change?!document.body.classList.contains('light'):localStorage.getItem('af_mode')==='light';
