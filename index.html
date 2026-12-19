@@ -197,7 +197,14 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 @keyframes afToastIn{from{opacity:0;transform:translate(-50%,8px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(max-width:520px){.afAccountBox .afProfilePhotoTap{width:132px!important;height:132px!important}.afAccountBox .afPubgActions .afAccountAction{flex:1 1 42%}}
 </style>
-<link rel="manifest" href="./store.webmanifest"><style>#receiptPoster .receiptTitle h2{font-size:clamp(21px,4vw,32px)}#receiptPoster,#trackResult,.af-reject-row,.successSub{overflow-wrap:anywhere}#trackResult .timelineNode{min-width:0}</style></head>
+<link rel="manifest" href="./store.webmanifest"><style>#receiptPoster .receiptTitle h2{font-size:clamp(21px,4vw,32px)}#receiptPoster,#trackResult,.af-reject-row,.successSub{overflow-wrap:anywhere}#trackResult .timelineNode{min-width:0}</style><style>
+#idPanel{border-top:1px solid var(--line);padding:5px 0 16px;margin-top:18px}
+#idPanel #savedCards{font-size:14px;margin-top:14px}
+#idPanel .afAccountItem small{font-size:13px}
+#idPanel .idTrigger{font-size:15px;min-height:46px;font-weight:700}#idPanel button{min-height:42px}
+.light .af-pubg-confirm-card,.light .af-pubg-confirm-details,.light .af-pubg-confirm-actions button:first-child{background:#fffaf0;color:#382909}
+.light .af-pubg-confirm-card h3,.light .af-pubg-confirm-crown{color:#825800}
+</style></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF STORE Home"><img src="af-media/91ae99778f6699a4.webp" alt="AF STORE logo"></a>
@@ -406,14 +413,17 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
     <button type="button" class="afProfileUpdate" onclick="uploadAccountAvatar()">UPDATE DP</button>
   </div>
   <small class="afProfilePhotoNote">JPG, PNG ya WEBP · Maximum 5 MB</small>
-</div><h3 style="margin-top:18px">Change Password</h3><div class="field"><label for="oldAccountPassword">Old Password</label><input id="oldAccountPassword" type="password" autocomplete="current-password" placeholder="Enter old password"></div><div class="field"><label for="newAccountPassword">New Password</label><input id="newAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="confirmAccountPassword">Confirm Password</label><input id="confirmAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter new password"></div><div class="afAccountActions"><button class="smallBtn afAccountAction" type="button" onclick="customerAccountForgotPassword()">FORGET</button><button class="smallBtn afAccountAction primary" type="button" onclick="changeAccountPassword()">UPDATE</button></div><h3 style="margin-top:18px">My PUBG Player IDs</h3><div class="field"><label for="newPubgPlayerId">PUBG Player ID</label><input id="newPubgPlayerId" inputmode="numeric" placeholder="Enter numeric Player ID"></div><div class="field"><label for="newPubgPlayerName">PUBG In-Game Name</label><input id="newPubgPlayerName" maxlength="80" placeholder="Enter PUBG In-Game Name"></div><div class="afAccountActions afPubgActions"><button class="smallBtn afAccountAction primary" type="button" onclick="savePubgIdManually()">SAVE ID</button><button class="smallBtn afAccountAction" type="button" onclick="prepareAnotherPubgId()">+ ANOTHER ID</button></div><div id="myPubgIdsList" class="afAccountList" style="margin-top:12px">Loading...</div><div id="afExtras">
+</div><h3 style="margin-top:18px">Change Password</h3><div class="field"><label for="oldAccountPassword">Old Password</label><input id="oldAccountPassword" type="password" autocomplete="current-password" placeholder="Enter old password"></div><div class="field"><label for="newAccountPassword">New Password</label><input id="newAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="confirmAccountPassword">Confirm Password</label><input id="confirmAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter new password"></div><div class="afAccountActions"><button class="smallBtn afAccountAction" type="button" onclick="customerAccountForgotPassword()">FORGET</button><button class="smallBtn afAccountAction primary" type="button" onclick="changeAccountPassword()">UPDATE</button></div><div id="idPanel">
+<h3>My Game IDs</h3>
+<form id="idForm" onsubmit="saveGameID(event)">
+<div class="field"><label for="idGame">Game / Service</label><select id="idGame" required onchange="drawGameIDs(true)"></select></div>
+<div class="field"><label id="idLabel" for="gamePid">Player ID</label><input id="gamePid" required maxlength="24" autocomplete="off"></div>
+<div class="field"><label id="nickLabel" for="gameNick">In-Game Name</label><input id="gameNick" required maxlength="80" autocomplete="off"></div>
+<div class="afAccountActions"><button id="saveGameBtn" class="smallBtn afAccountAction primary" type="submit">SAVE ID</button><button class="smallBtn afAccountAction" type="button" onclick="clearGameID();Q('gamePid').focus()">+ ANOTHER ID</button></div>
+</form>
+<div id="savedCards" aria-live="polite"></div>
+</div><div id="afExtras">
 <div id="memberStatus" class="note"></div>
-<details><summary>Saved Game IDs</summary><small>PUBG IDs neeche PUBG section mein manage karein.</small>
-<form id="saveOther" class="field" onsubmit="saveOtherID(event)">
-<label>Game<select name="game" required></select></label>
-<label>Player ID<input required name="pid" maxlength="24" autocomplete="off"></label>
-<label>In-game name<input required name="nick" maxlength="80" autocomplete="off"></label>
-<button class="smallBtn">Save ID</button></form><div id="savedCards"></div></details>
 <details id="ticketPanel"><summary>Support Tickets</summary>
 <form class="field" onsubmit="newTicket(event)"><label>Order number (optional)<input name="ref" maxlength="40" placeholder="AF-000049"></label>
 <label>Message<textarea name="message" maxlength="1200" required placeholder="Order ki problem likhein. Password, PIN ya OTP share na karein."></textarea></label>
@@ -498,7 +508,7 @@ function themeToggle(change=true){
  const light=change?!document.body.classList.contains('light'):localStorage.getItem('af_mode')==='light';
  document.body.classList.toggle('light',light);document.querySelector('meta[name=theme-color]').content=light?'#fffdf8':'#080808';localStorage.setItem('af_mode',light?'light':'dark');Q('modeButton').textContent=light?'☾ Dark':'☀ Light'
 }
-const translations={'Games':'Games','Services':'Sahuliyat','Track Order':'Order check karein','Reviews':'Raaye','Contact':'Rabta','Why AF STORE':'AF STORE kyun?','Updates':'Khabrein','Install App':'App lagayein','SELECT YOUR':'APNI PASAND KI','GAME':'GAME CHUNEIN','Choose your package':'Pack chunein','Choose your UC amount and add it to your cart. Prices are shown separately from the product artwork.':'UC pack chunein aur cart mein daalein. Qeemat tasveer ke neeche dekhein.','All Packs':'Tamam packs','Popular':'Mashhoor','ADD TO CART':'Cart mein daalein','BUY NOW':'Abhi khareedein','SHOP NOW  →':'Abhi khareedein →','WHATSAPP SUPPORT':'WhatsApp par rabta','YOUR TRUSTED GAMING STORE. Select your game and choose a top-up package.':'Apni pasand ki game aur top-up pack chunein.','Your Cart':'Aapka cart','Complete Your Order':'Order mukammal karein','PLACE ORDER':'Order karein','APPLY PROMO CODE':'Code lagayein','Payment Method':'Payment ka tareeqa','Payment Screenshot':'Payment ki tasveer','Total Payable':'Kul raqam','Clear':'Hata dein','Subtotal':'Asal raqam','Discount':'Riayat','My Orders':'Mere orders','MY ACCOUNT':'Mera account','Support Tickets':'Madad ki darkhwast','Submit Ticket':'Darkhwast bhejein','Saved Game IDs':'Mehfooz game IDs','Reorder':'Dobara khareedein','Save ID':'ID save karein','Refresh replies':'Jawab check karein','LOGIN / ACCOUNT':'Login / Account','Favourites':'Pasandeeda','Order number (optional)':'Order number (marzi se)','Message':'Paigham','Other games':'Doosri games','Select…':'Chunein…','Coming Soon':'Jald aa raha hai','Checkout':'Order karein','CHECKOUT':'Order karein','Enter manually':'Khud likhein','My Reviews':'Meri raaye','Email Address (Optional)':'Email (marzi se)','Premium PUBG Mobile add-ons. Select a service to add it to your order.':'PUBG ki service chunein aur order mein shamil karein.'};
+const translations={'My Game IDs':'Meri Game IDs','Game / Service':'Game ya Service','SAVE ID':'ID save karein','+ ANOTHER ID':'+ Nayi ID','Games':'Games','Services':'Sahuliyat','Track Order':'Order check karein','Reviews':'Raaye','Contact':'Rabta','Why AF STORE':'AF STORE kyun?','Updates':'Khabrein','Install App':'App lagayein','SELECT YOUR':'APNI PASAND KI','GAME':'GAME CHUNEIN','Choose your package':'Pack chunein','Choose your UC amount and add it to your cart. Prices are shown separately from the product artwork.':'UC pack chunein aur cart mein daalein. Qeemat tasveer ke neeche dekhein.','All Packs':'Tamam packs','Popular':'Mashhoor','ADD TO CART':'Cart mein daalein','BUY NOW':'Abhi khareedein','SHOP NOW  →':'Abhi khareedein →','WHATSAPP SUPPORT':'WhatsApp par rabta','YOUR TRUSTED GAMING STORE. Select your game and choose a top-up package.':'Apni pasand ki game aur top-up pack chunein.','Your Cart':'Aapka cart','Complete Your Order':'Order mukammal karein','PLACE ORDER':'Order karein','APPLY PROMO CODE':'Code lagayein','Payment Method':'Payment ka tareeqa','Payment Screenshot':'Payment ki tasveer','Total Payable':'Kul raqam','Clear':'Hata dein','Subtotal':'Asal raqam','Discount':'Riayat','My Orders':'Mere orders','MY ACCOUNT':'Mera account','Support Tickets':'Madad ki darkhwast','Submit Ticket':'Darkhwast bhejein','Saved Game IDs':'Mehfooz game IDs','Reorder':'Dobara khareedein','Save ID':'ID save karein','Refresh replies':'Jawab check karein','LOGIN / ACCOUNT':'Login / Account','Favourites':'Pasandeeda','Order number (optional)':'Order number (marzi se)','Message':'Paigham','Other games':'Doosri games','Select…':'Chunein…','Coming Soon':'Jald aa raha hai','Checkout':'Order karein','CHECKOUT':'Order karein','Enter manually':'Khud likhein','My Reviews':'Meri raaye','Email Address (Optional)':'Email (marzi se)','Premium PUBG Mobile add-ons. Select a service to add it to your order.':'PUBG ki service chunein aur order mein shamil karein.'};
 let urdu=localStorage.getItem('af_lang')==='ur';
 const originals=new WeakMap();
 function translateArea(node){
@@ -588,33 +598,95 @@ async function showUpdates(){
 }
 async function loadExtras(){
  const uid=afCurrentUser?.id;if(!uid)return;
- Q('saveOther').elements.game.replaceChildren(...activeGames.filter(g=>g.game!=='PUBG Mobile').map(g=>new Option(g.title,g.game)));
+ refreshGameIDs();
  try{
- const [ids,tickets,user]=await Promise.all([expectData(storeDB.from('af_saved_games').select('*').eq('user_id',uid)),expectData(storeDB.from('af_tickets').select('*').eq('user_id',uid).order('created_at',{ascending:false})),expectData(storeDB.rpc('af_member'))]);
- if(afCurrentUser?.id!==uid)return;otherIDs=ids;member=user;
+ const [tickets,user]=await Promise.all([expectData(storeDB.from('af_tickets').select('*').eq('user_id',uid).order('created_at',{ascending:false})),expectData(storeDB.rpc('af_member'))]);
+ if(afCurrentUser?.id!==uid)return;member=user;
  Q('memberStatus').textContent=[user?.vip?'★ VIP':'',user?.personal?'Personal discount '+user.personal+'%':'',user?.blocked?'Orders paused · Contact support':''].filter(Boolean).join(' · ');
- const cards=Q('savedCards');cards.replaceChildren();
- for(const x of ids){
- const row=document.createElement('div');row.className='afAccountItem';row.textContent=titleOf(x.game)+' · '+x.player_name+' · '+x.player_id+' ';
- const del=document.createElement('button');del.className='toolsButton';del.textContent='Remove';del.onclick=async()=>{if(!confirm('Remove '+x.player_id+'?'))return;try{await expectData(storeDB.from('af_saved_games').delete().eq('id',x.id));loadExtras()}catch(err){toast(err.message)}};row.append(del);cards.append(row)
- }
  const support=Q('supportCards');support.replaceChildren();
  for(const x of tickets){const row=document.createElement('div');row.className='afAccountItem';const p=document.createElement('p');p.textContent=(x.ref||'Support')+' · '+(x.closed?'Closed':'Open')+'\n'+x.message+'\nAF STORE · '+(x.reply||'Awaiting reply');row.append(p);support.append(row)}
  }catch(e){Q('memberStatus').textContent=e.message}
 }
-async function saveOtherID(e){
- e.preventDefault();const f=e.target.elements;
- try{await expectData(storeDB.from('af_saved_games').insert({game:f.game.value,player_id:f.pid.value.trim(),player_name:f.nick.value.trim()}));e.target.reset();await loadExtras();toast('ID saved')}catch(e){toast(e.code==='23505'?'ID already saved':e.message)}
+let idLabels=[],idFetch=0,idOwner='',lastGame='',idSaving=false;
+function clearGameID(){Q('gamePid').value='';Q('gameNick').value=''}
+function resetGameIDs(){
+ ++idFetch;idOwner='';lastGame='';afSavedPubgIds=[];otherIDs=[];clearGameID();Q('savedCards').replaceChildren();Q('idGame').replaceChildren();Q('savedPubgPlayerSelect').replaceChildren();Q('idOptions').replaceChildren();Q('idPicker').close()
+}
+function drawGameIDs(reset=false){
+ const game=Q('idGame').value,pubg=game==='PUBG Mobile',list=Q('savedCards');
+ if(reset||lastGame!==game)clearGameID();
+ lastGame=game;list.replaceChildren();
+ const def=role=>idLabels.find(x=>x.game===game&&x.role_key===role);
+ const pid=Q('gamePid'),num=pubg||def('player')?.field_type==='digits'||(!def('player')&&['Free Fire','Yalla Ludo','Ludo King'].includes(game));
+ Q('idLabel').textContent=def('player')?.label||(pubg?'PUBG Player ID':game==='Free Fire'?'Free Fire UID':titleOf(game)+' Player ID');
+ Q('nickLabel').textContent=def('name')?.label||(pubg?'PUBG In-Game Name':'In-Game Name');
+ pid.inputMode=num?'numeric':'text';pid.maxLength=pubg?20:24;
+ if(num)pid.pattern=pubg?'[0-9]{5,20}':'[0-9]{3,24}';else pid.removeAttribute('pattern');
+ pid.placeholder=(urdu?'Darj karein · ':'Enter ')+Q('idLabel').textContent;
+ Q('gameNick').placeholder=(urdu?'Darj karein · ':'Enter ')+Q('nickLabel').textContent;
+ Q('saveGameBtn').disabled=!game||idSaving;
+ if(!game){list.textContent='Games load ho rahi hain…';return}
+ const rows=pubg?afSavedPubgIds:otherIDs.filter(x=>x.game===game);
+ if(!rows.length)list.textContent=urdu?'Is game ki koi ID save nahi hai.':'No saved IDs for '+titleOf(game)+'.';
+ for(const item of rows){
+  const row=document.createElement('div'),name=document.createElement('b'),sub=document.createElement('small'),del=document.createElement('button');
+  row.className='afAccountItem';name.textContent=item.player_name;
+  sub.textContent=Q('idLabel').textContent+' · '+item.player_id;
+  del.className='smallBtn';del.type='button';del.textContent=urdu?'ID hatayein':'REMOVE ID';
+  del.onclick=async()=>{
+   const uid=afCurrentUser?.id;
+   if(!uid||!await afConfirmRemovePubgId({...item,game})||uid!==afCurrentUser?.id)return;
+   del.disabled=true;
+   try{await expectData(dbForIDs(game).delete().eq('user_id',uid).eq('id',item.id));await refreshGameIDs();toast('ID removed')}
+   catch(e){toast(e.message);del.disabled=false}
+  };
+  row.append(name,sub,del);list.append(row)
+ }
+}
+function dbForIDs(game){return storeDB.from(game==='PUBG Mobile'?'pubg_player_ids':'af_saved_games')}
+function populateGames(preferred){
+ const sel=Q('idGame'),current=preferred||sel.value||'PUBG Mobile';
+ const games=activeGames.length?activeGames:[{game:'PUBG Mobile',title:'PUBG Mobile'}];
+ sel.replaceChildren(...games.map(g=>new Option(g.title,g.game)));
+ if(games.some(g=>g.game===current))sel.value=current;
+ sel.dispatchEvent(new Event('sync'));drawGameIDs()
+}
+themeSavedIDs(Q('idGame'));
+async function refreshGameIDs(preferred){
+ const uid=afCurrentUser?.id;if(!uid)return;
+ if(idOwner!==uid){resetGameIDs();idOwner=uid}
+ const seq=++idFetch;populateGames(preferred);
+ try{
+ const [rows,labels]=await Promise.all([expectData(storeDB.from('af_saved_games').select('id,game,player_name,player_id').eq('user_id',uid)),storeDB.rpc('af_id_labels')]);
+ if(seq!==idFetch||uid!==afCurrentUser?.id)return;
+ otherIDs=rows;idLabels=labels.data||[];drawGameIDs()
+ }catch(e){if(seq===idFetch)Q('savedCards').textContent=e.message}
+}
+async function saveGameID(e){
+ e.preventDefault();const uid=afCurrentUser?.id,game=Q('idGame').value;
+ if(!uid||!game||idSaving)return;
+ const player_id=Q('gamePid').value.trim(),player_name=Q('gameNick').value.trim();
+ if(!player_id||!player_name)return toast('ID aur naam enter karein.');
+ idSaving=true;Q('saveGameBtn').disabled=true;
+ try{
+ await expectData(dbForIDs(game).insert({user_id:uid,player_id,player_name,...(game==='PUBG Mobile'?{}:{game})}));
+ if(uid!==afCurrentUser?.id)return;
+ if(Q('idGame').value===game)clearGameID();
+ toast(titleOf(game)+' · ID saved');
+ if(game==='PUBG Mobile')await loadMyPubgIds();else await refreshGameIDs()
+ }catch(err){toast(err.code==='23505'?'ID already saved':err.message)}
+ finally{idSaving=false;Q('saveGameBtn').disabled=!Q('idGame').value}
 }
 async function otherPlayerMenu(){
  const game=orderGame(),uid=afCurrentUser?.id;if(!uid||!game)return;
  const request=fieldRequest;
  const {data,error}=await storeDB.from('af_saved_games').select('*').eq('user_id',uid).eq('game',game);
- if(error||!data?.length||uid!==afCurrentUser?.id||request!==fieldRequest)return;
+ if(error||uid!==afCurrentUser?.id||request!==fieldRequest)return;
  const wrap=document.createElement('div');wrap.className='field';const sel=document.createElement('select');sel.setAttribute('aria-label','Saved IDs');sel.add(new Option('Saved '+titleOf(game)+' IDs · optional',''));
  data.forEach((r,i)=>sel.add(new Option(r.player_name+' · '+r.player_id,i)));
  sel.onchange=()=>{const row=data[sel.value];for(const d of checkoutSchema.filter(x=>x.role!=='custom'))Q('answer-'+d.id).value=row?.[d.role==='player'?'player_id':'player_name']||''};
- wrap.append(sel);Q('orderFields').prepend(wrap);themeSavedIDs(sel)
+ const manage=document.createElement('button');manage.type='button';manage.className='smallBtn';manage.textContent='+ Add / Manage Player IDs';manage.onclick=openAccountToManageIds;
+ wrap.append(sel,manage);Q('orderFields').prepend(wrap);themeSavedIDs(sel)
 }
 async function newTicket(e){
  e.preventDefault();const f=e.target.elements;
@@ -863,11 +935,11 @@ function bindPubgVerification(){
  },650)
  })
 }
-function openAccountToManageIds(){closeCheckout();openAccount();if(!afCurrentUser){toast('Pehle customer account login karein.');return}showCustomerDashboard()}
-async function loadMyPubgIds(){if(!afCurrentUser)return;const box=document.getElementById('myPubgIdsList');if(box)box.textContent='Loading saved PUBG IDs...';const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(error){if(box)box.textContent='Player IDs load nahi ho sake. '+error.message;return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect');if(select){const previous=select.value;select.innerHTML='';select.add(new Option('Enter manually',''));afSavedPubgIds.forEach(x=>select.add(new Option(playerInput('name')?x.player_name+' — '+x.player_id:x.player_id,x.id)));if(afSavedPubgIds.some(x=>x.id===previous)&&playerInput('player')?.value===afSavedPubgIds.find(x=>x.id===previous)?.player_id)select.value=previous;}if(box){box.innerHTML='';if(!afSavedPubgIds.length){box.textContent='Abhi koi PUBG ID save nahi hai.'}else{afSavedPubgIds.forEach(x=>{const row=document.createElement('div');row.className='afAccountItem';const title=document.createElement('b');title.textContent=x.player_name;const sub=document.createElement('small');sub.textContent='Player ID: '+x.player_id;const del=document.createElement('button');del.type='button';del.className='smallBtn';del.textContent='REMOVE ID';del.onclick=()=>removeSavedPubgId(x.id);row.append(title,sub,del);box.appendChild(row)})}}}
-async function savePubgIdRecord(playerId,playerName,successMessage){const {error}=await supabaseClient.from('pubg_player_ids').insert({user_id:afCurrentUser.id,player_id:playerId,player_name:playerName});if(error){toast('Save nahi hua: '+error.message);return}document.getElementById('newPubgPlayerId').value='';document.getElementById('newPubgPlayerName').value='';toast(successMessage);await loadMyPubgIds()}
-async function savePubgIdManually(){if(!afCurrentUser){toast('Pehle login karein.');return}const playerId=(document.getElementById('newPubgPlayerId').value||'').trim();const playerName=(document.getElementById('newPubgPlayerName').value||'').trim();if(!/^\d{5,20}$/.test(playerId)){toast('Sahi numeric PUBG Player ID enter karein.');return}if(!playerName){toast('PUBG In-Game Name enter karein.');document.getElementById('newPubgPlayerName').focus();return}await savePubgIdRecord(playerId,playerName,'PUBG ID and name manually saved.')}
-async function removeSavedPubgId(id){const item=afSavedPubgIds.find(x=>x.id===id);const ok=await afConfirmRemovePubgId(item);if(!ok)return;const {error}=await supabaseClient.from('pubg_player_ids').delete().eq('id',id).eq('user_id',afCurrentUser.id);if(error){toast('Player ID remove nahi hui. Dobara try karein.');return}toast('✓ PUBG Player ID successfully remove ho gayi.');await loadMyPubgIds()}
+function openAccountToManageIds(){
+ const game=orderGame()||'PUBG Mobile';closeCheckout();openAccount();if(!afCurrentUser)return;
+ populateGames(game);requestAnimationFrame(()=>Q('idPanel').scrollIntoView({block:'start'}))
+}
+async function loadMyPubgIds(){if(!afCurrentUser)return;const uid=afCurrentUser.id;const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(uid!==afCurrentUser?.id)return;if(error){toast('Player IDs load nahi ho sake.');return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect');if(select){const previous=select.value;select.innerHTML='';select.add(new Option('Enter manually',''));afSavedPubgIds.forEach(x=>select.add(new Option(playerInput('name')?x.player_name+' — '+x.player_id:x.player_id,x.id)));if(afSavedPubgIds.some(x=>x.id===previous)&&playerInput('player')?.value===afSavedPubgIds.find(x=>x.id===previous)?.player_id)select.value=previous;}if(Q('idGame').value==='PUBG Mobile')drawGameIDs()}
 function closeCheckout(){fieldRequest++;document.getElementById('checkoutModal').classList.remove('open')}
 async function submitOrder(e){
   e.preventDefault();
@@ -1299,7 +1371,6 @@ async function customerResetPassword(){const email=document.getElementById('acco
 async function uploadAccountAvatar(){if(!afCurrentUser){toast('Pehle login karein.');return}const file=document.getElementById('accountAvatarFile')?.files?.[0];if(!file){toast('Pehle profile photo select karein.');return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){toast('JPG, PNG ya WEBP image 5 MB se kam honi chahiye.');return}const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${afCurrentUser.id}/avatar-${Date.now()}.${ext}`;const {error:upErr}=await supabaseClient.storage.from('af-community-media').upload(path,file,{contentType:file.type,upsert:false});if(upErr){toast('Photo upload nahi hui: '+upErr.message);return}const url=supabaseClient.storage.from('af-community-media').getPublicUrl(path).data.publicUrl;const {error}=await supabaseClient.from('af_profiles').upsert({user_id:afCurrentUser.id,display_name:customerDisplayName(afCurrentUser),avatar_url:url,avatar_path:path,updated_at:new Date().toISOString()});if(error){toast('Profile update nahi hua: '+error.message);return}toast('Profile photo update ho gayi.');await loadAccountProfile();await loadGuestReviews()}
 async function changeAccountPassword(){if(!afCurrentUser){toast('Pehle login karein.');return}const oldPassword=document.getElementById('oldAccountPassword').value,newPassword=document.getElementById('newAccountPassword').value,confirmPassword=document.getElementById('confirmAccountPassword').value;if(!oldPassword){toast('Old Password enter karein.');return}if(newPassword.length<6){toast('New Password kam az kam 6 characters ka hona chahiye.');return}if(newPassword!==confirmPassword){toast('New Password aur Confirm Password match nahi karte.');return}const email=(afCurrentUser.email||'').toLowerCase();const {error:verifyError}=await supabaseClient.auth.signInWithPassword({email,password:oldPassword});if(verifyError){toast('Old Password ghalat hai.');return}const {error}=await supabaseClient.auth.updateUser({password:newPassword});if(error){toast('Password update nahi hua: '+error.message);return}['oldAccountPassword','newAccountPassword','confirmAccountPassword'].forEach(id=>document.getElementById(id).value='');toast('✓ Password successfully update ho gaya!')}
 async function customerAccountForgotPassword(){if(!afCurrentUser?.email){toast('Account email available nahi.');return}const {error}=await supabaseClient.auth.resetPasswordForEmail(afCurrentUser.email,{redirectTo:location.origin});toast(error?'Password reset email nahi bheji ja saki: '+error.message:'✉ Password reset link aapki email par bhej di gayi hai.')}
-function prepareAnotherPubgId(){document.getElementById('newPubgPlayerId').value='';document.getElementById('newPubgPlayerName').value='';document.getElementById('newPubgPlayerId').focus();toast('＋ Nayi PUBG ID add karne ke liye details enter karein.')}
 async function customerLogout(){await supabaseClient.auth.signOut();afCurrentUser=null;afAccountProfile=null;syncAccountNav();document.getElementById('accountDashboardView').style.display='none';document.getElementById('accountAuthView').style.display='block';const authTabs=document.querySelector('.afAuthTabs');if(authTabs)authTabs.style.display='grid';accountMessage('✓ Aap successfully logout ho gaye hain.');}
 async function loadAccountProfile(){
   if(!afCurrentUser){afAccountProfile=null;renderAccountNav();return}
@@ -1338,10 +1409,10 @@ function cancelAccountAvatar(){
 }
 function syncAccountNav(){
   renderAccountNav();
-  if(afCurrentUser){loadAccountProfile();loadExtras()}else{otherIDs=[];member=null;Q('supportCards').replaceChildren();Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
+  if(afCurrentUser){loadAccountProfile();loadExtras()}else{resetGameIDs();member=null;Q('supportCards').replaceChildren();Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
   syncCheckoutAccount();syncReviewFormForUser();
 }
-function showCustomerDashboard(){document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apne PUBG IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent='Logged in: '+(afCurrentUser?.email||'');loadMyPubgIds();loadExtras();loadMyOrders();loadMyReviews()}
+function showCustomerDashboard(){document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apni game IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent='Logged in: '+(afCurrentUser?.email||'');loadMyPubgIds();loadExtras();loadMyOrders();loadMyReviews()}
 async function loadMyOrders(){const box=document.getElementById('myOrdersList');box.textContent='Loading orders...';if(!afCurrentUser){box.textContent='Orders dekhne ke liye login karein.';return}const {data,error}=await supabaseClient.from('orders').select('id,order_number,status,total,subtotal,discount,created_at,delivered_at,track_id,pubg_name,player_id,payment_method,items,rejection_reason,pack_refs,field_answers').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Orders load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapka koi order nahi hai.';return}data.forEach(o=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent=purchaseInfo(o).game+' · '+purchaseInfo(o).summary+' · '+o.order_number+' · Rs. '+Number(o.total||0).toLocaleString('en-PK');const st=document.createElement('small');st.textContent='Status: '+String(o.status||'pending').toUpperCase()+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');d.append(h,st);addOrderTools(d,o);const status=String(o.status||'').toLowerCase();if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.style.color='#ffcf70';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF STORE support.');d.appendChild(reason)}box.appendChild(d)});maybeAutoShowDeliveredReceipt(data)} async function loadMyReviews(){const box=document.getElementById('myReviewsList');if(!box)return;box.textContent='Loading reviews...';const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,rating,review_text,is_approved,admin_reply,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Reviews load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapne koi review submit nahi kiya.';return}data.forEach(r=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent='★'.repeat(Number(r.rating)||0)+' · '+(r.is_approved?'Published':'Pending admin approval');const p=document.createElement('p');p.textContent=r.review_text;d.append(h,p);if(r.admin_reply){const reply=document.createElement('div');reply.className='reply';reply.textContent='AF STORE Reply: '+r.admin_reply;d.appendChild(reply)}box.appendChild(d)})}
 supabaseClient.auth.onAuthStateChange((_event,session)=>{afCurrentUser=session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(document.getElementById('afAccountModal').classList.contains('open'))showCustomerDashboard()}else{stopCustomerOrderRealtime();afSavedPubgIds=[];syncCheckoutAccount();document.getElementById('accountDashboardView').style.display='none';document.getElementById('accountAuthView').style.display='block';const authTabs=document.querySelector('.afAuthTabs');if(authTabs)authTabs.style.display='grid';document.getElementById('accountTitle').textContent='CUSTOMER LOGIN';document.getElementById('accountSubtitle').textContent='Login karein ya naya account banayein.'}});
 supabaseClient.auth.getSession().then(({data})=>{afCurrentUser=data.session?.user||null;syncAccountNav();if(afCurrentUser)startCustomerOrderRealtime()});
@@ -1354,7 +1425,7 @@ document.getElementById('year').textContent=new Date().getFullYear();themeToggle
     <div class="af-pubg-confirm-card">
       <div class="af-pubg-confirm-crown">♛</div>
       <h3 id="afPubgRemoveTitle">AF STORE</h3>
-      <p class="af-pubg-confirm-question">Kya aap ye PUBG Player ID remove karna chahte hain?</p>
+      <p class="af-pubg-confirm-question">Kya aap ye game ID remove karna chahte hain?</p>
       <div class="af-pubg-confirm-details" id="afPubgRemoveDetails"></div>
       <div class="af-pubg-confirm-actions"><button type="button" id="afPubgRemoveCancel">CANCEL</button><button type="button" id="afPubgRemoveYes">YES, REMOVE</button></div>
     </div>
@@ -1366,7 +1437,7 @@ document.getElementById('year').textContent=new Date().getFullYear();themeToggle
     .af-pubg-confirm-actions{display:flex;gap:9px;margin-top:16px}.af-pubg-confirm-actions button{flex:1;padding:9px 8px;border-radius:8px;border:1px solid #e6bd52;font-size:11px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#ffe18a,#c98b0b);color:#170f02}.af-pubg-confirm-actions button:first-child{background:linear-gradient(135deg,#333,#090909);border-color:#9b8b69;color:#fff}
   </style>
   <script>
-    function afConfirmRemovePubgId(item){return new Promise(resolve=>{const modal=document.getElementById('afPubgRemoveConfirm'),details=document.getElementById('afPubgRemoveDetails'),yes=document.getElementById('afPubgRemoveYes'),no=document.getElementById('afPubgRemoveCancel');details.textContent=item?`PUBG Name: ${item.player_name} · Player ID: ${item.player_id}`:'Selected PUBG Player ID';modal.classList.add('show');const finish=value=>{modal.classList.remove('show');yes.removeEventListener('click',onYes);no.removeEventListener('click',onNo);modal.removeEventListener('click',onBackdrop);document.removeEventListener('keydown',onKey);resolve(value)};const onYes=()=>finish(true),onNo=()=>finish(false),onBackdrop=e=>{if(e.target===modal)onNo()},onKey=e=>{if(e.key==='Escape')onNo()};yes.addEventListener('click',onYes);no.addEventListener('click',onNo);modal.addEventListener('click',onBackdrop);document.addEventListener('keydown',onKey)})}
+    function afConfirmRemovePubgId(item){return new Promise(resolve=>{const modal=document.getElementById('afPubgRemoveConfirm'),details=document.getElementById('afPubgRemoveDetails'),yes=document.getElementById('afPubgRemoveYes'),no=document.getElementById('afPubgRemoveCancel');details.textContent=item?`${titleOf(item.game)} · ${item.player_name} · ${item.player_id}`:'Selected game ID';modal.classList.add('show');const finish=value=>{modal.classList.remove('show');yes.removeEventListener('click',onYes);no.removeEventListener('click',onNo);modal.removeEventListener('click',onBackdrop);document.removeEventListener('keydown',onKey);resolve(value)};const onYes=()=>finish(true),onNo=()=>finish(false),onBackdrop=e=>{if(e.target===modal)onNo()},onKey=e=>{if(e.key==='Escape')onNo()};yes.addEventListener('click',onYes);no.addEventListener('click',onNo);modal.addEventListener('click',onBackdrop);document.addEventListener('keydown',onKey)})}
   </script>
 <div id="afRejectOverlay" class="af-reject-overlay" role="dialog" aria-modal="true" aria-label="AF STORE Order Rejection Receipt">
  <div class="af-reject-card" id="afRejectCard">
