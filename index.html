@@ -221,8 +221,22 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 body.light{--bg:#faf6ee;--panel:#fff;--panel2:#eee8d8;--white:#221e16;--muted:#584b36;--gold2:#795308;--line:#d2c8b8;background:#faf6ee;color:#211b12}
 .light :is(header,.navlinks,.quickTools,.product,.service,.services,.formCard,.contactCard,.trustbar,.cartbtn,.modalBox,.drawer,.afAccountBox,.afAccountItem,.trackPanel,.metaBox,.trackSection,.reviewCard,.guestReviews,footer,.whyCard,.afGame,.field input,.field textarea,.field select,.gameTools input,.filter,.smallBtn,.menuBtn,.paymentInfo,.cartItem,.checkoutTotals,#updatesDialog,.quickTools button,.toolsButton,.gameTools button,#shopNotice){background:#fffdf8!important;color:#2b2113!important;border-color:#c7b796!important}
 .light :is(.productBody,.service,.formCard,.trackPanel,.afAccountBox,.drawer,.modalBox,footer,.contactCard,.trustbar,.guestReviews,.sectionHead,.whyGrid,.trackSection,header,.afGame) :is(p,small,label,b,h2,h3,.note,.sub,a,span,.price,.close){color:#48371b!important}
-.light .hero{color:#fff;--gold2:#ffe191}.light .afGame[aria-pressed=true],.light .filter.active,.light .gameTools button.on{outline:2px solid #af7411}
-.light .afPromoBar strong{color:#ffdf75}.light .primary,.light .buyBtn{background:#f4bc37!important;color:#18120a!important}
+.hero:after{pointer-events:none}.hero .btn{transition:transform .2s,filter .2s}
+.light .hero{isolation:isolate;color:#211b10;--gold2:#704600;background:radial-gradient(ellipse at 80% 46%,#ffe7a5,transparent 68%),#fffdf7;border-color:#d1ba84}
+.light .hero:before{background:linear-gradient(100deg,#fffefa 0%,#fffaf0ad 47%,transparent 86%);opacity:1}
+.light .heroPoster{opacity:.28;mix-blend-mode:multiply;mask-image:linear-gradient(100deg,transparent 5%,#0003 37%,#000 88%)}
+.light .hero:after{border-color:#ae740438;box-shadow:0 0 65px #dea32721,inset 0 0 50px #fff9e166}
+.light .hero h1 span,.light .hero .eyebrow{color:#855200;text-shadow:none}
+.light .hero p{color:#3f3420}
+.light .hero .secondary{background:#fffdf8;border-color:#a46e0b;color:#644000}
+.light #slideNav button{background:#fffcf3;border:1px solid #976912}
+.light #slideNav .selected{background:#855200}
+.light .afPromoBar{background:linear-gradient(90deg,#ffe49a,#fff4d4,#ffe49a);color:#432900;border-color:#e5c571}
+.light .afPromoBar strong{background:#ffca46;color:#2c1d00;box-shadow:inset 0 0 0 1px #ce9213}
+@media(max-width:900px){.light .heroPoster{opacity:.16;mask-image:linear-gradient(160deg,#000 0%,#0006 38%,#0003 62%,#000 100%)}.light .hero{background:radial-gradient(ellipse at 82% 18%,#ffedbe,transparent 64%),#fffdf7}}
+@media(max-width:460px){.hero .actions{gap:10px}.hero .btn{font-size:13px;padding:14px 12px}.afPromoBar{font-size:clamp(11px,3.1vw,14px);line-height:1.5;letter-spacing:0}.afPromoBar strong{padding:4px 8px;margin:0 3px}}
+.light .afGame[aria-pressed=true],.light .filter.active,.light .gameTools button.on{outline:2px solid #af7411}
+.light .primary,.light .buyBtn{background:#f4bc37!important;color:#18120a!important}
 .light .receiptPoster{--gold2:#ffdf75;color:#fff}.light .price{color:#815001!important}
 @media(max-width:600px){.quickTools{gap:5px;padding:9px 2%}.quickTools button{font-size:12px;padding:8px}.gameTools button{padding:11px 8px}.afTile b{overflow-wrap:anywhere}}
 body{color-scheme:dark;--picker:#121212;--pickerActive:#33280e;--pickerInk:#fff6dd;--pickerLine:#695225}
@@ -446,7 +460,7 @@ themeSavedIDs(Q('savedPubgPlayerSelect'));
 
 function themeToggle(change=true){
  const light=change?!document.body.classList.contains('light'):localStorage.getItem('af_mode')==='light';
- document.body.classList.toggle('light',light);localStorage.setItem('af_mode',light?'light':'dark');Q('modeButton').textContent=light?'☾ Dark':'☀ Light'
+ document.body.classList.toggle('light',light);document.querySelector('meta[name=theme-color]').content=light?'#fffdf8':'#080808';localStorage.setItem('af_mode',light?'light':'dark');Q('modeButton').textContent=light?'☾ Dark':'☀ Light'
 }
 const translations={'Games':'Games','Services':'Sahuliyat','Track Order':'Order check karein','Reviews':'Raaye','Contact':'Rabta','Why AF STORE':'AF STORE kyun?','Updates':'Khabrein','Install App':'App lagayein','SELECT YOUR':'APNI PASAND KI','GAME':'GAME CHUNEIN','Choose your package':'Pack chunein','Choose your UC amount and add it to your cart. Prices are shown separately from the product artwork.':'UC pack chunein aur cart mein daalein. Qeemat tasveer ke neeche dekhein.','All Packs':'Tamam packs','Popular':'Mashhoor','ADD TO CART':'Cart mein daalein','BUY NOW':'Abhi khareedein','SHOP NOW  →':'Abhi khareedein →','WHATSAPP SUPPORT':'WhatsApp par rabta','YOUR TRUSTED GAMING STORE. Select your game and choose a top-up package.':'Apni pasand ki game aur top-up pack chunein.','Your Cart':'Aapka cart','Complete Your Order':'Order mukammal karein','PLACE ORDER':'Order karein','APPLY PROMO CODE':'Code lagayein','Payment Method':'Payment ka tareeqa','Payment Screenshot':'Payment ki tasveer','Total Payable':'Kul raqam','Clear':'Hata dein','Subtotal':'Asal raqam','Discount':'Riayat','My Orders':'Mere orders','MY ACCOUNT':'Mera account','Support Tickets':'Madad ki darkhwast','Submit Ticket':'Darkhwast bhejein','Saved Game IDs':'Mehfooz game IDs','Reorder':'Dobara khareedein','Save ID':'ID save karein','Refresh replies':'Jawab check karein','LOGIN / ACCOUNT':'Login / Account','Favourites':'Pasandeeda','Order number (optional)':'Order number (marzi se)','Message':'Paigham','Other games':'Doosri games','Select…':'Chunein…','Coming Soon':'Jald aa raha hai','Checkout':'Order karein','CHECKOUT':'Order karein','Enter manually':'Khud likhein','My Reviews':'Meri raaye','Email Address (Optional)':'Email (marzi se)','Premium PUBG Mobile add-ons. Select a service to add it to your order.':'PUBG ki service chunein aur order mein shamil karein.'};
 let urdu=localStorage.getItem('af_lang')==='ur';
