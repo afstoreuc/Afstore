@@ -86,7 +86,23 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 </div></header>
 
 <main class="wrap dashboard">
-  <section id="ordersSection">
+  <style>
+#ops{margin-bottom:20px;min-width:0}#ops nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}#ops nav button{padding:10px 13px;font-size:13px}
+#ops .stats{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}#ops .stat{overflow-wrap:anywhere;padding:14px}#ops .stat b{font-size:clamp(16px,2.2vw,24px)}
+#ops .box{margin:10px 0;min-width:0;overflow-wrap:anywhere}#ops summary{cursor:pointer;font-weight:bold;color:var(--gold2);padding:8px 0}
+#ops .miniRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #392e1c;padding:13px 0}
+#ops .miniRow>div{flex:1;min-width:135px;overflow-wrap:anywhere}#ops small{display:block;color:#c6bda9;line-height:1.65}
+#ops .editGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+#ops label{display:grid;gap:7px;align-content:start;min-width:0}#ops input[type=checkbox],#promoForm input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+#ops .check{display:flex;align-items:center;gap:9px}#ops .chart{display:flex;align-items:flex-end;gap:6px;height:148px;border-bottom:1px solid #675432;margin:20px 0 10px}
+#ops .chart div{flex:1;min-width:0;text-align:center;font-size:11px;color:#d4c6ad}
+#ops .chart i{display:block;background:linear-gradient(#ffe696,#bd8520);border-radius:4px 4px 0 0;min-height:2px;margin:6px auto;max-width:65px}
+#ops img{max-width:100%}.opsWarn{padding:12px;border-radius:10px;background:#381b0c;color:#ffcb90;margin:9px 0;overflow-wrap:anywhere}
+#ops .field select{max-width:100%}#ops [hidden]{display:none!important}.staffOnly #ordersSection,.staffOnly #reviewsSection,.staffOnly #adminMenu>:not(.red){display:none!important}
+#ops table{border-collapse:collapse;width:100%;font-size:13px}#ops td,#ops th{text-align:left;padding:10px;border-bottom:1px solid #42351e}
+</style>
+<div id="ops"><nav id="opNav"></nav><div id="opPanel"></div></div>
+<section id="ordersSection">
 <details id="fieldManager" class="box" style="margin-bottom:20px" ontoggle="if(this.open)loadFields()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">CUSTOM ORDER FIELDS · Checkout</summary>
 <style>
@@ -129,7 +145,12 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <label>Promo Code<input name="code" required maxlength="40" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{0,39}" placeholder="e.g. AFSALE" autocapitalize="characters" style="text-transform:uppercase"></label>
 <label>Discount (%)<input name="percent" type="number" required min="0.01" max="99.99" step="0.01" inputmode="decimal" placeholder="e.g. 4.76"></label>
 <label>Last valid date · Pakistan (optional)<input name="expiry" type="date"></label>
-<b>Games, Packs &amp; Services</b>
+<details class="scope"><summary>Advanced limits & customers</summary>
+<small>Blank = no limit. One time only ke liye Total uses 1 rakhein. Per customer aur new customer codes ke liye login zaroori hai.</small>
+<label>Total uses<input type="number" min="1" name="max_uses"></label><label>Uses per account<input type="number" min="1" name="per_user"></label>
+<label>Minimum order (Rs.)<input name="minimum" type="number" min="0"></label><label>Maximum discount (Rs.)<input name="cap" type="number" min="1"></label>
+<label class="check"><input type="checkbox" name="new_only">First order only</label><label>Selected customers · none = everyone<select name="allowed_users" multiple size="5"></select></label><button class="btn" type="button" onclick="this.form.elements.allowed_users.selectedIndex=-1">Clear selection</button>
+</details><b>Games, Packs &amp; Services</b>
 <small>Game khol kar packs tick karein. All select karne se us game ke naye packs aur services bhi shamil honge.</small>
 <div id="promoScopes" style="display:grid;gap:8px"></div>
 <label class="check"><input type="checkbox" name="enabled">Active</label>
@@ -151,6 +172,9 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <label>Type<select name="kind"><option value="pack">Pack</option><option value="service">Special Service</option></select></label>
 <label>Pack / Service Name<input name="pack" placeholder="e.g. 100 Diamonds" required minlength="2" maxlength="50"></label>
 <label>Price (Rs.)<input name="price" type="number" min="1" max="10000000" required inputmode="numeric"></label>
+<label>Flash sale % · 0 for off<input type="number" name="sale" min="0" max="99.99" step=".01" value="0"></label>
+<label>Sale ends · Pakistan<input type="datetime-local" name="until"></label>
+<label>Featured position · PUBG services (0 = off)<input type="number" name="featured" min="0" value="0"></label>
 <label>Description (optional)<input name="info" maxlength="180"></label>
 <img hidden id="packPreview" alt="Pack preview">
 <label>Pack Picture · JPG / PNG / WebP · Max 5 MB<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewPack()"></label>
@@ -251,6 +275,219 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let orders=[];
 let reviews=[];
+const $a=id=>document.getElementById(id),db=supabaseClient;
+let access={},gameList=[],directory=[],ledger=[],flags=[],staffList=[],reportRows=[],panelKey='',sctx=null,lastOrders=null;
+const opt=(val,name,active=false)=>'<option value="'+esc(val)+'" '+(active?'selected':'')+'>'+esc(name)+'</option>';
+const button=(label,fn,style='')=>'<button type="button" class="btn '+style+'" onclick="'+fn+'">'+esc(label)+'</button>';
+const pl=()=>$a('opPanel');
+const localDate=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'});
+const stamp=t=>new Date(t).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});
+const pkTime=t=>t?new Date(Date.parse(t)+18000000).toISOString().slice(0,16):'';
+const gameTitle=g=>gameList.find(x=>x.game===g)?.title||g;
+async function checked(call){const {data,error}=await call;if(error)throw error;return data}
+async function pageAll(build){let result=[];for(let offset=0;;offset+=500){const chunk=await checked(build().range(offset,offset+499));result.push(...chunk);if(chunk.length<500)return result}}
+async function mfaGate(){
+ const session=await checked(db.auth.mfa.getAuthenticatorAssuranceLevel());
+ if(session.nextLevel==='aal2'&&session.currentLevel!=='aal2'){
+ const f=(await checked(db.auth.mfa.listFactors())).totp[0];if(!f)throw Error('Authenticator unavailable');
+ const code=await prompt('Authenticator app ka 6-digit code enter karein.');
+ if(!code)throw Error('Verification cancelled');
+ await checked(db.auth.mfa.challengeAndVerify({factorId:f.id,code:code.trim()}))
+ }
+}
+async function launchPanel(){
+ try{
+ await mfaGate();access=await checked(db.rpc('af_session_info'));
+ if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
+ document.body.classList.toggle('staffOnly',!access.admin);
+ if(access.admin){await refreshDirectory();await refreshGames();await showApp()}
+ else{$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'}
+ opMenu();await opsTab(access.report?'Overview':'Tickets')
+ }catch(e){showLogin(e.message)}
+}
+async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
+async function refreshGames(){
+ gameList=await checked(db.from('af_games').select('*').order('sort').order('title'));
+ promoGames.splice(0,promoGames.length,...gameList.map(g=>g.game));
+ for(const name of ['packGame','fieldGame']){
+ const select=$a(name),before=select.value;select.innerHTML=gameList.map(g=>opt(g.game,g.title,g.game===before)).join('')
+ }
+}
+const opTabs=['Overview','Orders','Games','Payments','Costs','Customers','Suppliers','Design','Tickets','Security','Reports'];
+function opMenu(){
+ $a('opNav').innerHTML=opTabs.filter(t=>access.admin||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report)||t==='Security').map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('')+(access.admin?button(sctx?'Sound ON':'Enable sound','toggleSound()'):'')
+}
+async function opsTab(t){
+ panelKey=t;opMenu();pl().innerHTML='<small>Loading…</small>';
+ if(access.admin)showSection('ordersSection');
+ if(t==='Orders'){pl().innerHTML='';$a('ordersSection').scrollIntoView({block:'start'});return}
+ try{
+ if(t==='Overview'||t==='Reports'){await showReport(t);return}
+ if(t==='Customers'){await refreshDirectory();drawPeople();return}
+ if(t==='Tickets')return await showTickets();
+ if(t==='Security')return await securityPanel();
+ if(t==='Costs')return await showCosts();
+ await showCollection(t)
+ }catch(e){pl().textContent=e.message}
+}
+function toggleSound(){
+ if(sctx){sctx.close();sctx=null}else{sctx=new AudioContext();sctx.resume();chime()}opMenu()
+}
+function chime(){if(!sctx)return;[640,920].forEach((hz,i)=>{const a=sctx.createOscillator(),g=sctx.createGain(),t=sctx.currentTime+i*.18;a.frequency.value=hz;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);a.connect(g).connect(sctx.destination);a.start(t);a.stop(t+.42)})}
+function afterOrders(rows){
+ if(lastOrders&&rows.some(o=>!lastOrders.has(o.id)&&o.status==='pending'))chime();
+ lastOrders=new Set(rows.map(o=>o.id));if(panelKey==='Overview')showReport('Overview').catch(console.error)
+}
+function ledgerInfo(o){
+ const l=ledger.find(x=>x.order_id===o.id)||{},flag=flags.find(x=>x.user_id===o.user_id);
+ const dup=ledger.filter(x=>x.order_id!==o.id&&((l.reference&&x.reference===l.reference)||(l.image_hash&&x.image_hash===l.image_hash)));
+ return '<div class="meta">'+esc(gameTitle(l.game)||'')+' · Txn '+esc(l.reference||'—')+' · '+esc(l.reason||'')+' · '+(l.cost==null?'Cost missing':'Cost '+money(l.cost)+' · '+(o.status==='delivered'?'Profit ':'Expected margin ')+money(o.total-l.cost))+' '+button('Edit cost',"editOrderCost('"+o.id+"')")+'</div>'+(dup.length?'<div class="opsWarn">⚠ Same transaction ID or identical screenshot · '+dup.map(x=>esc(orders.find(r=>r.id===x.order_id)?.order_number||'previous order')).join(', ')+' · Manually check payment</div>':'')+(flag?.warning||flag?.blocked?'<div class="opsWarn">⚠ '+esc(flag.warning||'Blocked account')+'</div>':'')
+}
+async function editOrderCost(id){
+ const val=await prompt('Is order ki total purchase cost PKR mein likhein.');if(val==null||!val.trim())return;
+ if(!Number.isFinite(+val)||+val<0)return alert('Invalid cost');
+ try{await checked(db.from('af_ledger').update({cost:+val}).eq('order_id',id).select('order_id').single());await loadOrders()}catch(e){alert(e.message)}
+}
+function downloadAF(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+const sum=(rows,f)=>rows.reduce((s,x)=>s+Number(f(x)||0),0);
+function margin(rows){const known=rows.filter(x=>x.cost!=null);return (known.length||!rows.length?money(sum(known,x=>x.amount-x.cost)):'—')+(known.length<rows.length?' *':'')}
+function winner(rows,key){
+ const counts=new Map();for(const r of rows)for(const x of r.items||[]){const k=key==='game'?gameTitle(r.game):x.name;counts.set(k,(counts.get(k)||0)+Number(x.qty||1))}
+ return [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—'
+}
+async function showReport(t){
+ const rows=await pageAll(()=>db.rpc('af_report'));if(panelKey!==t)return;reportRows=rows;
+ const now=Date.now(),today=localDate(now),done=rows.filter(r=>r.state==='delivered'),date=r=>localDate(r.delivered||r.placed),day=done.filter(r=>date(r)===today),month=done.filter(r=>date(r).slice(0,7)===today.slice(0,7));
+ const kpi=[['Today · Sales',money(sum(day,x=>x.amount))],['Today · Profit',margin(day)],['Month · Sales',money(sum(month,x=>x.amount))],['Month · Profit',margin(month)],['Orders',rows.length],['Delivered',done.length],['Pending',rows.filter(x=>x.state==='pending').length],['Rejected',rows.filter(x=>x.state==='rejected').length],['Top game',winner(done,'game')],['Top pack',winner(done,'pack')]];
+ if(access.admin)kpi.splice(4,0,['Customers · accounts',directory.filter(u=>!u.is_owner).length]);
+ const days=Array.from({length:7},(_,i)=>localDate(now-(6-i)*86400000)),values=days.map(d=>sum(done.filter(x=>date(x)===d),x=>x.amount));
+ pl().innerHTML='<div class="box"><h2>Business overview</h2><small>Pakistan time · Delivered sales after discounts · Profit = sales less recorded purchase cost</small><div class="stats">'+kpi.map(([k,v])=>'<div class="stat"><b>'+esc(v)+'</b><small>'+k+'</small></div>').join('')+'</div>'+(done.some(x=>x.cost==null)?'<div class="opsWarn">* Cost missing · '+done.filter(x=>x.cost==null).length+' delivered orders excluded from profit. Orders → Edit cost.</div>':'')+'<b>Sales · Last 7 days (PKR)</b><div class="chart">'+days.map((d,i)=>'<div title="'+money(values[i])+'">'+Intl.NumberFormat('en',{notation:'compact'}).format(values[i])+'<i style="height:'+Math.round(104*values[i]/Math.max(1,...values))+'px"></i>'+d.slice(-5)+'</div>').join('')+'</div><div class="toolbar">'+button('Excel · Orders & Profit','exportSales()','primary')+button('Refresh',"opsTab('"+t+"')")+'</div><small>Best sellers by units delivered · all time</small></div>';
+ if(t==='Reports'){
+ const names=[...new Set(done.map(x=>x.game))];
+ pl().insertAdjacentHTML('beforeend','<div class="box"><h3>Game sales</h3><table><tr><th>Game</th><th>Sales</th><th>Profit</th></tr>'+names.map(g=>{const a=done.filter(x=>x.game===g);return '<tr><td>'+esc(gameTitle(g))+'</td><td>'+money(sum(a,x=>x.amount))+'</td><td>'+margin(a)+'</td></tr>'}).join('')+'</table></div>')
+ }
+}
+const collections={
+ Games:['af_games','game',[['title','Game name','text','required'],['poster','Game poster','image'],['mode','Status',['live','soon','maintenance','off']],['sort','Position','number','min="0"'],['eta','Delivery time']]],
+ Payments:['af_payments','id',[['name','Payment method','text','required'],['title','Account title','text','required'],['account','Account number / Till ID','text','required'],['qr','Payment QR','image'],['sort','Position','number'],['minimum','Minimum PKR','number','min="0"'],['maximum','Maximum PKR · blank for no limit','number','min="1"'],['enabled','Enabled','check']]],
+ Suppliers:['af_suppliers','id',[['name','Supplier','text','required'],['balance','Current balance · manual','number','step="0.01"'],['currency','Currency','text','required maxlength="8"'],['notes','Notes']]],
+ Design:['af_design','id',[['logo','Store logo','image'],['banner','Welcome banner','image'],['slides','Extra slides · up to 5','slides'],['announcement','Announcement'],['accent','Theme accent','color'],['helpline','WhatsApp · country code + digits','tel','required pattern="[0-9]{8,16}"'],...['facebook','instagram','youtube','tiktok'].map(k=>[k,k+' link','url','pattern="https://.+"']),['maintenance','Pause all new orders','check']]]
+};
+let collRows=[];
+async function showCollection(t){
+ const [table,key]=collections[t];const rows=await checked(db.from(table).select('*').order(t==='Suppliers'?'name':t==='Design'?'id':'sort'));
+ if(panelKey!==t)return;collRows=rows;
+ if(t==='Design')return editRecord(0);
+ pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Balances are entered manually. Compare selected supplier prices under Costs.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small></div>'+button('Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
+}
+function editRecord(i){
+ const t=panelKey,[table,key,spec]=collections[t],old=collRows[i],r=old||{sort:10,mode:'soon',currency:'PKR',balance:0,minimum:0,eta:'5–10 min'};
+ const fields=spec.map(([k,title,type='text',extra=''])=>{
+ const v=r[k]??'';
+ if(type==='check')return '<label class="check"><input type="checkbox" name="'+k+'" '+(v?'checked':'')+'>'+title+'</label>';
+ if(type==='image'||type==='slides')return '<div><label>'+title+'<input type="file" accept="image/png,image/webp,image/jpeg" name="'+k+'" '+(type==='slides'?'multiple':'')+'></label>'+(type==='slides'?r.slides||[]:v?[v]:[]).map(path=>'<img style="height:70px;max-width:100px;object-fit:contain" src="'+esc(pictureUrl(path))+'">').join('')+'<label class="check"><input type="checkbox" name="remove_'+k+'"> Clear</label></div>';
+ return '<label>'+title+(Array.isArray(type)?'<select name="'+k+'">'+type.map(s=>opt(s,s==='soon'?'Coming soon':s,s===v)).join('')+'</select>':'<input type="'+type+'" name="'+k+'" value="'+esc(v)+'" '+extra+'>')+'</label>'
+ }).join('');
+ pl().innerHTML='<form class="box field" id="recordForm"><h2>'+t+'</h2><div class="editGrid">'+fields+'</div><small>Images · JPG, WebP, PNG · up to 5 MB each. Selecting new slides replaces the extra slides.</small><div class="toolbar"><button class="btn primary">Save changes</button>'+button('Cancel',"opsTab('"+(t==='Design'?'Overview':t)+"')")+'</div></form>';
+ $a('recordForm').onsubmit=async e=>{
+ e.preventDefault();const form=e.target,f=form.elements;
+ if(!await confirm('Save '+t+' changes on live store?'))return;
+ form.inert=true;
+ try{
+ const row={};
+ for(const [k,,type] of spec){
+ if(type==='image'||type==='slides'){
+ const files=[...f[k].files];if(files.length>5)throw Error('Maximum 5 slides');
+ if(!files.length){if(f['remove_'+k].checked)row[k]=type==='slides'?[]:'';continue}
+ const paths=[];for(const file of files){
+ const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];if(!ext||!file.size||file.size>5242880)throw Error('Invalid picture');
+ const bitmap=await createImageBitmap(file);bitmap.close();
+ const path='pack-pictures/'+crypto.randomUUID()+'.'+ext;await checked(db.storage.from('af-community-media').upload(path,file,{contentType:file.type}));paths.push(path)
+ }
+ row[k]=type==='slides'?paths:paths[0]
+ }else row[k]=type==='check'?f[k].checked:type==='number'?(f[k].value===''?null:+f[k].value):f[k].value.trim()
+ }
+ if(t==='Games'&&!old)row.game=row.title;
+ const base=db.from(table);await checked((old?base.update(row).eq(key,old[key]):base.insert(row)).select(key).single());
+ if(t==='Games')await refreshGames();
+ await opsTab(t);await alert('Changes saved.')
+ }catch(error){await alert('Save nahi hua. '+error.message)}finally{form.inert=false}
+ }
+}
+async function showCosts(){
+ const [packs,sup,costs]=await Promise.all([checked(db.from('af_game_packs').select('*').order('price')),checked(db.from('af_suppliers').select('*')),checked(db.from('af_costs').select('*'))]);
+ if(panelKey!=='Costs')return;
+ pl().innerHTML='<form id="costForm" class="field box"><h2>Purchase costs</h2><small>Choose one cost per pack for profit reports. New orders use that cost. Old orders keep their recorded cost.</small><label>Pack<select name="pid">'+packs.map(p=>opt(p.id,gameTitle(p.game)+' · '+p.label+' · '+money(p.price))).join('')+'</select></label><div id="comparison"></div><label>Supplier<select name="sid">'+opt('','Direct purchase')+sup.map(s=>opt(s.id,s.name)).join('')+'</select></label><label>Purchase price per pack (PKR)<input required name="amount" type="number" min="0" step="0.01"></label><label class="check"><input type="checkbox" name="pick" checked>Use for profit</label><button class="btn primary">Save price</button></form>';
+ const form=$a('costForm'),f=form.elements;
+ function draw(){
+ const a=costs.filter(x=>x.pack_id===f.pid.value).sort((a,b)=>a.cost-b.cost);
+ $a('comparison').innerHTML=a.map(c=>'<div class="miniRow">'+esc(sup.find(s=>s.id===c.supplier_id)?.name||'Direct')+' · '+money(c.cost)+(c.chosen?' ✓ Selected':'')+'</div>').join('')||'<small>No cost set</small>';
+ const item=a.find(x=>x.supplier_id===(f.sid.value||null));f.amount.value=item?.cost??'';f.pick.checked=item?.chosen??!a.some(x=>x.chosen)
+ }
+ f.pid.onchange=f.sid.onchange=draw;draw();
+ form.onsubmit=async e=>{e.preventDefault();try{const id=f.pid.value;await checked(db.rpc('af_choose_cost',{pid:id,sid:f.sid.value||null,amount:+f.amount.value,pick:f.pick.checked}));await showCosts();const next=$a('costForm').elements.pid;next.value=id;next.onchange();alert('Purchase cost saved.')}catch(err){alert(err.message)}}
+}
+function drawPeople(){
+ pl().innerHTML='<div class="box"><h2>Customers</h2><small>Confirmed accounts · Block pauses orders for the signed-in account. Guest purchases are shown separately in Orders.</small><div class="field"><input id="findMember" placeholder="Search name or email"></div><div id="members"></div></div>';
+ function draw(){
+ const q=$a('findMember').value.toLowerCase();
+ $a('members').innerHTML=directory.map((u,i)=>{
+ if(![u.email,u.display_name].join(' ').toLowerCase().includes(q))return '';
+ const a=flags.find(x=>x.user_id===u.uid)||{},history=orders.filter(o=>o.user_id===u.uid);
+ return '<details class="box"><summary>'+esc(u.display_name||u.email)+(a.vip?' ★ VIP':'')+(a.blocked?' · BLOCKED':'')+'</summary><small>'+esc(u.email)+' · '+stamp(u.joined)+'<br>'+history.length+' orders · Spent '+money(sum(history.filter(x=>x.status==='delivered'),x=>x.total))+'</small>'+history.map(x=>'<small>'+esc(x.order_number)+' · '+esc(x.status)+' · '+money(x.total)+' · '+esc(x.items?.map(it=>it.name).join(', '))+'</small>').join('')+'<form class="field" onsubmit="saveMember(event,'+i+')"><label class="check"><input type="checkbox" name="vip" '+(a.vip?'checked':'')+'>VIP badge</label><label class="check"><input type="checkbox" name="blocked" '+(a.blocked?'checked':'')+'>Block orders</label><label>Personal discount %<input name="rate" type="number" required min="0" max="99.99" step=".01" value="'+Number(a.personal||0)+'"></label><label>Internal fraud warning<input name="warning" maxlength="300" value="'+esc(a.warning)+'"></label><button class="btn primary">Save customer</button></form></details>'
+ }).join('')
+ }
+ $a('findMember').oninput=draw;draw()
+}
+async function saveMember(e,i){
+ e.preventDefault();const f=e.target.elements,u=directory[i];if(!await confirm('Update '+u.email+'?'))return;
+ try{await checked(db.from('af_customer_flags').upsert({user_id:u.uid,vip:f.vip.checked,blocked:f.blocked.checked,personal:+f.rate.value,warning:f.warning.value.trim()}));await opsTab('Customers');renderOrders()}catch(err){alert(err.message)}
+}
+async function showTickets(){
+ const a=await checked(db.from('af_tickets').select('*').order('created_at',{ascending:false}));if(panelKey!=='Tickets')return;
+ pl().innerHTML='<div class="box"><h2>Support tickets</h2><small>Replies appear in the customer account.</small>'+a.map(t=>'<form class="field box" onsubmit="ticketReply(event,\''+t.id+'\')"><b>'+esc(t.ref||'General')+' · '+(t.closed?'Closed':'Open')+'</b><small>'+stamp(t.created_at)+' · '+esc(directory.find(x=>x.uid===t.user_id)?.email||t.user_id)+'</small><p>'+esc(t.message)+'</p><label>Reply<textarea name="reply" maxlength="1500" required>'+esc(t.reply)+'</textarea></label><label class="check"><input type="checkbox" name="closed" '+(t.closed?'checked':'')+'>Close ticket</label><button class="btn primary">Save reply</button></form>').join('')+(a.length?'':'No tickets')+'</div>'
+}
+async function ticketReply(e,id){e.preventDefault();const f=e.target.elements;try{await checked(db.from('af_tickets').update({reply:f.reply.value.trim(),closed:f.closed.checked}).eq('id',id).select('id').single());await showTickets();alert('Reply saved.')}catch(err){alert(err.message)}}
+async function securityPanel(){
+ const factors=(await checked(db.auth.mfa.listFactors())).totp;
+ if(panelKey!=='Security')return;
+ pl().innerHTML='<div class="box"><h2>Security</h2><small>Authenticator app · Keep access to your phone. A verified factor is required on future admin logins.</small><div id="factorBox">'+(factors.length?'✓ Two-factor authentication active':button('Set up 2FA','enrollFactor()'))+'</div></div>';
+ if(!access.admin)return;
+ await refreshDirectory();
+ const logs=await checked(db.from('af_history').select('*').order('at_time',{ascending:false}).limit(250));if(panelKey!=='Security')return;
+ pl().insertAdjacentHTML('beforeend','<div class="box"><h3>Staff access</h3><small>Choose an existing confirmed account. Staff can use the same Admin link. Payment approval stays with admins.</small><form class="field" id="staffForm"><select name="uid" required>'+opt('','Select account')+directory.filter(u=>!u.is_owner).map(u=>opt(u.uid,u.email)).join('')+'</select>'+['active','tickets','report'].map(k=>'<label class="check"><input type="checkbox" name="'+k+'">'+k+'</label>').join('')+'<button class="btn primary">Save permissions</button></form>'+staffList.filter(s=>s.active).map(s=>'<small>'+esc(directory.find(u=>u.uid===s.user_id)?.email||s.user_id)+' · '+[s.tickets?'Tickets':'',s.report?'Reports':''].join(' ')+'</small>').join('')+'</div><div class="box"><h3>Business data backup</h3><small>JSON · Store tables and file references. Does not include login credentials or uploaded file contents. Keep this download private.</small>'+button('Download backup','backupData()')+'</div><div class="box"><h3>Login & activity history</h3><small>Latest 250 recorded events</small>'+logs.map(l=>'<div class="miniRow"><div>'+esc(l.action+' · '+l.entity+' · '+(l.record_key||''))+'<small>'+stamp(l.at_time)+' · '+esc(directory.find(x=>x.uid===l.actor)?.email||'System')+'</small></div></div>').join('')+'</div>');
+ const form=$a('staffForm'),f=form.elements;
+ f.uid.onchange=()=>{const row=staffList.find(x=>x.user_id===f.uid.value);for(const k of ['active','tickets','report'])f[k].checked=!!row?.[k]};
+ form.onsubmit=async e=>{e.preventDefault();const row={user_id:f.uid.value,active:f.active.checked,tickets:f.tickets.checked,report:f.report.checked};if(!await confirm('Change staff access for '+f.uid.selectedOptions[0].textContent+'?'))return;try{await checked(db.from('af_staff').upsert(row));await securityPanel()}catch(err){alert(err.message)}}
+}
+async function backupData(){if(!await confirm('Download private business data on this device?'))return;try{const data=await checked(db.rpc('af_data_export'));downloadAF('AF-store-'+localDate(Date.now())+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))}catch(e){alert(e.message)}}
+async function enrollFactor(){
+ const box=$a('factorBox');box.textContent='Preparing…';
+ try{
+ const f=await checked(db.auth.mfa.enroll({factorType:'totp',friendlyName:'AF Store '+Date.now()}));
+ box.innerHTML='<p>Scan with your authenticator app, then enter the 6-digit code. Never share the QR.</p><img style="background:white;width:220px" alt="Authenticator QR"><form class="field"><input name="otp" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button class="btn primary">Verify & enable</button><button type="button" class="btn">Cancel</button></form>';
+ box.querySelector('img').src=f.totp.qr_code;box.querySelector('[type=button]').onclick=async()=>{await db.auth.mfa.unenroll({factorId:f.id});securityPanel()};
+ box.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await checked(db.auth.mfa.challengeAndVerify({factorId:f.id,code:e.target.elements.otp.value}));box.textContent='✓ 2FA enabled'}catch(err){alert(err.message)}}
+ }catch(err){box.textContent=err.message}
+}
+function exportSales(){
+ const rows=[['Order','Placed PKT','Delivery PKT','Status','Game','Items','Discount PKR','Order total PKR','Delivered sales','Purchase cost','Delivered profit'],...reportRows.map(r=>[r.order_no,stamp(r.placed),r.delivered?stamp(r.delivered):'',r.state,gameTitle(r.game),r.items.map(x=>x.name+' x'+x.qty).join(', '),+r.discount,+r.amount,r.state==='delivered'?+r.amount:0,r.cost??'Missing',r.state==='delivered'?(r.cost==null?'Missing':r.amount-r.cost):''])];
+ const sheet=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map(v=>typeof v==='number'?'<c><v>'+v+'</v></c>':'<c t="inlineStr"><is><t>'+esc(v).replace(/[\x00-\x08\x0b-\x1f]/g,'')+'</t></is></c>').join('')+'</row>').join('');
+ const r='http://schemas.openxmlformats.org/officeDocument/2006/relationships',s='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+ const rel=(type,target)=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+r+'/'+type+'" Target="'+target+'"/></Relationships>';
+ const files={'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>','_rels/.rels':rel('officeDocument','xl/workbook.xml'),'xl/workbook.xml':'<workbook xmlns="'+s+'" xmlns:r="'+r+'"><sheets><sheet name="AF Sales" sheetId="1" r:id="rId1"/></sheets></workbook>','xl/_rels/workbook.xml.rels':rel('worksheet','worksheets/sheet1.xml'),'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+s+'"><cols><col min="1" max="11" width="23" customWidth="1"/><col min="6" max="6" width="44" customWidth="1"/></cols><sheetData>'+sheet+'</sheetData><autoFilter ref="A1:K'+rows.length+'"/></worksheet>'};
+ const enc=new TextEncoder(),u16=n=>[n&255,n>>>8&255],u32=n=>[...u16(n),...u16(n>>>16)],chunks=[],dir=[];let pos=0;
+ for(const [path,src] of Object.entries(files)){
+ const name=enc.encode(path),bytes=enc.encode(src);let crc=-1;
+ for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ const part=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(bytes.length),...u32(bytes.length),...u16(name.length),0,0];
+ const header=new Uint8Array([80,75,3,4,...part,...name]);chunks.push(header,bytes);
+ dir.push(80,75,1,2,20,0,...part,0,0,0,0,0,0,0,0,0,0,...u32(pos),...name);pos+=header.length+bytes.length
+ }
+ chunks.push(new Uint8Array(dir),new Uint8Array([80,75,5,6,0,0,0,0,5,0,5,0,...u32(dir.length),...u32(pos),0,0]));
+ downloadAF('AF-Sales-'+localDate(Date.now())+'.xlsx',new Blob(chunks,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
+}
+
 
 // Branded AF STORE replacements for browser alert / confirm / prompt.
 function afPopup({title='AF STORE',message='',kind='info',icon='✦',input=false,placeholder='',confirmText='OK',cancelText='Cancel',danger=false}){
@@ -314,19 +551,18 @@ async function start(){
   const {data:{session}}=await supabaseClient.auth.getSession();
   if(!session){showLogin();return}
   try{
-    if(await isAdmin()) showApp(); else {await supabaseClient.auth.signOut(); showLogin('Is account ko admin access nahi mila.');}
+    await launchPanel();
   }catch(e){showLogin(e.message)}
 }
 function showLogin(msg=''){document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF STORE':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';document.getElementById('adminIdentity').textContent=label+' ADMIN';await loadOrders();subscribeRealtime()}
-async function logout(){await supabaseClient.auth.signOut();showLogin('')}
+async function logout(){await supabaseClient.auth.signOut();location.reload()}
 document.getElementById('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const msg=document.getElementById('loginMsg');msg.className='';msg.textContent='Logging in...';
   const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
   if(error){msg.className='error';msg.textContent=error.message;return}
-  if(!(await isAdmin())){await supabaseClient.auth.signOut();msg.className='error';msg.textContent='Admin access nahi hai.';return}
-  showApp();
+  await launchPanel();
 });
 
 const fieldUI=id=>document.getElementById(id),fieldEditor=fieldUI('fieldEditor'),fieldGame=fieldUI('fieldGame');
@@ -363,7 +599,7 @@ function closeField(){
 function editField(d=null){
  if(!fieldEditor.hidden)return;
  editingField=d;fieldGame.disabled=fieldUI('newField').disabled=true;fieldUI('fieldsList').hidden=true;
- const f=fieldEditor.elements;fieldUI('fieldHeading').textContent=fieldGame.value+(d?' · Edit Field':' · New Field');
+ const f=fieldEditor.elements;fieldUI('fieldHeading').textContent=gameTitle(fieldGame.value)+(d?' · Edit Field':' · New Field');
  f.scope.replaceChildren(new Option('All packs & services',''));
  for(const p of fieldPacks.filter(p=>p.game===fieldGame.value))f.scope.add(new Option((p.kind==='service'?'Service':'Pack')+' · '+p.label+(p.active?'':' (OFF)'),p.id));
  f.scope.value=d?.pack_id||'';f.scope.disabled=!!d&&d.role_key!=='custom';
@@ -408,7 +644,9 @@ async function loadPromos(){
  const meta=document.createElement('small');meta.textContent=(!p.active?'OFF':p.expires&&p.expires<today?'EXPIRED':'ACTIVE')+(p.expires?' · '+p.expires:' · No expiry');
  const scope=document.createElement('small');scope.textContent=[...p.games.map(g=>g+' (All)'),...p.pack_ids.map(id=>{const x=promoPacks.find(i=>i.id===id);return x?x.game+' · '+x.label:'Unavailable'})].join(' / ');
  const btn=document.createElement('button');btn.className='btn';btn.textContent='Edit';btn.onclick=()=>editPromo(p);
- info.append(meta,scope);row.append(info,btn);promoList.append(row)
+ const usage=orders.filter(o=>o.status!=='rejected'&&ledger.find(x=>x.order_id===o.id)?.promo_id===p.id);
+ const report=document.createElement('small');report.textContent='Used '+usage.length+' / '+(p.max_uses??'∞')+' · Discount '+money(sum(usage,o=>o.discount))+' · Delivered sales '+money(sum(usage.filter(o=>o.status==='delivered'),o=>o.total));
+ info.append(meta,scope,report);row.append(info,btn);promoList.append(row)
  }
  if(!codes.data.length)promoList.textContent='Abhi koi code save nahi hai.';
  document.getElementById('addPromo').disabled=false;
@@ -420,6 +658,8 @@ function editPromo(p=null){
  editingPromo=p;promoForm.hidden=false;promoList.hidden=true;document.getElementById('addPromo').disabled=true;
  document.getElementById('promoHeading').textContent=p?'Edit Promo Code':'New Promo Code';
  const f=promoForm.elements;f.code.value=p?.code||'';f.percent.value=p?.percent||'';f.expiry.value=p?.expires||'';f.enabled.checked=p?.active??false;
+ for(const k of ['max_uses','per_user','minimum','cap'])f[k].value=p?.[k]??'';
+ f.new_only.checked=!!p?.new_only;f.allowed_users.innerHTML=directory.map(u=>opt(u.uid,u.email,p?.allowed_users?.includes(u.uid))).join('');
  const box=document.getElementById('promoScopes');box.replaceChildren();
  for(const game of promoGames){
  const section=document.createElement('details'),summary=document.createElement('summary');section.className='scope';section.append(summary);
@@ -429,7 +669,7 @@ function editPromo(p=null){
  const all=tick('games',game,'All packs & services',p?.games.includes(game));
  const items=promoPacks.filter(x=>x.game===game).map(x=>tick('pack_ids',x.id,(x.kind==='service'?'Service · ':'Pack · ')+x.label+(x.active?'':' (OFF)'),p?.pack_ids.includes(x.id)));
  if(!items.length){const note=document.createElement('small');note.textContent='Is game ka koi pack abhi save nahi hai.';section.append(note)}
- function sync(){for(const i of items)i.disabled=all.checked;const n=items.filter(i=>i.checked).length;summary.textContent=game+(all.checked?' · All':n?' · '+n+' selected':'')}
+ function sync(){for(const i of items)i.disabled=all.checked;const n=items.filter(i=>i.checked).length;summary.textContent=gameTitle(game)+(all.checked?' · All':n?' · '+n+' selected':'')}
  section.onchange=sync;sync();box.append(section)
  }
  promoForm.scrollIntoView({block:'start',behavior:'smooth'})
@@ -437,6 +677,8 @@ function editPromo(p=null){
 async function savePromo(e){
  e.preventDefault();const f=promoForm.elements,values=new FormData(promoForm);
  const row={code:f.code.value.trim().toUpperCase(),percent:Number(f.percent.value),expires:f.expiry.value||null,active:f.enabled.checked,games:values.getAll('games'),pack_ids:values.getAll('pack_ids')};
+ for(const k of ['max_uses','per_user','minimum','cap'])row[k]=f[k].value?+f[k].value:null;
+ row.new_only=f.new_only.checked;row.allowed_users=values.getAll('allowed_users');
  if(!row.games.length&&!row.pack_ids.length)return alert('Kam az kam ek game, pack ya service select karein.');
  if(!await confirm(row.code+' · '+row.percent+'% · '+(row.active?'Active':'Off')+' save karein?'))return;
  promoForm.inert=true;
@@ -474,10 +716,11 @@ function closePack(){
 function editPack(p=null){
  if(!packForm.hidden)return toastPackBusy();
  editingPack=p;gameFilter.disabled=true;packForm.hidden=false;
- document.getElementById('popularLabel').textContent='Popular ('+gameFilter.value+')';
- document.getElementById('packHeading').textContent=gameFilter.value+(p?' · Edit':' · New');
+ document.getElementById('popularLabel').textContent='Popular ('+gameTitle(gameFilter.value)+')';
+ document.getElementById('packHeading').textContent=gameTitle(gameFilter.value)+(p?' · Edit':' · New');
  const f=packForm.elements;
  if(p){f.kind.value=p.kind;f.pack.value=p.label;f.price.value=p.price;f.info.value=p.description;f.active.checked=p.active;f.popular.checked=p.popular}
+ f.sale.value=p?.sale_pct||0;f.until.value=pkTime(p?.sale_end);f.featured.value=p?.featured||0;
  previewPack();packForm.scrollIntoView({block:'start',behavior:'smooth'})
 }
 function toastPackBusy(){alert('Pehle open pack ko Save ya Cancel karein.')}
@@ -494,7 +737,8 @@ function previewPack(){
 }
 async function saveGamePack(e){
  e.preventDefault();const f=packForm.elements,old=editingPack,file=f.photo.files[0];
- const row={game:gameFilter.value,label:f.pack.value.trim(),price:Number(f.price.value),kind:f.kind.value,active:f.active.checked,popular:f.popular.checked,description:f.info.value.trim(),picture:f.clearPic.checked?'':old?.picture||''};
+ if(+f.sale.value&&!f.until.value)return alert('Flash sale ki end date dein.');
+ const row={sale_pct:+f.sale.value,sale_end:f.until.value?new Date(f.until.value+':00+05:00').toISOString():null,featured:+f.featured.value,game:gameFilter.value,label:f.pack.value.trim(),price:Number(f.price.value),kind:f.kind.value,active:f.active.checked,popular:f.popular.checked,description:f.info.value.trim(),picture:f.clearPic.checked?'':old?.picture||''};
  if(!/^[A-Za-z0-9][A-Za-z0-9 +().-]{1,49}$/.test(row.label))return alert('Naam 2–50 characters ka ho. Letters, numbers, spaces aur + ( ) . - allowed hain.');
  if(adminPacks.some(p=>p.id!==old?.id&&p.game===row.game&&p.label.toLowerCase()===row.label.toLowerCase()))return alert('Ye naam pehle se hai. Existing pack Edit karein.');
  if(!await confirm(row.game+' · '+row.label+' · '+money(row.price)+(row.active?' — LIVE':' — OFF')+' save karein?'))return;
@@ -515,14 +759,15 @@ async function saveGamePack(e){
  }catch(err){await alert('Save nahi hua. '+err.message)}finally{packForm.inert=false}
 }
 async function loadOrders(){
-  const {data,error}=await supabaseClient.from('orders').select('*').order('created_at',{ascending:false});
+  let data,error;
+  try{[data,ledger]=await Promise.all([pageAll(()=>db.from('orders').select('*').order('created_at',{ascending:false})),pageAll(()=>db.from('af_ledger').select('*').order('order_id'))])}catch(e){error=e}
   if(error){document.getElementById('orders').innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
   const rows=data||[], secure=rows.filter(o=>o.screenshot_path?.startsWith('multigame/'));
  if(secure.length){
  const result=await supabaseClient.storage.from('Screenshot').createSignedUrls(secure.map(o=>o.screenshot_path),1800);
  for(const o of secure){o.screenshot_path=result.data?.find(r=>r.path===o.screenshot_path)?.signedUrl||'';if(!o.screenshot_path)o.privateError=true}
  }
- orders=rows;renderOrders();
+ orders=rows;renderOrders();afterOrders(rows);
 }
 function renderOrders(){
   const filter=document.getElementById('filter').value;
@@ -565,7 +810,7 @@ function orderCard(o){
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','approved')">↺ Re-open</button>`);
   }
   actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
-  return `<article class="order">
+  return `<article class="order">${ledgerInfo(o)}
     <div class="orderHead">
       <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Order No. hi Track ID hai · ${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:#ddd">${esc(o.order_number)}</b>`:''}</div></div>
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
@@ -599,6 +844,7 @@ function orderCard(o){
 }
 async function setStatus(id,status){
   const order=orders.find(o=>o.id===id);
+  if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
   const patch={status};
   if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
   if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
@@ -700,7 +946,7 @@ function renderReviews(){
   const profile=reviewProfiles.find(x=>x.user_id===r.user_id),verified=!!profile?.is_verified;
   const tickButton=r.user_id?`<button class="btn ${verified?'green':''}" onclick="toggleCustomerTick('${r.user_id}',${!verified})">${verified?'✓ Remove Yellow Tick':'✓ Approve Yellow Tick'}</button>`:'';
   const replies=reviewReplies.filter(x=>x.review_id===r.id).map(x=>`<div class="box" style="margin-top:8px"><b>${esc(x.reply_text)}</b><div class="actions"><button class="btn red" onclick="removeCustomerReply('${x.id}')">Remove Reply</button></div></div>`).join('');
-  return `<article class="order"><div class="orderHead"><div><div class="orderNo">${esc(r.customer_name)} ${verified?'<span class="badge approved">✓ VERIFIED</span>':''}</div><div class="meta">${esc(date)} · ${Number(r.rating)||0}/5 stars</div></div><span class="badge ${r.is_approved?'approved':'pending'}">${r.is_approved?'PUBLISHED':'PENDING'}</span></div><div class="box" style="margin-top:14px"><div style="color:var(--gold2);font-size:20px;letter-spacing:2px">${stars}</div><div style="margin-top:8px;line-height:1.6;overflow-wrap:anywhere">${esc(r.review_text)}</div>${r.review_image_url?`<a href="${esc(r.review_image_url)}" target="_blank"><img src="${esc(r.review_image_url)}" alt="Review attachment" style="display:block;max-width:min(100%,420px);max-height:360px;object-fit:contain;margin-top:12px;border:1px solid var(--gold);border-radius:10px"></a>`:''}</div><div class="reviewReply"><label>✍️ AF STORE Reply</label><textarea id="reply-${r.id}" maxlength="1200" placeholder="Customer ke review ka jawab yahan likhein...">${esc(r.admin_reply||'')}</textarea><div class="actions"><button class="btn primary" onclick="saveReviewReply('${r.id}')">${r.admin_reply?'↻ Update Reply':'✓ Save Reply'}</button>${r.admin_reply?`<button class="btn red" onclick="clearReviewReply('${r.id}')">Remove Reply</button>`:''}</div></div><div class="box" style="margin-top:12px"><b>Customer Replies (${reviewReplies.filter(x=>x.review_id===r.id).length})</b>${replies||'<p class="sub">No customer replies yet.</p>'}</div><div class="actions">${r.is_approved?`<button class="btn" onclick="setReviewApproval('${r.id}',false)">↺ Unapprove</button>`:`<button class="btn green" onclick="setReviewApproval('${r.id}',true)">✓ Approve & Publish</button>`}${tickButton}<button class="btn red" onclick="removeReview('${r.id}')">✕ Remove Review</button></div></article>`;
+  return `<article class="order">${ledgerInfo(o)}<div class="orderHead"><div><div class="orderNo">${esc(r.customer_name)} ${verified?'<span class="badge approved">✓ VERIFIED</span>':''}</div><div class="meta">${esc(date)} · ${Number(r.rating)||0}/5 stars</div></div><span class="badge ${r.is_approved?'approved':'pending'}">${r.is_approved?'PUBLISHED':'PENDING'}</span></div><div class="box" style="margin-top:14px"><div style="color:var(--gold2);font-size:20px;letter-spacing:2px">${stars}</div><div style="margin-top:8px;line-height:1.6;overflow-wrap:anywhere">${esc(r.review_text)}</div>${r.review_image_url?`<a href="${esc(r.review_image_url)}" target="_blank"><img src="${esc(r.review_image_url)}" alt="Review attachment" style="display:block;max-width:min(100%,420px);max-height:360px;object-fit:contain;margin-top:12px;border:1px solid var(--gold);border-radius:10px"></a>`:''}</div><div class="reviewReply"><label>✍️ AF STORE Reply</label><textarea id="reply-${r.id}" maxlength="1200" placeholder="Customer ke review ka jawab yahan likhein...">${esc(r.admin_reply||'')}</textarea><div class="actions"><button class="btn primary" onclick="saveReviewReply('${r.id}')">${r.admin_reply?'↻ Update Reply':'✓ Save Reply'}</button>${r.admin_reply?`<button class="btn red" onclick="clearReviewReply('${r.id}')">Remove Reply</button>`:''}</div></div><div class="box" style="margin-top:12px"><b>Customer Replies (${reviewReplies.filter(x=>x.review_id===r.id).length})</b>${replies||'<p class="sub">No customer replies yet.</p>'}</div><div class="actions">${r.is_approved?`<button class="btn" onclick="setReviewApproval('${r.id}',false)">↺ Unapprove</button>`:`<button class="btn green" onclick="setReviewApproval('${r.id}',true)">✓ Approve & Publish</button>`}${tickButton}<button class="btn red" onclick="removeReview('${r.id}')">✕ Remove Review</button></div></article>`;
  }).join('');
 }
 async function toggleCustomerTick(userId,enabled){const {error}=await supabaseClient.from('af_profiles').upsert({user_id:userId,is_verified:enabled,updated_at:new Date().toISOString()});if(error){await alert('Yellow Tick update nahi hua: '+error.message);return}await loadReviews();}
@@ -744,6 +990,7 @@ function subscribeRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>loadOrders())
     .subscribe();
 }
+setInterval(()=>{if(access.admin&&!document.hidden)loadOrders().catch(console.error)},60000);
 start();
 </script>
 </body>
