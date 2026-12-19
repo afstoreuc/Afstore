@@ -73,6 +73,9 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
   <div class="brand">AF <span>STORE</span> <small style="color:#777;font-size:11px">ADMIN</small></div>
   <div class="navRight">
     <span id="adminIdentity" class="adminName">ADMIN</span>
+    <button type="button" class="btn" id="alertBell" aria-expanded="false" aria-controls="alertList" aria-label="Order notifications" onclick="toggleAlerts()">🔔<span id="alertCount" hidden></span></button>
+    <div id="alertList" class="menuPanel hidden"><div class="alertHead"><strong>Order notifications</strong><button class="btn" onclick="readAlerts()">Mark all read</button></div><div id="alertRows"></div></div>
+    <div id="alertToast" class="hidden" role="status" aria-live="polite"></div>
     <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Admin menu" aria-controls="adminMenu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
     <div id="adminMenu" class="menuPanel hidden">
       <nav id="opNav" aria-label="Admin navigation"></nav>
@@ -84,7 +87,14 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 
 <main class="wrap dashboard">
   <style>
-#ops{margin-bottom:20px;min-width:0}#adminMenu{width:min(354px,94vw);max-height:calc(100vh - 94px);max-height:calc(100dvh - 94px);overflow-y:auto;overscroll-behavior:contain;padding:12px;border-radius:16px;background:#0e0d0b}
+#ops{margin-bottom:20px;min-width:0}#alertBell{position:relative;width:41px;height:40px;padding:0;font-size:17px}#alertCount{position:absolute;top:-7px;right:-6px;border-radius:16px;background:#fac741;color:#171006;padding:2px 5px;font-size:11px}
+.staffOnly :is(#alertBell,#alertList,#alertToast){display:none!important}
+#alertList,#alertToast{position:absolute;top:calc(100% + 12px);right:0;width:min(94vw,370px);max-height:calc(100dvh - 96px);overflow-y:auto;background:#100f0b;border:1px solid #886723;border-radius:14px;box-shadow:0 12px 30px #000b;padding:10px;overscroll-behavior:contain}
+.alertHead{display:flex;align-items:center;justify-content:space-between;color:var(--gold2);gap:8px}.alertHead .btn{width:auto;padding:8px;font-size:12px}
+.alertItem{cursor:pointer;width:100%;display:grid;gap:5px;text-align:left;border:0;border-top:1px solid #393022;background:transparent;color:white;padding:13px 9px;overflow-wrap:anywhere;font:inherit;font-size:14px}
+.alertItem strong{color:var(--gold2)}.alertItem small{color:#c6bda9}.alertItem.fresh{background:#241d0f;border-left:3px solid #f4c44c}#alertToast{z-index:28}
+@media(max-width:540px){.navRight{gap:6px}.adminName{display:none}}
+#adminMenu{width:min(354px,94vw);max-height:calc(100vh - 94px);max-height:calc(100dvh - 94px);overflow-y:auto;overscroll-behavior:contain;padding:12px;border-radius:16px;background:#0e0d0b}
 #opNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #opNav b{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--gold2);padding:9px 3px 3px}
 #adminMenu .btn{font-size:13px;min-height:44px;margin:0;padding:8px 10px;line-height:1.25;overflow-wrap:anywhere}
@@ -306,7 +316,9 @@ async function launchPanel(){
  document.body.classList.toggle('staffOnly',!access.admin);
  if(access.admin){await refreshDirectory();await refreshGames();await showApp()}
  else{$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'}
- opMenu();await opsTab(access.report?'Overview':'Tickets')
+ opMenu();const linked=new URLSearchParams(location.search).get('order');
+ if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
+ await opsTab(access.report?'Overview':'Tickets')
  }catch(e){showLogin(e.message)}
 }
 async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
@@ -358,10 +370,50 @@ function toggleSound(){
  if(sctx){sctx.close();sctx=null}else{sctx=new AudioContext();sctx.resume();chime()}opMenu()
 }
 function chime(){if(!sctx)return;[640,920].forEach((hz,i)=>{const a=sctx.createOscillator(),g=sctx.createGain(),t=sctx.currentTime+i*.18;a.frequency.value=hz;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);a.connect(g).connect(sctx.destination);a.start(t);a.stop(t+.42)})}
-function afterOrders(rows){
- if(lastOrders&&rows.some(o=>!lastOrders.has(o.id)&&o.status==='pending'))chime();
- lastOrders=new Set(rows.map(o=>o.id));if(panelKey==='Overview')showReport('Overview').catch(console.error)
+let readSet=new Set(),alertTimer;
+try{readSet=new Set(JSON.parse(localStorage.getItem('af_seen_orders')||'[]'))}catch{}
+function readAlerts(no){
+ for(const o of orders)if(no?o.order_number===no:o.status==='pending')readSet.add(o.order_number);
+ try{localStorage.setItem('af_seen_orders',JSON.stringify([...readSet].slice(-2000)))}catch{}
+ drawAlerts()
 }
+function closeAlerts(){
+ $a('alertList').classList.add('hidden');$a('alertBell').setAttribute('aria-expanded','false');$a('alertToast').classList.add('hidden')
+}
+function toggleAlerts(){
+ const show=$a('alertList').classList.contains('hidden');closeAlerts();closeAdminMenu();
+ if(show){drawAlerts();$a('alertBell').setAttribute('aria-expanded','true');$a('alertList').classList.remove('hidden');$a('alertList').scrollTop=0}
+}
+function openAlert(no){
+ closeAlerts();readAlerts(no);$a('filter').value='all';$a('search').value=no;opsTab('Orders');renderOrders()
+}
+function orderAlert(o){
+ const items=Array.isArray(o.items)?o.items:[];
+ const game=gameTitle(ledger.find(l=>l.order_id===o.id)?.game||items[0]?.game||'PUBG Mobile');
+ const packs=items.map(i=>(i.label||i.name)+(i.qty>1?' × '+i.qty:'')).join(' + ');
+ const el=document.createElement('button'),fresh=!readSet.has(o.order_number);
+ el.className='alertItem'+(fresh?' fresh':'');el.onclick=()=>openAlert(o.order_number);
+ el.innerHTML='<strong>'+(fresh?'● New · ':'')+esc(game)+'</strong><span>'+esc(packs)+'</span><small>'+esc(o.order_number)+' · '+money(o.total)+' · '+esc(o.payment_method)+'</small><small>'+esc(stamp(o.created_at))+' · Pending verification</small>';return el
+}
+function drawAlerts(){
+ const pending=orders.filter(o=>o.status==='pending'),count=pending.filter(o=>!readSet.has(o.order_number)).length;
+ $a('alertCount').hidden=!count;$a('alertCount').textContent=count>99?'99+':count;
+ $a('alertRows').replaceChildren(...pending.map(orderAlert));if(!pending.length)$a('alertRows').textContent='No orders awaiting payment verification.'
+}
+function afterOrders(rows){
+ const fresh=rows.filter(o=>o.status==='pending'&&!readSet.has(o.order_number)&&(!lastOrders||!lastOrders.has(o.id)));
+ if(fresh.length){
+ if(lastOrders)chime();
+ if($a('adminMenu').classList.contains('hidden')&&$a('alertList').classList.contains('hidden')){
+ const box=$a('alertToast');box.replaceChildren(orderAlert(fresh[0]));box.classList.remove('hidden');clearTimeout(alertTimer);alertTimer=setTimeout(()=>box.classList.add('hidden'),8500)
+ }
+ }
+ if(!lastOrders)lastOrders=new Set();rows.forEach(o=>lastOrders.add(o.id));drawAlerts();
+ if(panelKey==='Overview')showReport('Overview').catch(console.error)
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#alertBell,#alertList,#alertToast'))closeAlerts()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAlerts()});
+document.addEventListener('visibilitychange',()=>{if(access.admin&&!document.hidden)loadOrders().catch(console.error)});
 function ledgerInfo(o){
  const l=ledger.find(x=>x.order_id===o.id)||{},flag=flags.find(x=>x.user_id===o.user_id);
  const dup=ledger.filter(x=>x.order_id!==o.id&&((l.reference&&x.reference===l.reference)||(l.image_hash&&x.image_hash===l.image_hash)));
@@ -780,16 +832,18 @@ async function saveGamePack(e){
  closePack();await loadGamePacks();if(fieldUI('fieldManager').open)await loadFields();if(document.getElementById("promoManager").open)await loadPromos();await alert('Save ho gaya. Store refresh karke check karein.')
  }catch(err){await alert('Save nahi hua. '+err.message)}finally{packForm.inert=false}
 }
+let loadSeq=0;
 async function loadOrders(){
-  let data,error;
-  try{[data,ledger]=await Promise.all([pageAll(()=>db.from('orders').select('*').order('created_at',{ascending:false})),pageAll(()=>db.from('af_ledger').select('*').order('order_id'))])}catch(e){error=e}
+ const seq=++loadSeq;
+  let data,error,orderLedger;
+  try{[data,orderLedger]=await Promise.all([pageAll(()=>db.from('orders').select('*').order('created_at',{ascending:false})),pageAll(()=>db.from('af_ledger').select('*').order('order_id'))])}catch(e){error=e}
   if(error){document.getElementById('orders').innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
-  const rows=data||[], secure=rows.filter(o=>o.screenshot_path?.startsWith('multigame/'));
+  if(seq!==loadSeq)return;const rows=data||[], secure=rows.filter(o=>o.screenshot_path?.startsWith('multigame/'));
  if(secure.length){
  const result=await supabaseClient.storage.from('Screenshot').createSignedUrls(secure.map(o=>o.screenshot_path),1800);
  for(const o of secure){o.screenshot_path=result.data?.find(r=>r.path===o.screenshot_path)?.signedUrl||'';if(!o.screenshot_path)o.privateError=true}
  }
- orders=rows;renderOrders();afterOrders(rows);
+ if(seq!==loadSeq)return;ledger=orderLedger;orders=rows;renderOrders();afterOrders(rows);
 }
 function renderOrders(){
   const filter=document.getElementById('filter').value;
