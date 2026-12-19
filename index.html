@@ -268,7 +268,7 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 </main>
 <footer><div class="wrap foot"><div><strong>AF STORE</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF STORE. All rights reserved.</div><div><a href="#packs">Shop UC</a> &nbsp;·&nbsp; <a href="#services" onclick="chooseGame(0,false)">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a></div><div class="footOwner">AF STORE Owner: Afzaal Hassan</div></div></footer>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="discountRow" style="display:none"><span>Promo Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
-<div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="guestPlayerFields"><label>PUBG Player ID</label><input id="playerId" required inputmode="numeric" autocomplete="off" placeholder="Enter numeric PUBG Player ID"><label style="margin-top:10px;display:block">PUBG In-Game Name</label><input id="pubgName" required maxlength="80" autocomplete="off" placeholder="Auto name ya apna PUBG name manually likhein"><p class="note">Agar automatic verification na ho, apna PUBG name khud enter kar dein.</p></div><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Select Your Saved PUBG ID</label><select id="savedPubgPlayerSelect"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo()" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="resetPromo(true)">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Promo Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()"><option>JazzCash</option><option>Easypaisa</option><option>JazzCash Till ID</option></select><div class="paymentInfo" id="paymentInfo"><b>JazzCash</b><br>Account Title: Afzaal Hassan<br>Account Number: 03284192094</div></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
+<div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo()" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="resetPromo(true)">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Promo Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()"><option>JazzCash</option><option>Easypaisa</option><option>JazzCash Till ID</option></select><div class="paymentInfo" id="paymentInfo"><b>JazzCash</b><br>Account Title: Afzaal Hassan<br>Account Number: 03284192094</div></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
 <div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF STORE ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password</label><input id="accountSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password</label><input id="accountConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><h3>My Profile</h3>
 <div class="afProfilePhotoEditor">
   <button type="button" class="afProfilePhotoTap" onclick="document.getElementById('accountAvatarFile').click()" aria-label="Choose profile picture">
@@ -445,7 +445,7 @@ async function loadOrderFields(){
  const reuse=key===schemaCart?Object.fromEntries(checkoutSchema.map(d=>[d.id,byId('answer-'+d.id)?.value||''])):{};
  schemaCart='';checkoutSchema=[];form.hidden=true;box.replaceChildren();note.textContent='Loading order details…';
  try{
- const {data,error}=await supabaseClient.rpc('af_checkout_fields',{p_cart:items});
+ const {data,error}=await supabaseClient.rpc('af_store_fields',{p_cart:items});
  if(error)throw error;
  if(version!==fieldRequest)return;
  for(const d of data){
@@ -462,7 +462,7 @@ async function loadOrderFields(){
  wrap.append(label,input);box.append(wrap)
  }
  if(orderGame()){const hint=document.createElement('p');hint.className='note';hint.textContent=orderGame()+' · Details dobara check karein. Verification manual hai.';box.append(hint)}
- checkoutSchema=data;schemaCart=key;note.textContent='';form.hidden=false;
+ checkoutSchema=data;schemaCart=key;bindPubgVerification();syncCheckoutAccount();note.textContent='';form.hidden=false;
  }catch(err){
  if(version!==fieldRequest)return;
  note.textContent='Order details load nahi huin. ';const retry=document.createElement('button');retry.className='smallBtn';retry.textContent='Retry';retry.onclick=loadOrderFields;note.append(retry)
@@ -478,82 +478,85 @@ function readOrderFields(){
  }
  return values
 }
-function checkout(){if(!cart.length){toast('Your cart is empty');return}closeCart();refreshCheckoutTotals();syncCheckoutAccount();loadOrderFields();document.getElementById('checkoutModal').classList.add('open')}
-function syncCheckoutAccount(){const u=afCurrentUser;const guest=document.getElementById('guestEmailField');const account=document.getElementById('accountEmailNotice');const guestPlayers=document.getElementById('guestPlayerFields');const accountPlayers=document.getElementById('accountPlayerCheckout');const game=orderGame();
- if(game){guest.style.display=u?'none':'block';account.style.display=u?'block':'none';byId('accountOrderEmail').textContent=u?.email||'';guestPlayers.style.display=accountPlayers.style.display='none';byId('playerId').required=byId('pubgName').required=false;return}
- if(u){guest.style.display='none';account.style.display='block';guestPlayers.style.display='none';accountPlayers.style.display='block';document.getElementById('pubgName').required=false;document.getElementById('playerId').required=false;document.getElementById('accountOrderEmail').textContent=u.email||'Account email unavailable';document.getElementById('customerEmail').value='';loadMyPubgIds()}else{guest.style.display='block';account.style.display='none';guestPlayers.style.display='block';accountPlayers.style.display='none';document.getElementById('pubgName').required=true;document.getElementById('playerId').required=true;resetCheckoutPlayerVerification()}}
-function resetCheckoutPlayerVerification(message='Player ID enter karein. PUBG Name automatically verify hoga.'){
-  checkoutVerifiedPlayerId='';
-  const name=document.getElementById('pubgName');
-  const status=document.getElementById('checkoutPlayerVerifyStatus');
-  if(name && message.startsWith('Player ID enter'))name.value='';
-  if(status){status.textContent='';status.style.color='';}
+function checkout(){if(!cart.length){toast('Your cart is empty');return}closeCart();refreshCheckoutTotals();loadOrderFields();document.getElementById('checkoutModal').classList.add('open')}
+function playerInput(role){
+ if(orderGame())return null;
+ const d=checkoutSchema.find(x=>x.role===role);
+ return d?byId('answer-'+d.id):null
 }
-async function verifyCheckoutPubgId(){
-  if(afCurrentUser)return;
-  const input=document.getElementById('playerId');
-  const id=(input?.value||'').trim();
-  if(!id){resetCheckoutPlayerVerification();return;}
-  if(!/^\d{5,20}$/.test(id)){resetCheckoutPlayerVerification('');return;}
-  if(checkoutVerifyInFlight)return;
-  checkoutVerifyInFlight=true;
-  const status=document.getElementById('checkoutPlayerVerifyStatus');
-  const name=document.getElementById('pubgName');
-  if(status){status.textContent='';status.style.color='';}
-  try{
-    const {data,error}=await supabaseClient.functions.invoke('verify-pubg-player',{body:{player_id:id}});
-    if(error)throw new Error(error.message||'Verification service unavailable');
-    if(!data?.valid||!data?.player?.player_name)throw new Error(data?.error||'Player ID verify nahi hui.');
-    if((document.getElementById('playerId')?.value||'').trim()!==id)return;
-    name.value=data.player.player_name;
-    checkoutVerifiedPlayerId=id;
-    if(status){status.textContent='';status.style.color='';}
-  }catch(err){
-    console.error('Guest PUBG verification:',err);
-    resetCheckoutPlayerVerification('');
-  }finally{checkoutVerifyInFlight=false;}
+function syncCheckoutAccount(){
+ const u=afCurrentUser;
+ byId('guestEmailField').style.display=u?'none':'block';
+ byId('accountEmailNotice').style.display=u?'block':'none';
+ byId('accountOrderEmail').textContent=u?.email||'Account email unavailable';
+ if(u)byId('customerEmail').value='';
+ const show=!!(u&&!orderGame()&&schemaCart&&playerInput('player'));
+ byId('accountPlayerCheckout').style.display=show?'block':'none';
+ if(show)loadMyPubgIds()
 }
-function scheduleCheckoutPubgVerification(){
-  clearTimeout(checkoutVerifyTimer);
-  resetCheckoutPlayerVerification('');
-  checkoutVerifyTimer=setTimeout(verifyCheckoutPubgId,650);
+function useSavedPlayer(){
+ const id=playerInput('player'),name=playerInput('name');
+ if(!id||!afCurrentUser)return;
+ const player=afSavedPubgIds.find(x=>x.id===byId('savedPubgPlayerSelect').value);
+ const note=byId('pubgCheckNote');if(note)note.textContent=player?'Saved PUBG ID select ho gayi.':'Apni details enter karein.';
+ clearTimeout(checkoutVerifyTimer);checkVersion++;
+ id.value=player?.player_id||'';
+ if(name)name.value=player?.player_name||'';
+ if(!player)id.focus()
+}
+let checkVersion=0;
+function bindPubgVerification(){
+ if(orderGame())return;
+ const id=playerInput('player'),name=playerInput('name');
+ if(!id)return;
+ const note=document.createElement('p');note.id='pubgCheckNote';note.className='note';note.setAttribute('aria-live','polite');
+ byId('orderFields').append(note);
+ const canVerify=!!(name&&name.tagName!=='SELECT'&&id.tagName!=='SELECT'&&name.inputMode!=='numeric');
+ const help=canVerify?'ID se naam check hoga. Zaroorat par naam khud likhein.':'Order se pehle apni game details check karein.';
+ note.textContent=help;
+ let autoName='';
+ const changed=()=>{byId('savedPubgPlayerSelect').value='';clearTimeout(checkoutVerifyTimer);checkVersion++;note.textContent=help};
+ if(name)name.addEventListener('input',()=>{changed();autoName=''});
+ id.addEventListener('input',()=>{
+ const wasSaved=byId('savedPubgPlayerSelect').value;
+ changed();
+ if(wasSaved&&name)name.value='';
+ if(!canVerify)return;
+ if(name.value===autoName)name.value='';
+ const value=id.value.trim(),version=checkVersion,formVersion=fieldRequest;
+ if(!/^[0-9]{5,20}$/.test(value))return;
+ checkoutVerifyTimer=setTimeout(async()=>{
+ if(version!==checkVersion||formVersion!==fieldRequest)return;
+ note.textContent='PUBG ID check ho rahi hai…';
+ try{
+ const {data,error}=await supabaseClient.functions.invoke('verify-pubg-player',{body:{player_id:value}});
+ if(version!==checkVersion||formVersion!==fieldRequest||id.value.trim()!==value)return;
+ if(error||!data?.valid||!data?.player?.player_name)throw Error();
+ autoName=data.player.player_name;name.value=autoName;note.textContent='✓ Naam mil gaya. Order se pehle check karein.'
+ }catch{if(version===checkVersion&&formVersion===fieldRequest)note.textContent='Naam automatically nahi mila. Naam khud enter karein.'}
+ },650)
+ })
 }
 function openAccountToManageIds(){closeCheckout();openAccount();if(!afCurrentUser){toast('Pehle customer account login karein.');return}showCustomerDashboard()}
-async function loadMyPubgIds(){if(!afCurrentUser)return;const box=document.getElementById('myPubgIdsList');if(box)box.textContent='Loading saved PUBG IDs...';const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(error){if(box)box.textContent='Player IDs load nahi ho sake. '+error.message;return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect');if(select){const previous=select.value;select.innerHTML='';if(!afSavedPubgIds.length){select.add(new Option('Pehle My Account mein Player ID add karein',''));}else{afSavedPubgIds.forEach(x=>select.add(new Option(x.player_name+' — '+x.player_id,x.id)));if(afSavedPubgIds.some(x=>x.id===previous))select.value=previous;else select.value=afSavedPubgIds[0].id}}if(box){box.innerHTML='';if(!afSavedPubgIds.length){box.textContent='Abhi koi PUBG ID save nahi hai.'}else{afSavedPubgIds.forEach(x=>{const row=document.createElement('div');row.className='afAccountItem';const title=document.createElement('b');title.textContent=x.player_name;const sub=document.createElement('small');sub.textContent='Player ID: '+x.player_id;const del=document.createElement('button');del.type='button';del.className='smallBtn';del.textContent='REMOVE ID';del.onclick=()=>removeSavedPubgId(x.id);row.append(title,sub,del);box.appendChild(row)})}}}
+async function loadMyPubgIds(){if(!afCurrentUser)return;const box=document.getElementById('myPubgIdsList');if(box)box.textContent='Loading saved PUBG IDs...';const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(error){if(box)box.textContent='Player IDs load nahi ho sake. '+error.message;return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect');if(select){const previous=select.value;select.innerHTML='';select.add(new Option('Enter manually',''));afSavedPubgIds.forEach(x=>select.add(new Option(playerInput('name')?x.player_name+' — '+x.player_id:x.player_id,x.id)));if(afSavedPubgIds.some(x=>x.id===previous)&&playerInput('player')?.value===afSavedPubgIds.find(x=>x.id===previous)?.player_id)select.value=previous;}if(box){box.innerHTML='';if(!afSavedPubgIds.length){box.textContent='Abhi koi PUBG ID save nahi hai.'}else{afSavedPubgIds.forEach(x=>{const row=document.createElement('div');row.className='afAccountItem';const title=document.createElement('b');title.textContent=x.player_name;const sub=document.createElement('small');sub.textContent='Player ID: '+x.player_id;const del=document.createElement('button');del.type='button';del.className='smallBtn';del.textContent='REMOVE ID';del.onclick=()=>removeSavedPubgId(x.id);row.append(title,sub,del);box.appendChild(row)})}}}
 async function savePubgIdRecord(playerId,playerName,successMessage){const {error}=await supabaseClient.from('pubg_player_ids').insert({user_id:afCurrentUser.id,player_id:playerId,player_name:playerName});if(error){toast('Save nahi hua: '+error.message);return}document.getElementById('newPubgPlayerId').value='';document.getElementById('newPubgPlayerName').value='';toast(successMessage);await loadMyPubgIds()}
 async function savePubgIdManually(){if(!afCurrentUser){toast('Pehle login karein.');return}const playerId=(document.getElementById('newPubgPlayerId').value||'').trim();const playerName=(document.getElementById('newPubgPlayerName').value||'').trim();if(!/^\d{5,20}$/.test(playerId)){toast('Sahi numeric PUBG Player ID enter karein.');return}if(!playerName){toast('PUBG In-Game Name enter karein.');document.getElementById('newPubgPlayerName').focus();return}await savePubgIdRecord(playerId,playerName,'PUBG ID and name manually saved.')}
 async function removeSavedPubgId(id){const item=afSavedPubgIds.find(x=>x.id===id);const ok=await afConfirmRemovePubgId(item);if(!ok)return;const {error}=await supabaseClient.from('pubg_player_ids').delete().eq('id',id).eq('user_id',afCurrentUser.id);if(error){toast('Player ID remove nahi hui. Dobara try karein.');return}toast('✓ PUBG Player ID successfully remove ho gayi.');await loadMyPubgIds()}
 function closeCheckout(){fieldRequest++;document.getElementById('checkoutModal').classList.remove('open')}
-document.getElementById('playerId')?.addEventListener('input',scheduleCheckoutPubgVerification);
-document.getElementById('playerId')?.addEventListener('blur',verifyCheckoutPubgId);
 async function submitOrder(e){
   e.preventDefault();
   if(!cart.length){toast('Your cart is empty');return}
 
   if(promoBusy||byId('checkoutPromo').value.trim().toUpperCase()!==promoCode){toast('Promo code Apply ya Clear karein.');return}
   const orderCart=promoCart(),orderCode=promoCode,orderDiscount=cartDiscount(),orderSubtotal=cartSubtotal(),orderTotal=cartGrandTotal();
-  let pubgName=document.getElementById('pubgName').value.trim();
-  let playerId=document.getElementById('playerId').value.trim();
-  const game=orderGame();
- const values=readOrderFields();if(!values)return;
- if(game){
- playerId=values[checkoutSchema.find(d=>d.role==='player')?.id]||'—';
- pubgName=values[checkoutSchema.find(d=>d.role==='name')?.id]||'—';
- }
- else if(afCurrentUser){
-    const selectedId=document.getElementById('savedPubgPlayerSelect').value;
-    const selectedPlayer=afSavedPubgIds.find(x=>x.id===selectedId);
-    if(!selectedPlayer){toast('Pehle My Account mein PUBG Player ID verify karke save karein.');return}
-    pubgName=selectedPlayer.player_name;
-    playerId=selectedPlayer.player_id;
-  }
+  const game=orderGame(),values=readOrderFields();if(!values)return;
+  const playerId=values[checkoutSchema.find(d=>d.role==='player')?.id]||'—';
+  const pubgName=values[checkoutSchema.find(d=>d.role==='name')?.id]||'—';
   const customerEmail=afCurrentUser ? '' : document.getElementById('customerEmail').value.trim().toLowerCase();
   const method=document.getElementById('payment').value;
   const screenshotInput=document.getElementById('paymentScreenshot');
   const screenshot=screenshotInput.files && screenshotInput.files[0];
 
-  if(!pubgName || !playerId){toast(afCurrentUser?'Saved PUBG ID select karein.':'PUBG Player ID required hai');return}
-  if(!afCurrentUser && !pubgName){toast('PUBG In-Game Name enter karein.');document.getElementById('pubgName').focus();return}
   if(customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)){toast('Valid email address enter karein');document.getElementById('customerEmail').focus();return}
   if(!screenshot){toast('Payment screenshot upload karein');return}
 
@@ -583,7 +586,7 @@ async function submitOrder(e){
   let uploadedPath='';
 
   try{
-    const [pricing,fields]=await Promise.all([supabaseClient.rpc('af_cart_quote',{p_cart:orderCart,p_code:orderCode}),supabaseClient.rpc('af_checkout_fields',{p_cart:orderCart})]);
+    const [pricing,fields]=await Promise.all([supabaseClient.rpc('af_cart_quote',{p_cart:orderCart,p_code:orderCode}),supabaseClient.rpc('af_store_fields',{p_cart:orderCart})]);
     if(fields.error)throw fields.error;
     if(JSON.stringify(fields.data)!==JSON.stringify(checkoutSchema))throw new Error('Order form update hua hai. Checkout dobara kholein. Payment dobara na karein.');
     const {data:quote,error:quoteError}=pricing;
@@ -912,7 +915,7 @@ function stopCustomerOrderRealtime(){
 let afAccountProfile=null;
 
 let afSavedPubgIds=[];
-let checkoutVerifiedPlayerId="";let checkoutVerifyTimer=null;let checkoutVerifyInFlight=false;
+let checkoutVerifyTimer=null;
 function openAccount(){document.getElementById('afAccountModal').classList.add('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','false');if(afCurrentUser)showCustomerDashboard()}
 function closeAccount(){document.getElementById('afAccountModal').classList.remove('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','true')}
 function accountMessage(t,isError=false){const el=document.getElementById('accountAuthMsg');el.textContent=t;el.style.color=isError?'#ff8585':'#8ee7a3'}

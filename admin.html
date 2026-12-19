@@ -343,7 +343,7 @@ async function loadFields(){
 }
 function listFields(){
  const g=fieldGame.value,box=fieldUI('fieldsList');box.replaceChildren();
- fieldUI('fieldHelp').textContent=g==='PUBG Mobile'?'PUBG ID aur name verification ke liye fixed hain. Extra fields yahan add karein.':'Player ID aur name ki settings game ke tamam packs par lagti hain.';
+ fieldUI('fieldHelp').textContent=g==='PUBG Mobile'?'Player ID aur Name ko Edit kar sakte hain. Auto-fill ke liye ID Numbers only aur Name Text rakhein, dono Enabled hon.':'Player ID aur name ki settings game ke tamam packs par lagti hain.';
  for(const d of fieldRows.filter(x=>x.game===g)){
  const row=document.createElement('div');row.className='rowField';
  const text=document.createElement('div');text.textContent=d.label;
@@ -380,7 +380,8 @@ async function saveField(e){
  const limit=editingField?.role_key==='player'?24:80;
  if(!row.options.length||row.options.length>40||row.options.some(x=>x.length>limit||/[<>]/.test(x)))return alert('1–40 options dein. Har option maximum '+limit+' characters ka ho.')
  }
- if(!await confirm(row.game+' · '+row.label+' · '+(row.enabled?(row.required?'Required':'Optional'):'OFF')+' save karein?'))return;
+ const warning=editingField?.role_key==='player'&&(!row.enabled||!row.required)?'Player ID ke baghair bhi order aa sakta hai. ':'';
+ if(!await confirm(warning+row.game+' · '+row.label+' · '+(row.enabled?(row.required?'Required':'Optional'):'OFF')+' save karein?'))return;
  fieldEditor.inert=true;
  try{
  const t=supabaseClient.from('af_order_fields');
