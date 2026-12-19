@@ -104,7 +104,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <img hidden id="packPreview" alt="Pack preview">
 <label>Pack Picture · JPG / PNG / WebP · Max 5 MB<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewPack()"></label>
 <label class="tick"><input type="checkbox" name="clearPic" onchange="if(this.checked)this.form.elements.photo.value='';previewPack()">Remove picture</label>
-<label class="tick"><input type="checkbox" name="popular">Popular (PUBG UC)</label>
+<label class="tick"><input type="checkbox" name="popular"><span id="popularLabel">Popular</span></label>
 <label class="tick"><input type="checkbox" name="active">Live on store</label>
 <div class="toolbar"><button class="btn primary" type="submit">Save Changes</button><button class="btn" type="button" onclick="closePack()">Cancel</button></div></form>
 <div id="packList" aria-live="polite"></div></details>
@@ -306,6 +306,7 @@ function closePack(){
 function editPack(p=null){
  if(!packForm.hidden)return toastPackBusy();
  editingPack=p;gameFilter.disabled=true;packForm.hidden=false;
+ document.getElementById('popularLabel').textContent='Popular ('+gameFilter.value+')';
  document.getElementById('packHeading').textContent=gameFilter.value+(p?' · Edit':' · New');
  const f=packForm.elements;
  if(p){f.kind.value=p.kind;f.pack.value=p.label;f.price.value=p.price;f.info.value=p.description;f.active.checked=p.active;f.popular.checked=p.popular}
