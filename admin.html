@@ -87,15 +87,23 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 
 <main class="wrap dashboard">
   <section id="ordersSection">
+<details class="box" style="margin-bottom:20px" ontoggle="if(this.open)loadGamePacks()"><summary style="cursor:pointer;color:var(--gold2);font-weight:900">GAME PACKAGES · Manage prices</summary>
+<p class="sub">Sirf supplier se confirm kiye hue packages activate karein. Same game aur package naam se price update hoti hai. PUBG ka existing catalog alag hai.</p>
+<form onsubmit="saveGamePack(event)" class="field" id="gamePackForm">
+<select aria-label="Game" name="game"><option>Free Fire</option><option>Yalla Ludo</option><option>Ludo King</option></select>
+<input name="pack" placeholder="Package name e.g. 100 Diamonds" required minlength="2" maxlength="50">
+<input name="price" type="number" min="1" max="10000000" required placeholder="Price in PKR">
+<label><input type="checkbox" style="width:auto" name="active"> Live on store</label><button class="btn primary">Save package</button></form>
+<div id="packList"></div></details>
   <div style="display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap">
-    <div><h1>Orders</h1><p class="sub">Yahan website ke tamam customer orders show honge. Payment screenshot, approve/reject aur UC delivered yahin se karein.</p></div>
+    <div><h1>Orders</h1><p class="sub">Yahan website ke tamam customer orders show honge. Payment screenshot, approve/reject aur top-up delivered yahin se karein.</p></div>
   </div>
 
   <div class="stats">
     <div class="stat"><b id="sAll">0</b><small>Total Orders</small></div>
     <div class="stat"><b id="sPending">0</b><small>Pending Payment</small></div>
     <div class="stat"><b id="sApproved">0</b><small>Payment Approved</small></div>
-    <div class="stat"><b id="sDelivered">0</b><small>UC Delivered</small></div>
+    <div class="stat"><b id="sDelivered">0</b><small>Top-Up Delivered</small></div>
   </div>
 
   <div class="toolbar">
@@ -104,9 +112,9 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
       <option value="pending">Pending</option>
       <option value="approved">Payment Approved</option>
       <option value="rejected">Rejected</option>
-      <option value="delivered">UC Delivered</option>
+      <option value="delivered">Top-Up Delivered</option>
     </select>
-    <input id="search" placeholder="Order no / Player ID / PUBG name / Email" oninput="renderOrders()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
+    <input id="search" placeholder="Order no / Player ID / Game / Name / Email" oninput="renderOrders()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
   </div>
 
   <div id="orders" class="orders"></div>
@@ -227,7 +235,7 @@ function esc(v){
 }
 function money(v){return 'Rs. '+Number(v||0).toLocaleString('en-PK')}
 function statusClass(s){return s==='approved'?'approved':s==='rejected'?'rejected':s==='delivered'?'delivered':'pending'}
-function statusText(s){return s==='approved'?'PAYMENT APPROVED':s==='rejected'?'REJECTED':s==='delivered'?'UC DELIVERED':'PENDING PAYMENT'}
+function statusText(s){return s==='approved'?'PAYMENT APPROVED':s==='rejected'?'REJECTED':s==='delivered'?'TOP-UP DELIVERED':'PENDING PAYMENT'}
 
 async function isAdmin(){
   const {data:{user}}=await supabaseClient.auth.getUser();
@@ -256,17 +264,41 @@ document.getElementById('loginForm').addEventListener('submit',async e=>{
   showApp();
 });
 
+async function loadGamePacks(){
+ const box=document.getElementById('packList');
+ const {data,error}=await supabaseClient.from('af_game_packs').select('*').order('game').order('price');
+ box.textContent=error?error.message:data.length?'':'Abhi koi package save nahi hai.';
+ for(const p of data||[]){
+ const row=document.createElement('p');row.textContent=p.game+' · '+p.label+' · '+money(p.price)+(p.active?' · LIVE ':' · OFF ');
+ const edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';
+ edit.onclick=()=>{const f=document.getElementById('gamePackForm').elements;f.game.value=p.game;f.pack.value=p.label;f.price.value=p.price;f.active.checked=p.active;f.price.focus()};
+ row.append(edit);box.append(row)
+ }}
+async function saveGamePack(e){
+ e.preventDefault();const form=e.target,f=form.elements;
+ const row={game:f.game.value,label:f.pack.value.trim(),price:Number(f.price.value),active:f.active.checked};
+ if(!/^[A-Za-z0-9][A-Za-z0-9 +().-]{1,49}$/.test(row.label))return alert('Package ka naam letters aur numbers mein likhein.');
+ if(row.active&&!await confirm(row.game+' — '+row.label+' · '+money(row.price)+' par live karein?'))return;
+ const {error}=await supabaseClient.from('af_game_packs').upsert(row,{onConflict:'game,label'});
+ if(error)return alert(error.message);
+ form.reset();await loadGamePacks()
+}
 async function loadOrders(){
   const {data,error}=await supabaseClient.from('orders').select('*').order('created_at',{ascending:false});
   if(error){document.getElementById('orders').innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
-  orders=data||[];renderOrders();
+  const rows=data||[], secure=rows.filter(o=>o.screenshot_path?.startsWith('multigame/'));
+ if(secure.length){
+ const result=await supabaseClient.storage.from('Screenshot').createSignedUrls(secure.map(o=>o.screenshot_path),1800);
+ for(const o of secure){o.screenshot_path=result.data?.find(r=>r.path===o.screenshot_path)?.signedUrl||'';if(!o.screenshot_path)o.privateError=true}
+ }
+ orders=rows;renderOrders();
 }
 function renderOrders(){
   const filter=document.getElementById('filter').value;
   const q=document.getElementById('search').value.trim().toLowerCase();
   const filtered=orders.filter(o=>{
     const okFilter=filter==='all' || o.status===filter;
-    const hay=[o.order_number,o.player_id,o.pubg_name,o.customer_email].join(' ').toLowerCase();
+    const hay=[o.order_number,o.player_id,o.pubg_name,JSON.stringify(o.items),o.customer_email].join(' ').toLowerCase();
     return okFilter && (!q || hay.includes(q));
   });
   updateStats();
@@ -291,7 +323,7 @@ function orderCard(o){
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
   }
   if(o.status==='approved'){
-    actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 UC Delivered</button>`);
+    actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 Top-Up Delivered</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">Reject</button>`);
   }
   if(o.status==='rejected'){
@@ -308,7 +340,7 @@ function orderCard(o){
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
     </div>
     <div class="grid">
-      <div class="box"><b>Customer / PUBG</b><div style="margin-top:8px">Name: ${esc(o.pubg_name)}</div><div>Player ID: ${esc(o.player_id)}</div><div style="margin-top:7px;overflow-wrap:anywhere">Email: ${o.customer_email?`<a href="mailto:${esc(o.customer_email)}" style="color:var(--gold2)">${esc(o.customer_email)}</a>`:`<span class="meta">Not provided</span>`}</div></div>
+      <div class="box"><b>Customer / Game</b><div style="margin-top:8px">Name: ${esc(o.pubg_name)}</div><div>Player ID: ${esc(o.player_id)}</div><div style="margin-top:7px;overflow-wrap:anywhere">Email: ${o.customer_email?`<a href="mailto:${esc(o.customer_email)}" style="color:var(--gold2)">${esc(o.customer_email)}</a>`:`<span class="meta">Not provided</span>`}</div></div>
       <div class="box"><b>Payment</b><div style="margin-top:8px">${esc(o.payment_method)}</div><div>${esc(o.payment_details||'')}</div></div>
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
       <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}</div></div>
@@ -326,7 +358,7 @@ function orderCard(o){
       </div>` : `
       <div class="screenshotWrap">
         <b>Payment Screenshot</b>
-        <div class="meta" style="margin-top:8px">Is order ke sath payment screenshot available nahi hai.</div>
+        <div class="meta" style="margin-top:8px">${o.privateError?'Private screenshot load nahi hua. Refresh karein.':'Is order ke sath payment screenshot available nahi hai.'}</div>
       </div>`}
     ${o.rejection_reason?`<div class="reason">Rejection reason: ${esc(o.rejection_reason)}</div>`:''}
     <div class="actions">${actions.join('')}</div>
@@ -343,11 +375,11 @@ async function setStatus(id,status){
   if(status==='delivered' && order?.order_number){
     try{
       const {data,error:emailError}=await supabaseClient.functions.invoke('send-delivery-email',{body:{order_number:order.order_number}});
-      if(emailError){console.error('Customer delivery email failed:',emailError);alert('Order UC Delivered mark ho gaya, lekin customer email send nahi ho saki. Email service/configuration check karein.');}
-      else if(data?.skipped){alert('Order UC Delivered mark ho gaya. Customer email available nahi thi, is liye notification skip hui.');}
-      else if(data?.ok){alert('Order UC Delivered mark ho gaya aur customer ko delivery email bhej di gayi.');}
-      else{alert('Order UC Delivered mark ho gaya, lekin email status confirm nahi ho saka.');}
-    }catch(emailErr){console.error('Customer delivery email failed:',emailErr);alert('Order UC Delivered mark ho gaya, lekin customer email send nahi ho saki.');}
+      if(emailError){console.error('Customer delivery email failed:',emailError);alert('Order Top-Up Delivered mark ho gaya, lekin customer email send nahi ho saki. Email service/configuration check karein.');}
+      else if(data?.skipped){alert('Order Top-Up Delivered mark ho gaya. Customer email available nahi thi, is liye notification skip hui.');}
+      else if(data?.ok){alert('Order Top-Up Delivered mark ho gaya aur customer ko delivery email bhej di gayi.');}
+      else{alert('Order Top-Up Delivered mark ho gaya, lekin email status confirm nahi ho saka.');}
+    }catch(emailErr){console.error('Customer delivery email failed:',emailErr);alert('Order Top-Up Delivered mark ho gaya, lekin customer email send nahi ho saki.');}
   }
   await loadOrders();
 }
