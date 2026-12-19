@@ -197,7 +197,7 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 @keyframes afToastIn{from{opacity:0;transform:translate(-50%,8px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(max-width:520px){.afAccountBox .afProfilePhotoTap{width:132px!important;height:132px!important}.afAccountBox .afPubgActions .afAccountAction{flex:1 1 42%}}
 </style>
-<link rel="manifest" href="./store.webmanifest"></head>
+<link rel="manifest" href="./store.webmanifest"><style>#receiptPoster .receiptTitle h2{font-size:clamp(21px,4vw,32px)}#receiptPoster,#trackResult,.af-reject-row,.successSub{overflow-wrap:anywhere}#trackResult .timelineNode{min-width:0}</style></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF STORE Home"><img src="af-media/91ae99778f6699a4.webp" alt="AF STORE logo"></a>
@@ -334,7 +334,7 @@ body.light{--bg:#faf6ee;--panel:#fff;--panel2:#eee8d8;--white:#221e16;--muted:#5
     <div class="successOrder"><small>ORDER NO.</small><strong id="successOrderNo">AF-000050</strong></div>
     <div class="successInfo">
       <div class="infoRow"><b>🔎 Track Your Order</b><span>Isi Order No. se website par apna order track karein.</span></div>
-      <div class="infoRow"><b>🧾 Receipt</b><span>Top-Up Delivered hone ke baad isi Order No. par aapki receipt available hogi.</span></div>
+      <div class="infoRow"><b>🧾 Receipt</b><span>Payment approve hone par receipt yahin milegi. Order complete hone par final receipt dekhein.</span></div>
     </div>
     <div class="successThanks">Thank You For Shopping With <span style="color:var(--gold2)">AF STORE</span> ❤️</div>
     <div class="successActions">
@@ -460,7 +460,7 @@ async function showUpdates(){
  if(afCurrentUser){
  try{
  const orders=await expectData(storeDB.from('orders').select('order_number,status,updated_at').eq('user_id',afCurrentUser.id).order('updated_at',{ascending:false}).limit(10));
- orders.forEach(o=>put(o.order_number+' · '+statusLabel(o.status)));
+ orders.forEach(o=>put(o.order_number+' · '+statusLabel(o.status,o)));
  const messages=await expectData(storeDB.from('af_tickets').select('reply,ref').eq('user_id',afCurrentUser.id).neq('reply','').limit(10));messages.forEach(t=>put((t.ref||'Support')+' · '+t.reply))
  }catch(e){put(e.message)}
  }else put('Order updates ke liye login ya Track Order use karein.');
@@ -872,7 +872,7 @@ async function submitOrder(e){
     try{localStorage.removeItem('afstore_cart');}catch(_){}
     updateCart();
 
-    showSuccessModal(orderNo);
+    showSuccessModal(orderNo,orderItems);
     document.getElementById('trackOrderInput').value=orderNo;
   }catch(err){
     console.error(err);
@@ -888,7 +888,9 @@ async function submitOrder(e){
   }
 }
 
-function showSuccessModal(orderNo){
+function showSuccessModal(orderNo,items){
+ const info=purchaseInfo({items});
+ document.querySelector('#successModal .successSub').textContent=info.game+' · '+info.summary;
   document.getElementById('successOrderNo').textContent=orderNo;
   document.getElementById('successModal').classList.add('open');
   document.getElementById('successModal').setAttribute('aria-hidden','false');
@@ -904,7 +906,38 @@ function goToTracking(){
   document.getElementById('trackOrderInput').value=orderNo;
   trackOrder();
 }
-function statusLabel(s){
+function describePurchase(items){
+ const first=items[0]||{},game=first.game_title||first.game||'PUBG Mobile';
+ const names=items.map(i=>String(i.label||i.name||i.title||'Package'));
+ const summary=items.map((i,k)=>names[k]+(i.qty>1?' × '+i.qty:'')).join(' + ')||'Order';
+ const types=names.map((n,k)=>{
+ if(/\bprime plus\b/i.test(n))return 'Prime Plus';
+ if(/\bprime\b/i.test(n))return 'Prime';
+ if(/\belite pass\b/i.test(n))return 'Elite Pass';
+ if(items[k].kind==='service')return 'Service';
+ if(/\bUC\b/i.test(n))return 'UC';
+ if(/diamonds?/i.test(n))return 'Diamonds';
+ if(/\bgold\b/i.test(n))return 'Gold';
+ if(/coins?/i.test(n))return 'Coins';
+ if(/gems?/i.test(n))return 'Gems';
+ return 'Order'
+ });
+ const type=types.length&&types.every(t=>t===types[0])?types[0]:'Order';
+ const done=type+(['Prime Plus','Prime','Elite Pass'].includes(type)?' Activated':['Order','Service'].includes(type)?' Completed':' Delivered');
+ return {game,summary,done,name:first.name_label||'In-Game Name',id:first.id_label||'Player ID'}
+}
+function purchaseInfo(o){
+ const rows=Array.isArray(o.items)?o.items:[];
+ const info=describePurchase(rows.map((i,k)=>{
+ const game=i.game||'PUBG Mobile',p=catalog.find(x=>x.id===o.pack_refs?.[k]||(x.game===game&&x.label===(i.label||i.name)));
+ return {...i,game_title:i.game_title||titleOf(game),kind:i.kind||p?.kind}
+ }));
+ for(const a of o.field_answers||[]){if(a.role==='player')info.id=a.label;if(a.role==='name')info.name=a.label}
+ return info
+}
+
+function statusLabel(s,o){
+ if(s==='delivered'&&o)return purchaseInfo(o).done;
   return s==='approved'?'PAYMENT APPROVED':s==='rejected'?'REJECTED':s==='delivered'?'TOP-UP DELIVERED':'PENDING PAYMENT';
 }
 function statusBadgeClass(s){
@@ -915,6 +948,7 @@ function fmtDate(v){
   return new Date(v).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});
 }
 function renderTrackResult(o){
+  const info=purchaseInfo(o);
   const approved=o.status==='approved'||o.status==='delivered';
   const delivered=o.status==='delivered';
   const rejected=o.status==='rejected';
@@ -923,21 +957,23 @@ function renderTrackResult(o){
     <div class="timelineConnector ${approved?'done':''}"></div>
     <div class="timelineNode ${approved?'done current':''}"><span class="dot"></span>Payment Approved</div>
     <div class="timelineConnector ${delivered?'done':''}"></div>
-    <div class="timelineNode ${delivered?'done current':''}"><span class="dot"></span>Top-Up Delivered</div>`;
+    <div class="timelineNode ${delivered?'done current':''}"><span class="dot"></span>${delivered?escapeHtml(info.done):"Completion"}</div>`;
   const items=Array.isArray(o.items)?o.items:(typeof o.items==='string'?JSON.parse(o.items||'[]'):[]);
-  const itemRows=items.map(i=>`<tr><td>${escapeHtml(i.name||'Item')} × ${escapeHtml(i.qty||1)}</td><td>${money(i.line_total||0)}</td></tr>`).join('');
+  const itemRows=items.map(i=>`<tr><td>${escapeHtml(i.label||i.name||'Item')} × ${escapeHtml(i.qty||1)}</td><td>${money(i.line_total||0)}</td></tr>`).join('');
   return `<div class="trackPanel">
     <div class="trackTop">
-      <div><div class="trackNo">${escapeHtml(o.order_number)}</div><div class="sub">Order No. hi Track ID hai</div></div>
-      <span class="trackStatus ${statusBadgeClass(o.status)}">${statusLabel(o.status)}</span>
+      <div><div class="trackNo">${escapeHtml(o.order_number)}</div><b style="color:var(--gold2);overflow-wrap:anywhere">${escapeHtml(info.game)}</b><div class="sub">Order No. hi Track ID hai</div></div>
+      <span class="trackStatus ${statusBadgeClass(o.status)}">${statusLabel(o.status,o)}</span>
     </div>
-    <div class="timeline">${timeline}</div>
+    <div style="overflow-wrap:anywhere;margin-top:12px">${escapeHtml(info.id)} · ${escapeHtml(o.player_id||'—')} &nbsp; ${escapeHtml(info.name)} · ${escapeHtml(o.pubg_name||'—')}</div>
+    <table class="receiptTable" style="margin-top:12px"><tbody>${itemRows}</tbody></table>
+    ${rejected?'':`<div class="timeline">${timeline}</div>`}
     ${rejected?`<div style="padding:14px;border:1px solid #a8791c;background:linear-gradient(145deg,#21190b,#090909);border-radius:10px;color:#f5dfaa"><b style="display:block;color:#ffcf43;margin-bottom:6px">✕ ORDER REJECTED</b><span style="color:#ffdf75;font-weight:900">Rejection Reason:</span><br><strong>${escapeHtml(o.rejection_reason||'Please contact AF STORE support.')}</strong></div>`:''}
     <div class="trackMeta">
       <div class="metaBox"><b>ORDER DATE</b><span>${fmtDate(o.created_at)}</span></div>
       <div class="metaBox"><b>TOTAL</b><span>${money(o.total)}</span></div>
       ${o.approved_at?`<div class="metaBox"><b>PAYMENT APPROVED</b><span>${fmtDate(o.approved_at)}</span></div>`:''}
-      ${o.delivered_at?`<div class="metaBox"><b>TOP-UP DELIVERED</b><span>${fmtDate(o.delivered_at)}</span></div>`:''}
+      ${o.delivered_at?`<div class="metaBox"><b>${escapeHtml(info.done)}</b><span>${fmtDate(o.delivered_at)}</span></div>`:''}
     </div>
     ${approved?`<div class="receiptActions"><button class="btn primary" onclick='openReceipt(${escapeHtml(JSON.stringify(o))})'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='printReceipt(${escapeHtml(JSON.stringify(o))})'>⬇ SAVE / PRINT PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order No. par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
   </div>`;
@@ -962,7 +998,8 @@ async function trackOrder(e){
 }
 
 function showRejectPopup(o){
- document.getElementById('afRejectDetails').innerHTML=`<div class="af-reject-row"><b>Order No:</b><span>${escapeHtml(o.order_number||'')}</span></div><div class="af-reject-row"><b>PUBG Name:</b><span>${escapeHtml(o.pubg_name||'')}</span></div><div class="af-reject-row"><b>Player ID:</b><span>${escapeHtml(o.player_id||'')}</span></div><div class="af-reject-row"><b>UC Package:</b><span>${(Array.isArray(o.items)?o.items:[]).map(i=>escapeHtml(i.name||'')).join(', ')||'Order Package'}</span></div>`;
+ const info=purchaseInfo(o);
+ document.getElementById('afRejectDetails').innerHTML=[['Order No.',o.order_number],['Game',info.game],['Pack / Service',info.summary],[info.name,o.pubg_name],[info.id,o.player_id]].map(([k,v])=>`<div class="af-reject-row"><b>${escapeHtml(k)}</b><span>${escapeHtml(v||'—')}</span></div>`).join('');
  document.getElementById('afRejectReason').textContent=o.rejection_reason||'Please contact AF STORE support.';
  document.getElementById('afRejectOverlay').classList.add('show');
 }
@@ -975,26 +1012,27 @@ async function saveRejectReasonPic(){
 }
 
 function receiptRows(items){
-  return (items||[]).map(i=>`<tr><td><b>${escapeHtml(i.name||'Item')}</b><br><span style="font-size:11px;color:#999">Qty: ${escapeHtml(i.qty||1)}</span></td><td>${money(i.line_total||0)}</td></tr>`).join('');
+  return (items||[]).map(i=>`<tr><td><b>${escapeHtml(i.label||i.name||'Item')}</b><br><span style="font-size:11px;color:#999">Qty: ${escapeHtml(i.qty||1)}</span></td><td>${money(i.line_total||0)}</td></tr>`).join('');
 }
 function receiptHtml(o){
+  const info=purchaseInfo(o);
   const paid=o.status==='approved';
   const items=Array.isArray(o.items)?o.items:[];
   const subtotal=Number(o.subtotal??o.total??0), discount=Number(o.discount??0), total=Number(o.total??0);
   const payment=escapeHtml(o.payment_method||'Payment Confirmed');
   return `<div>
     <div class="receiptTitle">
-      <h2>${paid?'Payment Receipt':'Purchase Receipt'}</h2>
-      <p>Thank you for shopping with AF STORE!</p>
-      <span class="receiptDelivered">${paid?'✓ PAYMENT VERIFIED':'✓ TOP-UP DELIVERED SUCCESSFULLY'}</span>
+      <h2>${escapeHtml(info.game)} · ${paid?'Payment Receipt':'Receipt'}</h2>
+      <p>${escapeHtml(info.summary)}</p>
+      <span class="receiptDelivered">${paid?'✓ PAYMENT VERIFIED':'✓ '+escapeHtml(info.done)+' Successfully'}</span>
     </div>
     <div class="receiptInfoGrid">
       <div class="receiptInfoBox"><label>Order / Receipt No.</label><strong>${escapeHtml(o.order_number)}</strong></div>
       <div class="receiptInfoBox"><label>Order Date</label><strong>${fmtDate(o.created_at)}</strong></div>
-      <div class="receiptInfoBox"><label>In-Game Name</label><strong>${escapeHtml(o.pubg_name||'—')}</strong></div>
-      <div class="receiptInfoBox"><label>Player ID</label><strong>${escapeHtml(o.player_id||'—')}</strong></div>
+      <div class="receiptInfoBox"><label>${escapeHtml(info.name)}</label><strong>${escapeHtml(o.pubg_name||'—')}</strong></div>
+      <div class="receiptInfoBox"><label>${escapeHtml(info.id)}</label><strong>${escapeHtml(o.player_id||'—')}</strong></div>
       <div class="receiptInfoBox"><label>Payment Method</label><strong>${payment}</strong></div>
-      <div class="receiptInfoBox"><label>Status</label><strong style="color:#8cffaa">✓ ${paid?'APPROVED':'DELIVERED'}</strong></div>
+      <div class="receiptInfoBox"><label>Status</label><strong style="color:#8cffaa">✓ ${paid?'APPROVED':escapeHtml(info.done)}</strong></div>
     </div>
     <div class="receiptSectionTitle">📦 ORDER ITEMS</div>
     <table class="receiptTable"><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>${receiptRows(items)}</tbody></table>
@@ -1003,8 +1041,8 @@ function receiptHtml(o){
       <div class="receiptLine discount"><span>Discount</span><b>${discount>0?'- ':''}${money(discount)}</b></div>
       <div class="receiptLine total"><span>Payment Paid</span><b>${money(total)}</b></div>
     </div>
-    <div class="receiptSuccess"><div class="receiptSuccessText"><strong>${paid?'Payment approved':'✓ Top-Up Delivered Successfully!'}</strong><span>${paid?'Top-up pending. Aapka top-up thori dair mein send ho jayega.':'Enjoy your top-up and Happy Gaming!'}</span></div></div>
-    <div class="receiptNote">AF STORE · ${paid?'Payment approved, delivery pending.':'Top-up delivered.'} Your Order No. is also your only Track ID.</div>
+    <div class="receiptSuccess"><div class="receiptSuccessText"><strong>${paid?'Payment approved':'✓ '+escapeHtml(info.done)+' Successfully!'}</strong><span>${paid?'Aapka order abhi process ho raha hai.':'Thank you for choosing AF STORE!'}</span></div></div>
+    <div class="receiptNote">AF STORE · ${paid?'Payment approved, delivery pending.':escapeHtml(info.done)+'.'} Your Order No. is also your only Track ID.</div>
     <div class="receiptFooter"><div><b>AF STORE</b><br><span>Trusted • Fast • Secure</span></div><div style="text-align:right"><span>Need Help?</span><br><span>+${escapeHtml(WA)}</span></div></div>
   </div>`;
 }
@@ -1106,7 +1144,7 @@ function startCustomerOrderRealtime(){
     .channel('afstore-customer-orders-'+userId)
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:`user_id=eq.${userId}`},payload=>{
       const next=payload?.new;
-      if(next){toast(next.order_number+' · '+statusLabel(next.status));
+      if(next){toast(next.order_number+' · '+statusLabel(next.status,next));
         maybeAutoShowDeliveredReceipt([next]);
         if(document.getElementById('afAccountModal')?.classList.contains('open'))loadMyOrders();
       }
@@ -1174,7 +1212,7 @@ function syncAccountNav(){
   syncCheckoutAccount();syncReviewFormForUser();
 }
 function showCustomerDashboard(){document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apne PUBG IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent='Logged in: '+(afCurrentUser?.email||'');loadMyPubgIds();loadExtras();loadMyOrders();loadMyReviews()}
-async function loadMyOrders(){const box=document.getElementById('myOrdersList');box.textContent='Loading orders...';if(!afCurrentUser){box.textContent='Orders dekhne ke liye login karein.';return}const {data,error}=await supabaseClient.from('orders').select('id,order_number,status,total,subtotal,discount,created_at,delivered_at,track_id,pubg_name,player_id,payment_method,items,rejection_reason,pack_refs').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Orders load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapka koi order nahi hai.';return}data.forEach(o=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent=o.order_number+' · Rs. '+Number(o.total||0).toLocaleString('en-PK');const st=document.createElement('small');st.textContent='Status: '+String(o.status||'pending').toUpperCase()+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');d.append(h,st);addOrderTools(d,o);const status=String(o.status||'').toLowerCase();if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.style.color='#ffcf70';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF STORE support.');d.appendChild(reason)}box.appendChild(d)});maybeAutoShowDeliveredReceipt(data)} async function loadMyReviews(){const box=document.getElementById('myReviewsList');if(!box)return;box.textContent='Loading reviews...';const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,rating,review_text,is_approved,admin_reply,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Reviews load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapne koi review submit nahi kiya.';return}data.forEach(r=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent='★'.repeat(Number(r.rating)||0)+' · '+(r.is_approved?'Published':'Pending admin approval');const p=document.createElement('p');p.textContent=r.review_text;d.append(h,p);if(r.admin_reply){const reply=document.createElement('div');reply.className='reply';reply.textContent='AF STORE Reply: '+r.admin_reply;d.appendChild(reply)}box.appendChild(d)})}
+async function loadMyOrders(){const box=document.getElementById('myOrdersList');box.textContent='Loading orders...';if(!afCurrentUser){box.textContent='Orders dekhne ke liye login karein.';return}const {data,error}=await supabaseClient.from('orders').select('id,order_number,status,total,subtotal,discount,created_at,delivered_at,track_id,pubg_name,player_id,payment_method,items,rejection_reason,pack_refs,field_answers').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Orders load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapka koi order nahi hai.';return}data.forEach(o=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent=purchaseInfo(o).game+' · '+purchaseInfo(o).summary+' · '+o.order_number+' · Rs. '+Number(o.total||0).toLocaleString('en-PK');const st=document.createElement('small');st.textContent='Status: '+String(o.status||'pending').toUpperCase()+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');d.append(h,st);addOrderTools(d,o);const status=String(o.status||'').toLowerCase();if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.style.color='#ffcf70';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF STORE support.');d.appendChild(reason)}box.appendChild(d)});maybeAutoShowDeliveredReceipt(data)} async function loadMyReviews(){const box=document.getElementById('myReviewsList');if(!box)return;box.textContent='Loading reviews...';const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,rating,review_text,is_approved,admin_reply,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Reviews load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapne koi review submit nahi kiya.';return}data.forEach(r=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent='★'.repeat(Number(r.rating)||0)+' · '+(r.is_approved?'Published':'Pending admin approval');const p=document.createElement('p');p.textContent=r.review_text;d.append(h,p);if(r.admin_reply){const reply=document.createElement('div');reply.className='reply';reply.textContent='AF STORE Reply: '+r.admin_reply;d.appendChild(reply)}box.appendChild(d)})}
 supabaseClient.auth.onAuthStateChange((_event,session)=>{afCurrentUser=session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(document.getElementById('afAccountModal').classList.contains('open'))showCustomerDashboard()}else{stopCustomerOrderRealtime();afSavedPubgIds=[];syncCheckoutAccount();document.getElementById('accountDashboardView').style.display='none';document.getElementById('accountAuthView').style.display='block';const authTabs=document.querySelector('.afAuthTabs');if(authTabs)authTabs.style.display='grid';document.getElementById('accountTitle').textContent='CUSTOMER LOGIN';document.getElementById('accountSubtitle').textContent='Login karein ya naya account banayein.'}});
 supabaseClient.auth.getSession().then(({data})=>{afCurrentUser=data.session?.user||null;syncAccountNav();if(afCurrentUser)startCustomerOrderRealtime()});
 
@@ -1213,4 +1251,10 @@ document.getElementById('year').textContent=new Date().getFullYear();themeToggle
  </div>
 </div>
 
-</body></html>
+<script>
+const trackLink=new URLSearchParams(location.search).get('track');
+if(/^AF-[0-9]{6,12}$/.test(trackLink||'')){
+ document.getElementById('trackOrderInput').value=trackLink;
+ trackOrder();
+}
+</script></body></html>
