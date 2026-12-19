@@ -225,6 +225,54 @@ body.light{--bg:#faf6ee;--panel:#fff;--panel2:#eee8d8;--white:#221e16;--muted:#5
 .light .afPromoBar strong{color:#ffdf75}.light .primary,.light .buyBtn{background:#f4bc37!important;color:#18120a!important}
 .light .receiptPoster{--gold2:#ffdf75;color:#fff}.light .price{color:#815001!important}
 @media(max-width:600px){.quickTools{gap:5px;padding:9px 2%}.quickTools button{font-size:12px;padding:8px}.gameTools button{padding:11px 8px}.afTile b{overflow-wrap:anywhere}}
+body{color-scheme:dark;--picker:#121212;--pickerActive:#33280e;--pickerInk:#fff6dd;--pickerLine:#695225}
+body.light{color-scheme:light;--picker:#fffefa;--pickerActive:#fff2cc;--pickerInk:#241e14;--pickerLine:#b7a781}
+.light :is(.why,.trackCard,.reviewListCard,.reviewFormCard,.reviewLoginPrompt,.afReplyComposer textarea,.trackForm input,.qrPayment,.afAuthTabs,.qty button,.receiptActions .secondary,.noticeList button,.modalBox .secondary,.drawer .secondary){
+ background:#fffefa;color:#282318;border-color:#d6c9ae
+}
+.light :is(.trackEmpty,.reviewLoggedAs,.afReviewReply,.afProfilePhotoEditor,.afAccountItem .reply,.trackPanel .receiptTable,.afAuthTab:not(.active)){
+ background:#faf6ec;color:#45371c;border-color:#d6c9ae
+}
+.light .trackCard{box-shadow:0 10px 30px #68470914}
+.light :is(.why strong,.sectionHead .eyebrow,.footOwner,.guestReviews .stars,.reviewStars button.active){color:#855800!important}
+.light :is(.trustitems,.reviewEmpty,.afProfilePhotoNote,.sale del,.timelineNode,.trackPanel td,.promoStatus,.afProfilePhotoEditor small){color:#554a36}
+.light :is(.trackPanel td,.guestReviewItem,.footOwner,.noticeList p){border-color:#ded4bf}
+.light .afProfileCancel{background:#fff6f5;color:#9a2424;border-color:#be6262;box-shadow:none}
+.light .afAccountBox .afProfilePhotoTap{background:#fff5da}
+.light .afAccountBox .afProfilePhotoHint{background:#ffedbd;color:#382707!important}
+.light .afAccountNavFallback,.light .afReviewAvatarFallback{background:#f6ecd3}
+.light .favIcon{background:#fffef8f2;color:#714800}
+.light .timelineNode.done{color:#714800}
+.light .timelineNode:not(.done) .dot,.light .timelineConnector:not(.done){background:#ece6d7;border-color:#a5977c}
+.light .trackPanel .ts-pending{background:#fff0c5;color:#744600!important}
+.light .trackPanel .ts-approved,.light .promoStatus.success{background:#e0f6e7;color:#145530!important}
+.light .trackPanel .ts-delivered{background:#e2f0ff;color:#184f82!important}
+.light .trackPanel .ts-rejected,.light .trackPanel .rejectNote,.light .promoStatus.error{background:#ffefec!important;color:#982828!important;border-color:#dfa899!important}
+.light .trackPanel .rejectNote :is(b,span),.light .trackEmpty[style]{color:#982828!important}
+.light :is(input,textarea)::placeholder{color:#706a5c;opacity:1}
+body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
+.reviewStars button:not(.active){color:#969083}
+.reviewStars button.active{color:#ffc537}
+.light .reviewStars button.active{color:#a76600!important}
+.light :is(.successPoster,.receiptPoster,.af-reject-card,.toast){--gold2:#ffdf75;--muted:#d8d2c5;--white:#fff;color:#fff}
+.trackForm input,.reviewFormCard,.reviewListCard,.afReviewIdentity,.field{min-width:0}
+.reviewFormCard,.reviewListCard,.trackCard,.afAccountBox,.modalBox{overflow-wrap:anywhere}
+.trackPanel .timelineConnector{flex:0 1 16px}
+.trackPanel .timelineNode{overflow-wrap:normal}
+@media(max-width:430px){.trackCard,.trackPanel{padding:14px}.reviewFormCard,.reviewListCard{padding:16px}.trackForm input{width:100%;flex-basis:100%}.trackForm button{width:100%}.afReviewHead{flex-wrap:wrap}.trackPanel .timelineNode{font-size:11px}}
+.idTrigger,#idPicker{background:var(--picker);border:1px solid var(--pickerLine);color:var(--pickerInk)}
+.idTrigger{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px;cursor:pointer;font:inherit;padding:13px;width:100%;border-radius:9px;overflow-wrap:anywhere}
+.idTrigger:after{content:'⌄';font-weight:bold}
+#idPicker{padding:0;width:min(92vw,440px);max-height:70dvh;margin:auto;border-radius:16px;box-shadow:0 12px 48px #0004;overscroll-behavior:contain}
+#idPicker::backdrop{background:#0007}
+#idPicker button{background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px;border:0}
+#idPicker .idHead,#idPicker .choice{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;gap:12px}
+#idPicker .idHead{position:sticky;top:0;background:var(--picker);font-weight:800;padding-block:4px}
+#idPicker .idHead button{width:44px;font-size:22px}
+#idPicker .choice{width:100%;text-align:left;overflow-wrap:anywhere;border-top:1px solid var(--pickerLine);min-height:54px}
+#idPicker .choice[aria-pressed=true]{background:var(--pickerActive);font-weight:700}
+#idPicker .choice[aria-pressed=true]:after{content:'✓'}
+#idPicker button:focus-visible,.idTrigger:focus-visible,.trackForm input:focus-visible{outline:2px solid #c78a08;outline-offset:-3px}
 </style>
 <div class="quickTools"><button id="langButton" onclick="languageToggle()">Roman Urdu</button><button id="modeButton" onclick="themeToggle()">☀ Light</button><button onclick="showUpdates()">🔔 <span>Updates</span></button><button id="installApp" onclick="installStore()">Install App</button></div>
 <div id="shopNotice" hidden></div>
@@ -294,7 +342,7 @@ body.light{--bg:#faf6ee;--panel:#fff;--panel2:#eee8d8;--white:#221e16;--muted:#5
 </main>
 <footer><div class="wrap foot"><div><strong>AF STORE</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF STORE. All rights reserved.</div><div><a href="#packs">Shop UC</a> &nbsp;·&nbsp; <a href="#services" onclick="chooseGame(0,false)">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a></div><div class="footOwner">AF STORE Owner: Afzaal Hassan</div></div></footer>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="discountRow" style="display:none"><span>Promo Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
-<div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Apply or clear the code before payment.'" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="clearSavings()">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Promo Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="transactionRef">Transaction ID (optional)</label><input id="transactionRef" maxlength="90" autocomplete="off" placeholder="Payment reference"></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
+<dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Apply or clear the code before payment.'" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="clearSavings()">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Promo Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="transactionRef">Transaction ID (optional)</label><input id="transactionRef" maxlength="90" autocomplete="off" placeholder="Payment reference"></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
 <div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF STORE ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password</label><input id="accountSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password</label><input id="accountConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><h3>My Profile</h3>
 <div class="afProfilePhotoEditor">
   <button type="button" class="afProfilePhotoTap" onclick="document.getElementById('accountAvatarFile').click()" aria-label="Choose profile picture">
@@ -374,6 +422,28 @@ const imagePath=p=>!p?'':p.startsWith('af-media/')?p:storeDB.storage.from('af-co
 const getGame=g=>activeGames.find(x=>x.game===g);
 const titleOf=g=>getGame(g)?.title||g;
 async function expectData(req){const {data,error}=await req;if(error)throw error;return data}
+function themeSavedIDs(sel){
+ if(!HTMLDialogElement.prototype.showModal||sel.hidden)return;
+ const trigger=document.createElement('button'),dlg=Q('idPicker');
+ trigger.type='button';trigger.className='idTrigger';trigger.setAttribute('aria-haspopup','dialog');
+ const label=sel.labels?.[0],title=label?.textContent||sel.getAttribute('aria-label')||'Saved IDs';
+ if(label){trigger.id=sel.id+'Button';label.htmlFor=trigger.id}
+ sel.hidden=true;sel.style.display='none';sel.after(trigger);
+ const sync=()=>{trigger.textContent=sel.selectedOptions[0]?.textContent||title;trigger.setAttribute('aria-label',title+' · '+trigger.textContent)};
+ trigger.onclick=()=>{
+  Q('idHeading').textContent=title;
+  Q('idOptions').replaceChildren(...Array.from(sel.options,opt=>{
+   const btn=document.createElement('button');btn.type='button';btn.className='choice';btn.textContent=opt.textContent;btn.disabled=opt.disabled;btn.setAttribute('aria-pressed',String(opt.selected));
+   btn.onclick=()=>{dlg.close();sel.value=opt.value;sel.dispatchEvent(new Event('change',{bubbles:true}));sync()};
+   return btn
+  }));
+  dlg.showModal();dlg.querySelector('[aria-pressed=true]')?.focus()
+ };
+ new MutationObserver(sync).observe(sel,{childList:true});
+ sel.addEventListener('change',sync);sel.addEventListener('sync',sync);sync()
+}
+themeSavedIDs(Q('savedPubgPlayerSelect'));
+
 function themeToggle(change=true){
  const light=change?!document.body.classList.contains('light'):localStorage.getItem('af_mode')==='light';
  document.body.classList.toggle('light',light);localStorage.setItem('af_mode',light?'light':'dark');Q('modeButton').textContent=light?'☾ Dark':'☀ Light'
@@ -494,7 +564,7 @@ async function otherPlayerMenu(){
  const wrap=document.createElement('div');wrap.className='field';const sel=document.createElement('select');sel.setAttribute('aria-label','Saved IDs');sel.add(new Option('Saved '+titleOf(game)+' IDs · optional',''));
  data.forEach((r,i)=>sel.add(new Option(r.player_name+' · '+r.player_id,i)));
  sel.onchange=()=>{const row=data[sel.value];for(const d of checkoutSchema.filter(x=>x.role!=='custom'))Q('answer-'+d.id).value=row?.[d.role==='player'?'player_id':'player_name']||''};
- wrap.append(sel);Q('orderFields').prepend(wrap)
+ wrap.append(sel);Q('orderFields').prepend(wrap);themeSavedIDs(sel)
 }
 async function newTicket(e){
  e.preventDefault();const f=e.target.elements;
@@ -721,7 +791,7 @@ function bindPubgVerification(){
  const help=canVerify?'ID se naam check hoga. Zaroorat par naam khud likhein.':'Order se pehle apni game details check karein.';
  note.textContent=help;
  let autoName='';
- const changed=()=>{byId('savedPubgPlayerSelect').value='';clearTimeout(checkoutVerifyTimer);checkVersion++;note.textContent=help};
+ const changed=()=>{byId('savedPubgPlayerSelect').value='';byId('savedPubgPlayerSelect').dispatchEvent(new Event('sync'));clearTimeout(checkoutVerifyTimer);checkVersion++;note.textContent=help};
  if(name)name.addEventListener('input',()=>{changed();autoName=''});
  id.addEventListener('input',()=>{
  const wasSaved=byId('savedPubgPlayerSelect').value;
@@ -968,7 +1038,7 @@ function renderTrackResult(o){
     <div style="overflow-wrap:anywhere;margin-top:12px">${escapeHtml(info.id)} · ${escapeHtml(o.player_id||'—')} &nbsp; ${escapeHtml(info.name)} · ${escapeHtml(o.pubg_name||'—')}</div>
     <table class="receiptTable" style="margin-top:12px"><tbody>${itemRows}</tbody></table>
     ${rejected?'':`<div class="timeline">${timeline}</div>`}
-    ${rejected?`<div style="padding:14px;border:1px solid #a8791c;background:linear-gradient(145deg,#21190b,#090909);border-radius:10px;color:#f5dfaa"><b style="display:block;color:#ffcf43;margin-bottom:6px">✕ ORDER REJECTED</b><span style="color:#ffdf75;font-weight:900">Rejection Reason:</span><br><strong>${escapeHtml(o.rejection_reason||'Please contact AF STORE support.')}</strong></div>`:''}
+    ${rejected?`<div class="rejectNote" style="padding:14px;border:1px solid #a8791c;background:linear-gradient(145deg,#21190b,#090909);border-radius:10px;color:#f5dfaa"><b style="display:block;color:#ffcf43;margin-bottom:6px">✕ ORDER REJECTED</b><span style="color:#ffdf75;font-weight:900">Rejection Reason:</span><br><strong>${escapeHtml(o.rejection_reason||'Please contact AF STORE support.')}</strong></div>`:''}
     <div class="trackMeta">
       <div class="metaBox"><b>ORDER DATE</b><span>${fmtDate(o.created_at)}</span></div>
       <div class="metaBox"><b>TOTAL</b><span>${money(o.total)}</span></div>
