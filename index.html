@@ -499,9 +499,16 @@ async function submitOrder(e){
       const {error:emailError}=await supabaseClient.functions.invoke('send-order-notification',{
         body:{
           order_number:orderNo,
+          customer_name:String(afCurrentUser?.user_metadata?.full_name || afCurrentUser?.user_metadata?.name || pubgName),
+          customer_email:String(afCurrentUser?.email || customerEmail || ''),
           pubg_name:pubgName,
           player_id:playerId,
           payment_method:method,
+          payment_details:details,
+          payment_screenshot_url:publicData.publicUrl,
+          promo_code:promoPercent ? promoCode : '',
+          subtotal:Number(cartSubtotal()),
+          discount:Number(cartDiscount()),
           total:Number(cartGrandTotal()),
           items:orderItems
         }
