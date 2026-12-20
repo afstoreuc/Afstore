@@ -648,9 +648,10 @@ async function refreshFriends(focusId=''){
  if(!access.admin||panelKey!=='Invites & Rewards'||!status)return;
  const request=++friendRequest;
  try{
- const rows=await pageAll(()=>db.rpc('af_admin_friend_accounts'));
+ const [rows,balances]=await Promise.all([pageAll(()=>db.rpc('af_admin_friend_accounts')),pageAll(()=>db.rpc('af_admin_balances'))]);
+ const byMember=new Map(balances.map(b=>[b.uid,b]));
  if(!status.isConnected||!access.admin||request!==friendRequest)return;
- friendMap=new Map(rows.map(r=>[r.uid,{...r,friends:[],gifts:r.gifts||[]}]));
+ friendMap=new Map(rows.map(r=>[r.uid,{...r,credit:byMember.get(r.uid),friends:[],gifts:r.gifts||[]}]));
  friendRows=[...friendMap.values()];
  for(const r of friendRows)friendMap.get(r.inviter)?.friends.push(r);
  for(const r of friendRows){
@@ -690,6 +691,9 @@ function accountDetail(r){
  return `<div class="refDetail">
  <small>Joined ${stamp(r.joined)} · Code ${esc(r.ref_code||'Not generated')}</small>
  <p>All delivered orders · ${r.paid_count} · <b>${money(r.paid)}</b><br>Personal discount · ${Number(r.personal)}%</p>
+ <div class="box"><b>Reward Balance · ${money(r.credit?.balance||0)}</b>
+ ${r.credit?.adjustment>0?'<p>Next reward adjustment · '+money(r.credit.adjustment)+'</p>':''}
+ ${(r.credit?.history||[]).map(x=>'<div>'+giftOrderLink(x.no)+' · '+(x.amount>0?'+':'')+money(x.amount)+(x.reversed?' · Reversed':'')+'<br><small>'+stamp(x.date)+'</small></div>').join('')}</div>
  <div class="box"><b>Invited by</b> ${inviter?friendJump(inviter):r.inviter?'Linked account':'—'}
  ${r.inviter?'<br><small>Linked '+stamp(r.linked_at)+'</small>'+friendPayment(r):''}
  <p>${discount}${r.first_order?'<br>First order · '+giftOrderLink(r.first_order)+' · '+esc(r.first_state):''}</p></div>
@@ -712,7 +716,7 @@ function drawFriendReport(focusId=''){
  const open=opened.has(r.uid)||r.uid===focusId;
  return `<details class="box" data-uid="${r.uid}" ${open?'open':''}><summary><strong>${esc(r.display_name||r.email)}</strong>${r.pending?' · Pending reward':''}
  <small>${esc(r.email)} · ${esc(r.ref_code||'—')}</small>
- <span class="${r.available>=5?'refReady':''}">${r.friends.length} invited · ${r.available} available · ${r.used} used${r.available>=5?' · Claim ready':''}</span>
+ <span class="${r.available>=5?'refReady':''}">${money(r.credit?.balance||0)} balance · ${r.friends.length} invited · ${r.available} available · ${r.used} used${r.available>=5?' · Claim ready':''}</span>
  </summary>${open?accountDetail(r):''}</details>`
  }).join('')||'<div class="empty">No matching customers</div>';
  if(box.rendered===content&&!focusId)return;
@@ -1130,7 +1134,7 @@ function orderCard(o){
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
       <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}${o.promo_code?" · "+esc(o.promo_code):""}</div></div>
     </div>
-    ${o.payment_method==='Friend Reward'?`<div class="box"><b>🎁 Friend Reward · Rs. 0</b><p>${esc(o.payment_details)} · Payment screenshot required nahi hai. Game ID check karke delivery karein.</p></div>`:o.screenshot_path ? `
+    ${['Friend Reward','Reward Balance'].includes(o.payment_method)?`<div class="box"><b>🎁 ${esc(o.payment_method)} · Rs. 0</b><p>${esc(o.payment_details)} · Payment screenshot required nahi hai. Game ID check karke delivery karein.</p></div>`:o.screenshot_path ? `
       <div class="screenshotWrap">
         <b>Payment Screenshot</b>
         <div style="margin-top:10px">
