@@ -315,7 +315,7 @@ async function launchPanel(){
  if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
  document.body.classList.toggle('staffOnly',!access.admin);
  if(access.admin){await refreshDirectory();await refreshGames();await showApp()}
- else{$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'}
+ else{stopOrderFeed();$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'}
  opMenu();const linked=new URLSearchParams(location.search).get('order');
  if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
  await opsTab(access.report?'Overview':'Tickets')
@@ -628,16 +628,28 @@ async function start(){
     await launchPanel();
   }catch(e){showLogin(e.message)}
 }
-function showLogin(msg=''){document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
+function showLogin(msg=''){access={};stopOrderFeed();document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF STORE':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';document.getElementById('adminIdentity').textContent=label+' ADMIN';await loadOrders();subscribeRealtime()}
-async function logout(){await supabaseClient.auth.signOut();location.reload()}
-document.getElementById('loginForm').addEventListener('submit',async e=>{
+async function logout(){access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
+let loginBusy=false;
+async function runLogin(task){
+  if(loginBusy)return;
+  loginBusy=true;
+  const button=$a('loginForm').querySelector('button[type=submit]');
+  button.disabled=true;
+  try{await task()}catch(e){showLogin(e.message||'Login failed')}
+  finally{loginBusy=false;button.disabled=false}
+}
+$a('loginForm').addEventListener('submit',e=>{
   e.preventDefault();
+  runLogin(signInAdmin);
+});
+async function signInAdmin(){
   const msg=document.getElementById('loginMsg');msg.className='';msg.textContent='Logging in...';
   const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
   if(error){msg.className='error';msg.textContent=error.message;return}
   await launchPanel();
-});
+}
 
 const fieldUI=id=>document.getElementById(id),fieldEditor=fieldUI('fieldEditor'),fieldGame=fieldUI('fieldGame');
 let fieldRows=[],fieldPacks=[],editingField=null,fieldsBusy=false;
@@ -1061,13 +1073,29 @@ async function removeReview(id){
   await loadReviews();
 }
 
-function subscribeRealtime(){
-  supabaseClient.channel('afstore-orders-admin')
-    .on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>loadOrders())
-    .subscribe();
+let orderChannel=null,orderFeedId=0;
+async function stopOrderFeed(){
+  const channel=orderChannel;
+  orderChannel=null;
+  if(channel)try{await db.removeChannel(channel)}catch(e){console.warn('Order feed cleanup failed',e)}
 }
-setInterval(()=>{if(access.admin&&!document.hidden)loadOrders().catch(console.error)},60000);
-start();
+function subscribeRealtime(){
+  if(!access.admin||orderChannel)return;
+  try{
+    // A previous channel may still be leaving when the next session starts.
+    const channel=orderChannel=db.channel('afstore-orders-admin-'+(++orderFeedId));
+    channel.on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>{
+      if(channel===orderChannel&&access.admin)loadOrders().catch(console.error);
+    }).subscribe(status=>{
+      if(status==='CLOSED'&&channel===orderChannel)orderChannel=null;
+    });
+  }catch(e){
+    stopOrderFeed();
+    console.warn('Live orders unavailable, using periodic refresh',e);
+  }
+}
+setInterval(()=>{if(access.admin&&!document.hidden){loadOrders().catch(console.error);subscribeRealtime()}},60000);
+runLogin(start);
 </script>
 </body>
 </html>
