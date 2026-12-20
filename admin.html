@@ -991,7 +991,7 @@ function orderCard(o){
   actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
   return `<article class="order">${ledgerInfo(o)}
     <div class="orderHead">
-      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Order No. hi Track ID hai · ${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
+      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
     </div>
     <div class="grid">
