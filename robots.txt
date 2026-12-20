@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://afstoreuc.store/sitemap.xml
+Sitemap: https://www.aftopups.com/sitemap.xml
