@@ -360,7 +360,7 @@ function brandPack(img,path){
 <style>@media(max-width:480px){.receiptBrand{font-size:clamp(14px,4vw,19px);letter-spacing:.6px}.receiptTag{font-size:9px}.af-reject-brand{letter-spacing:1px;font-size:7vw}}</style></head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=topups1" alt="AF TOP-UPS logo"></a>
+<a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
 <nav class="navlinks" id="navlinks"><a href="#games">Games</a><a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a><a href="#track-order">Track Order</a><a href="#why">Why AF TOP-UPS</a><a href="#customer-reviews">Reviews</a><a href="#contact">Contact</a></nav>
 <div class="navright"><button class="cartbtn afAccountNavBtn" id="accountNavBtn" onclick="openAccount()">LOGIN / ACCOUNT</button><button class="cartbtn" onclick="openCart()">CART <span id="cartCount">0</span></button><button class="menuBtn" onclick="document.getElementById('navlinks').classList.toggle('show')">☰</button></div>
 </div></header><style>
@@ -721,7 +721,7 @@ function updateBrand(){
  Q('afTabIcon').href=light?'./af-media/af-tab-light.png?v=topups1':'/favicon-96x96.png?v=topups1';
  const logo=document.querySelector('.brand img'),hero=document.querySelector('.heroPoster');
  const custom=design.logo&&!['af-media/91ae99778f6699a4.webp','af-media/af-logo-dark.webp'].includes(design.logo);
- logo.src=custom?imagePath(design.logo):'af-media/af-logo-'+mode+'.webp?v=topups1';
+ logo.src=custom?imagePath(design.logo):'af-media/af-logo-'+mode+'.webp?v=logo2';
  const banner=hero.dataset.banner;
  const standard=!banner||['af-media/0d4fd26296d6d403.webp','af-media/af-banner-dark.webp'].includes(banner);
  hero.closest('.hero').classList.toggle('crownHero',standard);
