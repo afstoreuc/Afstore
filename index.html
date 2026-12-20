@@ -548,7 +548,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
   </div>
 </section>
 
-<section id="contact"><div class="wrap"><div class="sectionHead"><div class="eyebrow">We're here to help</div><h2>CONTACT <span style="color:var(--gold)">AF TOP-UPS</span></h2><p>Questions about UC packages or an existing order? Contact our support team.</p></div><div class="contactGrid"><div class="contactCard"><h3>AF TOP-UPS Support</h3><div id="socialLinks"></div><p>Message us with your package choice or order reference. Please never share your password or OTP.</p><div class="contactLine"><b>WHATSAPP SUPPORT</b><a href="https://wa.me/923394092090">+92 339 4092090</a></div><div class="contactLine"><b>EMAIL SUPPORT</b><a href="mailto:support@aftopups.com">support@aftopups.com</a></div><div class="contactLine"><b>STORE</b>AF TOP-UPS · Pakistan</div></div><div class="formCard"><h3>Quick WhatsApp Enquiry</h3><form onsubmit="quickEnquiry(event)"><div class="field"><label>Message</label><input id="qMessage" required placeholder="How can we help?"></div><button class="btn primary" type="submit" style="width:100%">MESSAGE AF TOP-UPS</button></form></div></div></div></section>
+<section id="contact"><div class="wrap"><div class="sectionHead"><div class="eyebrow">We're here to help</div><h2>CONTACT <span style="color:var(--gold)">AF TOP-UPS</span></h2><p>Questions about UC packages or an existing order? Contact our support team.</p></div><div class="contactGrid"><div class="contactCard"><h3>AF TOP-UPS Support</h3><div id="socialLinks"></div><p>Message us with your package choice or order reference. Please never share your password or OTP.</p><div class="contactLine"><b>WHATSAPP SUPPORT</b><a href="https://wa.me/923394092090">+92 339 4092090</a></div><div class="contactLine"><b>EMAIL SUPPORT</b><a href="mailto:support@aftopups.com">support@aftopups.com</a></div><div class="contactLine"><b>WEBSITE</b><a href="https://www.aftopups.com/">www.aftopups.com</a></div><div class="contactLine"><b>STORE</b>AF TOP-UPS · Pakistan</div><button type="button" class="btn primary" onclick="openWebsiteSupport()" style="width:100%;margin-top:16px">OPEN SUPPORT TICKET</button></div><div class="formCard"><h3>Quick WhatsApp Enquiry</h3><form onsubmit="quickEnquiry(event)"><div class="field"><label>Message</label><input id="qMessage" required placeholder="How can we help?"></div><button class="btn primary" type="submit" style="width:100%">MESSAGE AF TOP-UPS</button></form></div></div></div></section>
 </main>
 <footer><div class="wrap foot"><div><strong>AF TOP-UPS</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF TOP-UPS. All rights reserved.</div><div><a href="#games">Game Top-Ups</a> &nbsp;·&nbsp; <a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a></div><div class="footOwner">AF TOP-UPS Owner: Afzaal Hassan</div></div></footer>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="cartCreditRow" style="display:none"><span>Reward Balance</span><b id="cartCreditValue"></b></div><div class="discountLine" id="discountRow" style="display:none"><span>Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
@@ -675,7 +675,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
     </div>
     <div class="receiptActionBar" aria-label="Receipt actions">
       <button type="button" class="receiptAction receiptImageAction" onclick="saveReceiptImage()">▧ SAVE IMAGE</button>
-      <button type="button" class="receiptAction receiptPdfAction" onclick="saveReceiptPDF()">▤ SAVE PDF</button>
+      <button type="button" class="receiptAction receiptPdfAction" onclick="saveReceiptPDF()">▤ DOWNLOAD PDF</button>
       <button type="button" class="receiptAction receiptCloseAction" onclick="closeReceipt()">✕ CLOSE</button>
     </div>
   </div>
@@ -871,13 +871,13 @@ async function loadExtras(){
  const support=Q('supportCards');support.replaceChildren();
  for(const x of tickets){
  const row=document.createElement('article');row.className='afAccountItem ticketThread';
- const head=document.createElement('strong');head.textContent=(x.ref||'Support')+' · '+(x.closed?'Closed':'Open');
+ const head=document.createElement('strong');head.textContent=(x.ref||'Support')+' · '+(x.closed?'Closed':'Open');const ticketID=document.createElement('small');ticketID.style.cssText='display:block;overflow-wrap:anywhere;margin:4px 0';ticketID.textContent=afTicketNo(x.id);
  const profile=customer.data||afAccountProfile;
  const who=document.createElement('div');who.className='afBy';
  const img=document.createElement(profile?.avatar_url?'img':'span');img.className='afFace';
  if(profile?.avatar_url){img.alt='';img.src=profile.avatar_url}else img.textContent='👤';
  who.append(img,profile?.display_name||customerDisplayName(afCurrentUser));
- const question=document.createElement('p');question.textContent=x.message;row.append(head,who,question);
+ const question=document.createElement('p');question.textContent=x.message;row.append(head,ticketID,who,question);
  if(x.reply)row.append(ticketSignature(x,authors));
  const reply=document.createElement('p');reply.textContent=x.reply||'Awaiting reply';row.append(reply);support.append(row)
  }
@@ -964,9 +964,19 @@ async function otherPlayerMenu(){
  const manage=document.createElement('button');manage.type='button';manage.className='smallBtn';manage.textContent='+ Add / Manage Player IDs';manage.onclick=openAccountToManageIds;
  wrap.append(sel,manage);Q('orderFields').prepend(wrap);themeSavedIDs(sel)
 }
+function afTicketNo(id){return 'AF-TKT-'+String(id).replace(/-/g,'').toUpperCase()}
 async function newTicket(e){
- e.preventDefault();const f=e.target.elements;
- try{await expectData(storeDB.from('af_tickets').insert({ref:f.ref.value.trim(),message:f.message.value.trim()}));e.target.reset();await loadExtras();toast('Ticket submitted')}catch(err){toast(err.message)}
+ e.preventDefault();const form=e.target,f=form.elements,btn=form.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;
+ try{
+  const t=await expectData(storeDB.from('af_tickets').insert({ref:f.ref.value.trim(),message:f.message.value.trim()}).select('id').single());form.reset();await loadExtras();toast('Ticket submitted successfully');
+  try{const {data,error}=await supabaseClient.functions.invoke('af-mail-center',{body:{action:'ticket-received',ticket_id:t.id}});if(error||!data?.ok)toast('Ticket saved. Email confirmation unavailable.')}catch(_){toast('Ticket saved. Email confirmation unavailable.')}
+ }catch(err){toast(err.message)}finally{if(btn)btn.disabled=false}
+}
+function openWebsiteSupport(){openAccount();if(afCurrentUser){Q('ticketPanel').open=true;setTimeout(()=>Q('ticketPanel').scrollIntoView({block:'center'}),150)}}
+const welcomeSent=new Set();
+function scheduleAfWelcome(user){
+ if(!user?.email_confirmed_at||Date.parse(user.created_at)<Date.parse('2026-12-21T00:00:00+05:00')||welcomeSent.has(user.id))return;
+ welcomeSent.add(user.id);setTimeout(async()=>{if(afCurrentUser?.id!==user.id){welcomeSent.delete(user.id);return}try{const {data,error}=await supabaseClient.functions.invoke('af-mail-center',{body:{action:'welcome'}});if(error||!data?.ok)welcomeSent.delete(user.id)}catch(_){welcomeSent.delete(user.id)}},700);
 }
 function addOrderTools(container,o){
  const again=document.createElement('button');again.type='button';again.className='smallBtn';again.textContent=urdu?'Dobara khareedein':'Reorder';
@@ -1492,7 +1502,7 @@ function renderTrackResult(o){
       ${o.approved_at?`<div class="metaBox"><b>PAYMENT APPROVED</b><span>${fmtDate(o.approved_at)}</span></div>`:''}
       ${o.delivered_at?`<div class="metaBox"><b>${escapeHtml(info.done)}</b><span>${fmtDate(o.delivered_at)}</span></div>`:''}
     </div>
-    ${approved?`<div class="receiptActions"><button class="btn primary" onclick='openReceipt(${escapeHtml(JSON.stringify(o))})'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='printReceipt(${escapeHtml(JSON.stringify(o))})'>⬇ SAVE / PRINT PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order No. par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
+    ${approved?`<div class="receiptActions"><button class="btn primary" onclick='openReceipt(${escapeHtml(JSON.stringify(o))})'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='printReceipt(${escapeHtml(JSON.stringify(o))})'>⬇ DOWNLOAD PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order No. par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
   </div>`;
 }
 function escapeHtml(v){
@@ -1598,14 +1608,29 @@ async function saveReceiptImage(){
     toast('Receipt image save ho rahi hai');
   }catch(err){console.error(err);toast('Receipt image save nahi ho saki');}
 }
-function saveReceiptPDF(){
-  if(!document.getElementById('receiptPoster')){toast('Receipt pehle open karein');return}
-  window.print();
+// Create a downloadable PDF from the actual branded receipt; no order data leaves the browser.
+function receiptPdfBlob(canvas){
+ const jpg=Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1]),c=>c.charCodeAt(0));
+ const w=Math.min(595,14400*canvas.width/canvas.height),h=w*canvas.height/canvas.width;
+ const fmt=n=>n.toFixed(3),enc=new TextEncoder(),chunks=[],offset=[0];let len=0;
+ const add=x=>{const a=typeof x==='string'?enc.encode(x):x;chunks.push(a);len+=a.byteLength};
+ const obj=(id,...parts)=>{offset[id]=len;add(id+' 0 obj\n');parts.forEach(add);add('\nendobj\n')};
+ add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+fmt(w)+' '+fmt(h)+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+ const commands='q\n'+fmt(w)+' 0 0 '+fmt(h)+' 0 0 cm\n/Im0 Do\nQ\n';obj(4,'<< /Length '+enc.encode(commands).byteLength+' >>\nstream\n',commands,'endstream');
+ obj(5,'<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.byteLength+' >>\nstream\n',jpg,'\nendstream');
+ const xref=len;add('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)add(String(offset[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(chunks,{type:'application/pdf'});
+}
+let receiptPdfBusy=false;
+async function saveReceiptPDF(){
+ const poster=document.getElementById('receiptPoster');if(!poster||receiptPdfBusy)return;
+ if(typeof html2canvas!=='function'){toast('PDF load nahi ho saka. Internet check karein.');return}
+ receiptPdfBusy=true;const button=document.querySelector('.receiptPdfAction');if(button)button.disabled=true;
+ try{const options=receiptImageOptions(),previous=options.onclone;options.onclone=doc=>{previous?.(doc);const wrap=doc.getElementById('receiptWrap');wrap.style.maxHeight='none';wrap.style.overflow='visible';wrap.scrollTop=0};const canvas=await html2canvas(poster,options);if(!canvas.width||!canvas.height)throw Error('Receipt unavailable');const blob=receiptPdfBlob(canvas),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='AF-TOP-UPS-Receipt-'+(document.getElementById('receiptNo').textContent||'AF').replace(/[^a-zA-Z0-9_-]/g,'-')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('PDF receipt ready');}catch(e){console.error(e);toast('PDF save nahi hui. Dobara try karein.')}finally{receiptPdfBusy=false;if(button)button.disabled=false}
 }
 function printReceipt(o){
-  if(!['approved','delivered'].includes(o.status)){toast('Payment approval pending');return}
-  openReceipt(o);
-  setTimeout(()=>window.print(),250);
+ if(!['approved','delivered'].includes(o.status)){toast('Payment approval pending');return}
+ openReceipt(o);setTimeout(()=>saveReceiptPDF(),250);
 }
 
 
@@ -1945,7 +1970,7 @@ function syncAccountNav(){
  Q('refEntry').hidden=true;Q('refInput').value='';Q('myRefCode').textContent='';Q('refStatus').textContent='';Q('claimShortcut').hidden=true;
  }
   offerSessionReady=true;showPublicOffer();renderAccountNav();
-  if(afCurrentUser){loadAccountProfile();loadExtras()}else{resetGameIDs();member=null;Q('supportCards').replaceChildren();Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
+  if(afCurrentUser){loadAccountProfile();loadExtras();scheduleAfWelcome(afCurrentUser)}else{resetGameIDs();member=null;Q('supportCards').replaceChildren();Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
   syncCheckoutAccount();syncReviewFormForUser();
 }
 function showCustomerDashboard(){if(!Q('inviteBox').open)loadFriendLink();document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apni game IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent='Logged in: '+(afCurrentUser?.email||'');loadMyPubgIds();loadExtras();loadMyOrders();loadMyReviews()}
@@ -1984,8 +2009,8 @@ supabaseClient.auth.onAuthStateChange((_event,session)=>{
  if(_event==='PASSWORD_RECOVERY'&&session?.user?.id){
   dismissReset();resetUid=session.user.id;resetBox.showModal();
  }
-afCurrentUser=session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(document.getElementById('afAccountModal').classList.contains('open'))showCustomerDashboard()}else{stopCustomerOrderRealtime();afSavedPubgIds=[];syncCheckoutAccount();document.getElementById('accountDashboardView').style.display='none';document.getElementById('accountAuthView').style.display='block';const authTabs=document.querySelector('.afAuthTabs');if(authTabs)authTabs.style.display='grid';document.getElementById('accountTitle').textContent='CUSTOMER LOGIN';document.getElementById('accountSubtitle').textContent='Login karein ya naya account banayein.'}});
-supabaseClient.auth.getSession().then(({data})=>{afCurrentUser=data.session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(friendToken){openAccount();Q('inviteBox').open=true}}else if(friendToken){openAccount();showAuthMode('signup')}});
+afCurrentUser=session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(document.getElementById('afAccountModal').classList.contains('open')){showCustomerDashboard();if(new URLSearchParams(location.search).get('support')==='1')Q('ticketPanel').open=true}}else{stopCustomerOrderRealtime();afSavedPubgIds=[];syncCheckoutAccount();document.getElementById('accountDashboardView').style.display='none';document.getElementById('accountAuthView').style.display='block';const authTabs=document.querySelector('.afAuthTabs');if(authTabs)authTabs.style.display='grid';document.getElementById('accountTitle').textContent='CUSTOMER LOGIN';document.getElementById('accountSubtitle').textContent='Login karein ya naya account banayein.'}});
+supabaseClient.auth.getSession().then(({data})=>{afCurrentUser=data.session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(friendToken){openAccount();Q('inviteBox').open=true}}else if(friendToken){openAccount();showAuthMode('signup')}if(new URLSearchParams(location.search).get('support')==='1')openWebsiteSupport()});
 
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
 document.getElementById('year').textContent=new Date().getFullYear();themeToggle(false);languageToggle(false);renderProducts();getPacks();loadOffer();updateCart();loadGuestReviews();setInterval(tickSales,1000);
