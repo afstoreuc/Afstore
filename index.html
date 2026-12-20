@@ -744,6 +744,10 @@ function showPaymentDetails(){
  const m=payMethods.find(x=>x.name===Q('payment').value),box=Q('paymentInfo');
  if(!m){box.textContent='Payment temporarily unavailable';return}
  box.innerHTML='<b>'+escapeHtml(m.name)+'</b><br>'+escapeHtml(m.title)+'<br><strong>'+escapeHtml(m.account)+'</strong>'+(m.qr?'<div class="qrPayment"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR"></div>':'');
+ if(m.logo_enabled&&m.logo){
+ const logo=document.createElement('img');logo.alt='';logo.style.cssText='display:inline-block;vertical-align:middle;width:56px;height:40px;object-fit:contain;background:white;border-radius:8px;padding:4px;margin:0 9px 6px 0';
+ logo.onerror=()=>logo.remove();logo.src=imagePath(m.logo);box.prepend(logo)
+ }
  if(m.minimum||m.maximum)box.append(document.createElement('br'),'Limit · '+money(m.minimum)+' – '+(m.maximum==null?'∞':money(m.maximum)));
  const note=document.createElement('p');note.style.color='#ff967a';if(cartGrandTotal()<m.minimum||(m.maximum!=null&&cartGrandTotal()>m.maximum))note.textContent='Amount limit se bahar hai. Doosra method chunein.';box.append(note)
 }

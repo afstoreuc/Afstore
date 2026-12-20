@@ -570,7 +570,7 @@ async function showReport(t){
 }
 const collections={
  Games:['af_games','game',[['title','Game name','text','required'],['poster','Game poster','image'],['mode','Status',['live','soon','maintenance','off']],['sort','Position','number','min="0"'],['eta','Delivery time']]],
- Payments:['af_payments','id',[['name','Payment method','text','required'],['title','Account title','text','required'],['account','Account number / Till ID','text','required'],['qr','Payment QR','image'],['sort','Position','number'],['minimum','Minimum PKR','number','min="0"'],['maximum','Maximum PKR · blank for no limit','number','min="1"'],['enabled','Enabled','check']]],
+ Payments:['af_payments','id',[['name','Payment method','text','required'],['title','Account title','text','required'],['account','Account number / Till ID','text','required'],['logo','Payment logo (optional)','image'],['logo_enabled','Show logo to customers · ON / OFF','check'],['qr','Payment QR','image'],['sort','Position','number'],['minimum','Minimum PKR','number','min="0"'],['maximum','Maximum PKR · blank for no limit','number','min="1"'],['enabled','Enabled','check']]],
  Suppliers:['af_suppliers','id',[['name','Supplier','text','required'],['balance','Current balance · manual','number','step="0.01"'],['currency','Currency','text','required maxlength="8"'],['notes','Notes']]],
  Design:['af_design','id',[['logo','Store logo','image'],['banner','Welcome banner','image'],['slides','Extra slides · up to 5','slides'],['announcement','Announcement'],['accent','Theme accent','color'],['helpline','WhatsApp · country code + digits','tel','required pattern="[0-9]{8,16}"'],...['facebook','instagram','youtube','tiktok'].map(k=>[k,k+' link','url','pattern="https://.+"']),['maintenance','Pause all new orders','check']]]
 };
@@ -579,7 +579,7 @@ async function showCollection(t){
  const [table,key]=collections[t];const rows=await checked(db.from(table).select('*').order(t==='Suppliers'?'name':t==='Design'?'id':'sort'));
  if(panelKey!==t)return;collRows=rows;
  if(t==='Design')return editRecord(0);
- pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Balances are entered manually. Compare selected supplier prices under Costs.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small></div>'+button('Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
+ pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Balances are entered manually. Compare selected supplier prices under Costs.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF')+' · Logo '+(r.logo&&r.logo_enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small></div>'+button('Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
 }
 function editRecord(i){
  const t=panelKey,[table,key,spec]=collections[t],old=collRows[i],r=old||{sort:10,mode:'soon',currency:'PKR',balance:0,minimum:0,eta:'5–10 min'};
@@ -608,6 +608,10 @@ function editRecord(i){
  row[k]=type==='slides'?paths:paths[0]
  }else row[k]=type==='check'?f[k].checked:type==='number'?(f[k].value===''?null:+f[k].value):f[k].value.trim()
  }
+ if(t==='Payments'&&!(row.logo??old?.logo)){
+ if(row.logo_enabled&&!f.remove_logo.checked)throw Error('Choose a logo or switch Show logo off.');
+ row.logo_enabled=false
+ }
  if(t==='Games'&&!old)row.game=row.title;
  const base=db.from(table);await checked((old?base.update(row).eq(key,old[key]):base.insert(row)).select(key).single());
  if(t==='Games')await refreshGames();
@@ -620,10 +624,32 @@ async function showCosts(){
  if(panelKey!=='Costs')return;
  pl().innerHTML='<form id="costForm" class="field box"><h2>Purchase costs</h2><small>Choose one cost per pack for profit reports. New orders use that cost. Old orders keep their recorded cost.</small><label>Pack<select name="pid">'+packs.map(p=>opt(p.id,gameTitle(p.game)+' · '+p.label+' · '+money(p.price))).join('')+'</select></label><div id="comparison"></div><label>Supplier<select name="sid">'+opt('','Direct purchase')+sup.map(s=>opt(s.id,s.name)).join('')+'</select></label><label>Purchase price per pack (PKR)<input required name="amount" type="number" min="0" step="0.01"></label><label class="check"><input type="checkbox" name="pick" checked>Use for profit</label><button class="btn primary">Save price</button></form>';
  const form=$a('costForm'),f=form.elements;
+ const fixed=n=>'Rs. '+Number(n).toLocaleString('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const profit=(price,cost)=>fixed(price-cost)+' · '+(price?((price-cost)*100/price).toFixed(1):'0')+'% margin';
+ const summary=document.createElement('section');summary.className='box';
+ summary.innerHTML='<h3>Pack profit · Before discounts</h3><p class="sub">Tap a pack to edit its purchase cost. Change sale prices in Game Packages.</p>';
+ for(const game of [...new Set(packs.map(p=>p.game))]){
+ const head=document.createElement('h4');head.textContent=gameTitle(game);summary.append(head);
+ for(const p of packs.filter(p=>p.game===game)){
+ const chosen=costs.find(c=>c.pack_id===p.id&&c.chosen);
+ const row=document.createElement('button');row.type='button';row.className='miniRow';
+ row.style.cssText='display:block;width:100%;text-align:left;background:transparent;color:inherit;cursor:pointer;font:inherit;border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:12px;line-height:1.6';
+ row.innerHTML='<b>'+esc(p.label)+'</b> · Sale '+money(p.price)+'<br><small>'+(chosen?'Cost '+fixed(chosen.cost)+'<br>Profit '+profit(p.price,chosen.cost):'Set purchase cost')+'</small>';
+ row.onclick=()=>{f.pid.value=p.id;f.sid.value=chosen?.supplier_id||'';draw();form.scrollIntoView({block:'start'});f.amount.focus({preventScroll:true})};
+ summary.append(row)
+ }
+ }
+ form.after(summary);
+ const preview=document.createElement('p');preview.className='sub';f.amount.closest('label').after(preview);
+ function estimate(){
+ const pack=packs.find(p=>p.id===f.pid.value);
+ preview.textContent=pack&&f.amount.value!==''?'Sale '+money(pack.price)+' · Profit '+profit(pack.price,+f.amount.value):''
+ }
+ f.amount.oninput=estimate;
  function draw(){
  const a=costs.filter(x=>x.pack_id===f.pid.value).sort((a,b)=>a.cost-b.cost);
  $a('comparison').innerHTML=a.map(c=>'<div class="miniRow">'+esc(sup.find(s=>s.id===c.supplier_id)?.name||'Direct')+' · '+money(c.cost)+(c.chosen?' ✓ Selected':'')+'</div>').join('')||'<small>No cost set</small>';
- const item=a.find(x=>x.supplier_id===(f.sid.value||null));f.amount.value=item?.cost??'';f.pick.checked=item?.chosen??!a.some(x=>x.chosen)
+ const item=a.find(x=>x.supplier_id===(f.sid.value||null));f.amount.value=item?.cost??'';f.pick.checked=item?.chosen??!a.some(x=>x.chosen);estimate()
  }
  f.pid.onchange=f.sid.onchange=draw;draw();
  form.onsubmit=async e=>{e.preventDefault();try{const id=f.pid.value;await checked(db.rpc('af_choose_cost',{pid:id,sid:f.sid.value||null,amount:+f.amount.value,pick:f.pick.checked}));await showCosts();const next=$a('costForm').elements.pid;next.value=id;next.onchange();alert('Purchase cost saved.')}catch(err){alert(err.message)}}
