@@ -498,7 +498,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
         <form id="guestReviewForm" onsubmit="submitGuestReview(event)" style="display:none">
           <div class="reviewLoggedAs" id="reviewLoggedAs"></div>
           <div class="field"><label>Your Rating</label><div class="reviewStars" id="guestReviewStars" role="group" aria-label="Choose a star rating"><button type="button" aria-label="1 star" onclick="setGuestRating(1)">★</button><button type="button" aria-label="2 stars" onclick="setGuestRating(2)">★</button><button type="button" aria-label="3 stars" onclick="setGuestRating(3)">★</button><button type="button" aria-label="4 stars" onclick="setGuestRating(4)">★</button><button type="button" aria-label="5 stars" onclick="setGuestRating(5)">★</button></div></div>
-          <div class="field"><label for="guestReviewText">Your Review</label><textarea id="guestReviewText" maxlength="500" required placeholder="Share your experience with AF STORE..."></textarea></div>
+          <div class="field"><label for="guestReviewText">Your Review</label><small style="display:block;margin:0 0 10px;line-height:1.5">Pehli purchase se pehle apna pehla review ya reply dein aur 2% off paayein. Friend invite ke saath total 7% off. Har rating par offer barabar hai.</small><textarea id="guestReviewText" maxlength="500" required placeholder="Share your experience with AF STORE..."></textarea></div>
           <div class="field"><label for="guestReviewImage">Attach Screenshot / Photo (optional, JPG/PNG/WEBP, max 5 MB)</label><input id="guestReviewImage" type="file" accept="image/jpeg,image/png,image/webp"></div>
           <button class="btn primary" type="submit" style="width:100%">SUBMIT REVIEW</button>
         </form>
@@ -512,6 +512,22 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 </main>
 <footer><div class="wrap foot"><div><strong>AF STORE</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF STORE. All rights reserved.</div><div><a href="#games">Game Top-Ups</a> &nbsp;·&nbsp; <a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a></div><div class="footOwner">AF STORE Owner: Afzaal Hassan</div></div></footer>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="cartCreditRow" style="display:none"><span>Reward Balance</span><b id="cartCreditValue"></b></div><div class="discountLine" id="discountRow" style="display:none"><span>Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
+<style>
+#dpConfirm{box-sizing:border-box;width:min(370px,92vw);margin:auto;background:radial-gradient(ellipse at 50% 0%,var(--pickerActive),transparent 58%),var(--picker);color:var(--pickerInk);padding:26px 22px 22px;border:1px solid var(--pickerLine);border-radius:24px;box-shadow:0 26px 90px #0007;text-align:center}
+#dpConfirm::backdrop{background:#08060099;backdrop-filter:blur(5px)}
+#dpConfirm img{width:80px;height:80px;border-radius:50%;border:3px solid #eab22a;object-fit:cover;box-shadow:0 5px 20px #bd850533}
+#dpConfirm h3{font-size:21px;color:inherit;margin:14px 0 8px}
+#dpConfirm p{font-size:14px;line-height:1.55;margin:0 0 20px;color:inherit}
+#dpConfirm button{cursor:pointer;color:inherit;font:inherit;font-size:14px;font-weight:700;border-radius:12px;border:1px solid var(--pickerLine);min-height:45px;background:var(--picker)}
+#dpConfirm .dpRemove{color:white;background:#b12b32;border-color:#b12b32}
+#dpConfirm .dpClose{position:absolute;right:10px;top:10px;width:42px;font-size:22px;background:none;border:none}
+#dpConfirm button:focus-visible{outline:2px solid #c78e11;outline-offset:3px}
+</style>
+<dialog id="dpConfirm" aria-labelledby="dpQuestion" aria-describedby="dpNote">
+<form method="dialog"><img alt="" id="dpPreview"><h3 id="dpQuestion">Profile picture hata dein?</h3>
+<p id="dpNote">Aapki DP ki jagah default avatar nazar aayega. Aap jab chahein nayi DP laga sakte hain.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button value="cancel" autofocus>Cancel</button><button class="dpRemove" value="remove">Remove DP</button></div>
+<button class="dpClose" aria-label="Close" value="cancel">×</button></form></dialog>
 <dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Apply or clear the code before payment.'" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="clearSavings()">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutCreditRow" style="display:none"><span>Reward Balance</span><b id="checkoutCreditValue"></b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div id="zeroNote" class="balanceNotice" hidden>Reward Balance · Rs. 0 payable. Payment aur screenshot ki zaroorat nahi hai.</div><div id="paymentFields"><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="transactionRef">Transaction ID (optional)</label><input id="transactionRef" maxlength="90" autocomplete="off" placeholder="Payment reference"></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
 <div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF STORE ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Pehli purchase par sab games aur services par 5% off. Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password</label><input id="accountSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password</label><input id="accountConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><div class="balanceNotice" id="accountCredit" hidden></div><h3>My Profile</h3>
 <div class="afProfilePhotoEditor">
@@ -728,10 +744,12 @@ function showPaymentDetails(){
  if(m.minimum||m.maximum)box.append(document.createElement('br'),'Limit · '+money(m.minimum)+' – '+(m.maximum==null?'∞':money(m.maximum)));
  const note=document.createElement('p');note.style.color='#ff967a';if(cartGrandTotal()<m.minimum||(m.maximum!=null&&cartGrandTotal()>m.maximum))note.textContent='Amount limit se bahar hai. Doosra method chunein.';box.append(note)
 }
+function firstRate(m=member){return (m?.welcome?5:0)+(m?.comment_bonus?2:0)}
+function bonusName(m=member){return m?.welcome?(m.comment_bonus?'Invite 5% + Comment 2%':'Friend invite'):'Comment'}
 function rateFor(p){
- const personal=Number(member?.personal||0),welcome=member?.welcome?5:0,flash=saleActive(p)?Number(p.sale_pct):0;
+ const personal=Number(member?.personal||0),welcome=firstRate(),flash=saleActive(p)?Number(p.sale_pct):0;
  const rate=Math.max(personal,welcome,flash);
- const name=flash===rate?'Flash sale':personal===rate?'Personal discount':'First purchase';
+ const name=flash===rate?'Flash sale':personal===rate?'Personal discount':bonusName();
  return {rate,name,amount:Math.max(1,p.price-Math.round(p.price*Math.round(rate*100)/10000))}
 }
 function rewardCash(){return afCurrentUser?Number(member?.balance||0):0}
@@ -754,8 +772,9 @@ function paintRates(){
  const el=Q(id);el.hidden=!afCurrentUser||(id==='gameCredit'&&!rewardCash());el.textContent=balanceText()
  }
  document.querySelectorAll('.price[data-rate-id]').forEach(el=>{const p=catalog.find(p=>p.id===el.dataset.rateId);if(p)drawRate(el,p)});
- const banner=Q('welcomeOffer');banner.hidden=!member?.welcome;
- banner.textContent=member?.welcome?'🎁 Friend invite · Kisi bhi game ya service ki pehli purchase par 5% OFF. Sab se bara discount apply hoga.':'';
+ const rate=firstRate(),banner=Q('welcomeOffer');banner.hidden=!rate;
+ banner.textContent=rate?'🎁 '+bonusName()+' · Pehli purchase par '+rate+'% OFF. Har game mein sab se bara discount khud lag jayega.':'';
+ showPublicOffer();
 }
 function saleActive(p){return p.sale_pct>0&&Date.parse(p.sale_end)>Date.now()}
 function tickSales(){
@@ -784,7 +803,7 @@ async function loadExtras(){
  try{
  const [tickets,user]=await Promise.all([expectData(storeDB.from('af_tickets').select('*').eq('user_id',uid).order('created_at',{ascending:false})),expectData(storeDB.rpc('af_member'))]);
  const [authors,customer]=await Promise.all([ticketAdmins(tickets),storeDB.from('af_profiles').select('display_name,avatar_url').eq('user_id',uid).maybeSingle()]);if(afCurrentUser?.id!==uid||version!==extrasVersion)return;member=user;paintRates();updateCart();
- Q('memberStatus').textContent=[user?.welcome?'First purchase · 5% off':'',user?.vip?'★ VIP':'',user?.personal?'Personal discount '+user.personal+'%':'',user?.blocked?'Orders paused · Contact support':''].filter(Boolean).join(' · ');
+ Q('memberStatus').textContent=[firstRate(user)?'First purchase · '+firstRate(user)+'% off':'',user?.vip?'★ VIP':'',user?.personal?'Personal discount '+user.personal+'%':'',user?.blocked?'Orders paused · Contact support':''].filter(Boolean).join(' · ');
  const support=Q('supportCards');support.replaceChildren();
  for(const x of tickets){
  const row=document.createElement('article');row.className='afAccountItem ticketThread';
@@ -1011,7 +1030,7 @@ function cartDiscount(){return cartBaseDiscount()+cartCredit()}
 function cartBaseDiscount(){
  if(quoteValid)return promoSaving-quotedCredit;
  const sum=cartSubtotal();if(!sum)return 0;
- const rate=Math.max(Number(member?.personal||0),member?.welcome?5:0);
+ const rate=Math.max(Number(member?.personal||0),firstRate());
  const sale=cart.reduce((n,x)=>{const p=catalog.find(p=>p.id===x.id);return n+(p&&saleActive(p)?Math.round(p.price*x.qty*p.sale_pct/100):0)},0);
  return Math.min(sum-1,Math.max(sale,Math.round(sum*Math.round(rate*100)/10000)))
 }function cartGrandTotal(){return Math.max(0,cartSubtotal()-cartDiscount())}function creditLine(prefix){
@@ -1031,16 +1050,20 @@ function resetPromo(clear=false){
  byId('checkoutPromoStatus').textContent='';byId('applyCode').disabled=false;
  refreshCheckoutTotals();updateCart()
 }
+let publicOffer=null,offerSessionReady=false;
+function showPublicOffer(){
+ Q('afBanner').hidden=!offerSessionReady||!publicOffer||!!(afCurrentUser&&member?.welcome==null)||(Number(publicOffer.percent)===5&&!!member?.welcome)
+}
 async function loadOffer(){
  const {data,error}=await supabaseClient.rpc('af_offer_banner');
  if(error||!data)return;
- const banner=byId('afBanner');banner.hidden=false;
+ const banner=byId('afBanner');publicOffer=data;showPublicOffer();
  byId('offerPercent').textContent=data.percent+'% OFF';
  if(!data.expires)return;
  const end=Date.parse(data.expires+'T23:59:59+05:00');
  function tick(){
  const t=Math.floor((end-Date.now())/1000);
- if(t<0){banner.hidden=true;return}
+ if(t<0){publicOffer=null;banner.hidden=true;return}
  byId('afuc5Countdown').textContent='Valid until '+data.expires+' · '+Math.floor(t/86400)+'d '+Math.floor(t%86400/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s'
  }
  tick();setInterval(tick,1000)
@@ -1288,7 +1311,7 @@ async function submitOrder(e){
     try{localStorage.removeItem('afstore_cart');}catch(_){}
     updateCart();
 
-    if(afCurrentUser){if(member){if(!free)member.welcome=false;member.balance=Math.max(0,rewardCash()-creditUsed)}paintRates();loadExtras();if(Q('inviteBox').open)loadFriendLink()}
+    if(afCurrentUser){if(member){if(!free){member.welcome=false;member.comment_bonus=false;}member.balance=Math.max(0,rewardCash()-creditUsed)}paintRates();loadExtras();if(Q('inviteBox').open)loadFriendLink()}
     showSuccessModal(orderNo,orderItems);
     if(free)Q('successModal').querySelector('.infoRow:last-child span').textContent='Reward Balance se order place ho gaya. Delivery ke baad receipt milegi.';
     document.getElementById('trackOrderInput').value=orderNo;
@@ -1556,10 +1579,19 @@ async function renderGuestReviews(rows){
 async function loadGuestReviews(){const box=document.getElementById('guestReviewList');try{const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,user_id,rating,review_text,review_image_url,admin_reply,admin_reply_by,created_at').eq('is_approved',true).order('created_at',{ascending:false}).limit(12);if(error)throw error;await renderGuestReviews(data)}catch(err){box.innerHTML='<p class="reviewEmpty">Reviews filhaal load nahi ho sake. Please page refresh karein ya thori dair baad dobara try karein.</p>';console.warn('Guest reviews:',err.message)}}
 async function toggleReviewLike(id){if(!afCurrentUser){toast('Like karne ke liye pehle login karein.');openAccount();return}const {data}=await supabaseClient.from('review_likes').select('id').eq('review_id',id).eq('user_id',afCurrentUser.id).maybeSingle();let result;if(data)result=await supabaseClient.from('review_likes').delete().eq('id',data.id);else result=await supabaseClient.from('review_likes').insert({review_id:id,user_id:afCurrentUser.id});if(result.error){toast('Like update nahi ho saka.');console.warn(result.error)}await loadGuestReviews()}
 function toggleReplyBox(id){if(!afCurrentUser){toast('Reply karne ke liye pehle login karein.');openAccount();return}const box=document.getElementById('replyBox-'+id);if(box)box.style.display=box.style.display==='none'?'block':'none'}
-async function sendReviewReply(id){if(!afCurrentUser){toast('Reply ke liye login lazmi hai.');return}const field=document.getElementById('replyText-'+id),reply=(field?.value||'').trim();if(!reply){toast('Reply likhein.');return}const {error}=await supabaseClient.from('review_replies').insert({review_id:id,user_id:afCurrentUser.id,reply_text:reply});if(error){toast('Reply post nahi hui: '+error.message);return}toast('Reply post ho gayi.');await loadGuestReviews()}
+async function refreshCommentBonus(){
+ const uid=afCurrentUser?.id,old=firstRate();
+ await loadExtras();
+ if(uid&&afCurrentUser?.id===uid&&firstRate()!==old){
+ resetPromo(false);
+ if(Q('checkoutModal').classList.contains('open'))applyCheckoutPromo();
+ if(Q('inviteBox').open)loadFriendLink()
+ }
+}
+async function sendReviewReply(id){if(!afCurrentUser){toast('Reply ke liye login lazmi hai.');return}const field=document.getElementById('replyText-'+id),reply=(field?.value||'').trim();if(!reply){toast('Reply likhein.');return}const {error}=await supabaseClient.from('review_replies').insert({review_id:id,user_id:afCurrentUser.id,reply_text:reply});if(error){toast('Reply post nahi hui: '+error.message);return}toast('Reply post ho gayi.');refreshCommentBonus();await loadGuestReviews()}
 function customerDisplayName(user){const meta=user?.user_metadata||{};return String(meta.full_name||meta.name||meta.display_name||user?.email?.split('@')[0]||'Customer').trim().slice(0,50)}
 function syncReviewFormForUser(){const form=document.getElementById('guestReviewForm'),prompt=document.getElementById('reviewLoginPrompt'),loggedAs=document.getElementById('reviewLoggedAs');if(!form||!prompt)return;if(afCurrentUser){form.style.display='block';prompt.style.display='none';const name=customerDisplayName(afCurrentUser);if(loggedAs)loggedAs.innerHTML='Posting as <b>'+afEsc(name)+'</b> · Logged in customer';}else{form.style.display='none';prompt.style.display='block';if(loggedAs)loggedAs.textContent=''}}
-async function submitGuestReview(e){e.preventDefault();const {data:{user:authUser}}=await supabaseClient.auth.getUser();const user=afCurrentUser||authUser;if(!user){toast('Review dene ke liye pehle login karein.');openAccount();return}const review=document.getElementById('guestReviewText').value.trim();const name=customerDisplayName(user);if(!review){toast('Apna review likhein.');return}if(!guestReviewRating){toast('Please select a star rating');return}const file=document.getElementById('guestReviewImage')?.files?.[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)){toast('JPG, PNG ya WEBP image 5 MB se kam honi chahiye.');return}const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='SUBMITTING...'}try{let imageUrl=null,imagePath=null;if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';imagePath=`${user.id}/review-${crypto.randomUUID()}.${ext}`;const {error:upErr}=await supabaseClient.storage.from('af-community-media').upload(imagePath,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;imageUrl=supabaseClient.storage.from('af-community-media').getPublicUrl(imagePath).data.publicUrl}const {error}=await supabaseClient.from('customer_reviews').insert({customer_name:name,user_id:user.id,rating:guestReviewRating,review_text:review,review_image_url:imageUrl,review_image_path:imagePath,is_approved:true});if(error)throw error;document.getElementById('guestReviewForm').reset();setGuestRating(0);syncReviewFormForUser();toast('Thank you! Aapka review publish ho gaya.');await loadGuestReviews();loadMyReviews()}catch(err){console.error(err);toast('Review submit nahi hua: '+(err.message||'Database setup check karein.'))}finally{if(btn){btn.disabled=false;btn.textContent='SUBMIT REVIEW'}}}
+async function submitGuestReview(e){e.preventDefault();const {data:{user:authUser}}=await supabaseClient.auth.getUser();const user=afCurrentUser||authUser;if(!user){toast('Review dene ke liye pehle login karein.');openAccount();return}const review=document.getElementById('guestReviewText').value.trim();const name=customerDisplayName(user);if(!review){toast('Apna review likhein.');return}if(!guestReviewRating){toast('Please select a star rating');return}const file=document.getElementById('guestReviewImage')?.files?.[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)){toast('JPG, PNG ya WEBP image 5 MB se kam honi chahiye.');return}const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='SUBMITTING...'}try{let imageUrl=null,imagePath=null;if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';imagePath=`${user.id}/review-${crypto.randomUUID()}.${ext}`;const {error:upErr}=await supabaseClient.storage.from('af-community-media').upload(imagePath,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;imageUrl=supabaseClient.storage.from('af-community-media').getPublicUrl(imagePath).data.publicUrl}const {error}=await supabaseClient.from('customer_reviews').insert({customer_name:name,user_id:user.id,rating:guestReviewRating,review_text:review,review_image_url:imageUrl,review_image_path:imagePath,is_approved:true});if(error)throw error;document.getElementById('guestReviewForm').reset();setGuestRating(0);syncReviewFormForUser();toast('Thank you! Aapka review publish ho gaya.');refreshCommentBonus();await loadGuestReviews();loadMyReviews()}catch(err){console.error(err);toast('Review submit nahi hua: '+(err.message||'Database setup check karein.'))}finally{if(btn){btn.disabled=false;btn.textContent='SUBMIT REVIEW'}}}
 
 function quickEnquiry(e){e.preventDefault();const msg=document.getElementById('qMessage').value.trim();if(!msg)return;window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`,'_blank')}
 
@@ -1595,7 +1627,7 @@ async function applyFriendCode(e){
  const result=await expectData(storeDB.rpc('af_add_friend_code',{p_code:code}));
  if(uid!==afCurrentUser?.id)return;
  clearInvite();form.reset();renderInvite(result,uid);
- member={...member,welcome:result.welcome};paintRates();resetPromo(true);loadExtras();
+ member={...member,welcome:result.welcome,comment_bonus:result.comment_bonus??member?.comment_bonus};paintRates();resetPromo(true);loadExtras();
  if(Q('checkoutModal').classList.contains('open'))refreshSavings();
  }catch(err){if(uid===afCurrentUser?.id)notice.textContent=err.message}
  finally{btn.disabled=false}
@@ -1612,12 +1644,12 @@ async function loadFriendLink(){
 }
 function renderInvite(result,uid){
  if(result.balance!=null&&afCurrentUser?.id===uid){
- member={...member,balance:result.balance,reward_adjustment:result.reward_adjustment};paintRates();updateCart()
+ member={...member,welcome:result.welcome??member?.welcome,comment_bonus:result.comment_bonus??member?.comment_bonus,balance:result.balance,reward_adjustment:result.reward_adjustment};paintRates();updateCart()
  }
  Q('myRefCode').textContent=result.short_code;
  Q('refEntry').hidden=result.linked;
  if(!result.linked&&friendToken&&!Q('refInput').value)Q('refInput').value=friendToken;
- Q('refStatus').textContent=(result.linked?'✓ Referral linked. ':'')+(result.purchased?'Pehli purchase ka discount available nahi hai.':result.welcome?'Pehli purchase par 5% off.':'Code ek baar add kar sakte hain.');
+ Q('refStatus').textContent=(result.linked?'✓ Referral linked. ':'')+(result.purchased?'Pehli purchase ka discount available nahi hai.':(firstRate(result)?'Pehli purchase par '+firstRate(result)+'% off. ':'')+(result.linked?'':'Code ek baar add kar sakte hain.'));
  Q('claimShortcut').hidden=result.ready<5||!result.choices?.some(p=>p.minimum<=result.ready);
  Q('claimShortcut').textContent='Claim Reward · '+result.ready+' qualified friends';
  const url=new URL('/',location.origin);url.searchParams.set('invite',result.code);
@@ -1730,7 +1762,13 @@ async function customerResetPassword(){const email=document.getElementById('acco
 async function removeAccountDP(){
  if(!afCurrentUser)return;
  if(!afAccountProfile?.avatar_url){resetPhotoInput();return}
- if(confirm('Apni profile picture remove karein?'))await saveAccountPhoto(null);
+ const dialog=Q('dpConfirm'),uid=afCurrentUser.id,url=afAccountProfile.avatar_url;
+ if(dialog.open)return;
+ Q('dpPreview').src=url;dialog.returnValue='cancel';
+ const closed=new Promise(done=>dialog.addEventListener('close',()=>done(dialog.returnValue),{once:true}));
+ dialog.showModal();
+ const choice=await closed;Q('dpPreview').removeAttribute('src');
+ if(choice==='remove'&&uid===afCurrentUser?.id&&url===afAccountProfile?.avatar_url)await saveAccountPhoto(null);
 }
 async function uploadAccountAvatar(){
  const input=Q('accountAvatarFile');
@@ -1831,7 +1869,7 @@ function syncAccountNav(){
  member=null;paintRates();resetPromo(true);inviteSession=uid;inviteSeq++;Q('giftChoices').replaceChildren();Q('inviteBox').open=false;Q('inviteActions').hidden=true;Q('friendURL').value='';Q('friendWhatsApp').removeAttribute('href');Q('joinCount').textContent='';
  Q('refEntry').hidden=true;Q('refInput').value='';Q('myRefCode').textContent='';Q('refStatus').textContent='';Q('claimShortcut').hidden=true;
  }
-  renderAccountNav();
+  offerSessionReady=true;showPublicOffer();renderAccountNav();
   if(afCurrentUser){loadAccountProfile();loadExtras()}else{resetGameIDs();member=null;Q('supportCards').replaceChildren();Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
   syncCheckoutAccount();syncReviewFormForUser();
 }

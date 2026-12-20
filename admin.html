@@ -686,7 +686,7 @@ function friendPayment(r){
 }
 function accountDetail(r){
  const inviter=friendMap.get(r.inviter),available=r.available;
- const discount=!r.inviter?'No referral':r.eligible?'5% available':r.first_reason==='Friend invite 5%'?'5% applied · '+money(r.first_saving)+' saved':'First purchase offer unavailable';
+ const discount=['Invite + comment 7%','Comment 2%','Friend invite 5%'].includes(r.first_reason)?r.first_reason+' applied · '+money(r.first_saving)+' saved':!r.inviter?'No referral':r.eligible?'5% invite available':'First purchase offer unavailable';
  const goal=available>=10?'10 friends · One service up to Rs. 400':available>=5?'5 friends · Up to Rs. 200 now, or '+(10-available)+' more for Rs. 400':(5-available)+' more qualified friends for Rs. 200';
  return `<div class="refDetail">
  <small>Joined ${stamp(r.joined)} · Code ${esc(r.ref_code||'Not generated')}</small>
