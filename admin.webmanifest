@@ -1,6 +1,6 @@
 {
-  "name": "AF STORE | ADMIN PANEL",
-  "short_name": "AF Admin",
+  "name": "AF TOP-UPS | ADMIN PANEL",
+  "short_name": "AF TOP-UPS Admin",
   "display": "standalone",
   "start_url": "./admin.html?app=1",
   "scope": "./admin.html",
@@ -8,12 +8,12 @@
   "theme_color": "#080808",
   "icons": [
     {
-      "src": "android-chrome-192x192.png?v=crown",
+      "src": "android-chrome-192x192.png?v=topups1",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "app-512.png?v=crown",
+      "src": "app-512.png?v=topups1",
       "type": "image/png",
       "sizes": "512x512"
     }

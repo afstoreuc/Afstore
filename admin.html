@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AF STORE | ADMIN PANEL</title>
+<title>AF TOP-UPS | ADMIN PANEL</title>
 <link rel="manifest" href="./admin.webmanifest">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="icon" href="./favicon-96x96.png">
-<meta name="apple-mobile-web-app-title" content="AF Admin">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=topups1">
+<link rel="icon" href="./favicon-96x96.png?v=topups1">
+<meta name="apple-mobile-web-app-title" content="AF TOP-UPS Admin">
 <meta name="theme-color" content="#080808">
 <style>
 :root{--bg:var(--surface,#080808);--panel:var(--surface,#111);--panel2:#171717;--gold:#f6bd25;--gold2:#ffdf75;--muted:#aaa;--line:#332a19;--white:#f7f4ec;--green:#51dc82;--red:#ff7474}
@@ -31,7 +31,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 @media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.nav{min-height:64px}.dashboard{padding-top:20px}}
 
-/* AF STORE branded popup system */
+/* AF TOP-UPS branded popup system */
 .af-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.76);backdrop-filter:blur(7px)}
 .af-modal.show{display:flex;animation:afFade .18s ease-out}
 .af-dialog{width:min(430px,100%);position:relative;overflow:hidden;padding:27px 23px 22px;text-align:center;background:linear-gradient(155deg,var(--cream,#1b1913),var(--surface,#101010) 68%);border:1px solid var(--edge,#6b511e);border-radius:22px;box-shadow:0 24px 90px var(--shadow,#000),0 0 35px #e0a51a17;animation:afPop .22s ease-out}
@@ -47,7 +47,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 @media(max-width:420px){.af-dialog{padding:24px 17px 18px;border-radius:18px}.af-actions button{flex:1;min-width:0}}
 
 
-/* AF STORE rejection reason selector */
+/* AF TOP-UPS rejection reason selector */
 .af-reason-modal{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:16px;background:#000d;backdrop-filter:blur(6px)}
 .af-reason-modal.show{display:flex}.af-reason-dialog{width:min(440px,100%);padding:24px 20px;background:linear-gradient(155deg,var(--cream,#1b1913),var(--surface,#090909) 75%);border:1px solid #9a711e;border-radius:18px;box-shadow:0 22px 80px var(--shadow,#000);color:var(--ink,#f8f2e4)}
 .af-reason-dialog h3{margin:0 0 8px;color:var(--warm,#ffdf85);font-size:20px}.af-reason-dialog p{margin:0 0 16px;color:var(--soft,#cfc5b1);font-size:13px;line-height:1.5}
@@ -105,11 +105,35 @@ function switchTheme(){
 .refLink{background:none;border:0;padding:4px 0;font-weight:800;color:var(--gold2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere;text-align:left}
 .refGoal{border-left:3px solid #dda523;padding:9px 12px;background:#e7ab1917}
 #members details>.btn{display:block;margin:10px 0}
-</style></head>
+</style><style>
+.packBadgeFrame{position:relative;display:block;container-type:inline-size;width:100%;aspect-ratio:1;overflow:hidden}
+.packBadgeFrame img{display:block;width:100%;height:100%;object-fit:cover}
+.packBadgeFrame::after,.packBadgeFrame.first::before,.packBadgeFrame.myth::before{content:'AF TOP-UPS';position:absolute;z-index:1;right:0;top:0;width:30%;height:11%;display:grid;place-items:center;background:linear-gradient(125deg,#342409,#090908 62%);color:#ffdc73;border:solid #dba632;border-width:0 0 .45cqw .45cqw;border-radius:0 0 0 2.8cqw;font:italic 1000 4.1cqw/1 Arial,sans-serif;white-space:nowrap;pointer-events:none}
+.packBadgeFrame.ff::after{width:21%;height:7.8%;font-size:3cqw}
+.packBadgeFrame.first::after{height:16%;width:30%}
+.packBadgeFrame.first::before{top:auto;bottom:2.5%;right:1%;width:37%;height:11%;border-radius:6cqw;background:#ffcb36;color:#161002;font-size:5cqw}
+.packBadgeFrame.myth::before{inset:auto auto 0 0;border-radius:0 2cqw 0 0;height:8%;font-size:4cqw}
+.product:hover .packBadgeFrame img{transform:none}
+.service .packBadgeFrame{border-radius:10px;margin-bottom:12px}
+#packManager .packBadgeFrame{width:64px;border-radius:9px}
+#gamePackForm .packBadgeFrame{width:120px}
+#gamePackForm .packBadgeFrame img{width:100%;height:100%}
+</style>
+<script>
+function brandPack(img,path){
+ const key=String(path).split('/').pop().split('.')[0];
+ const tag=['01eef3728c7b09a9','690b5a7ba0c5edff','78c83985f936f6aa','a3675a1b7539bdc5','ab2d7ed3fb71611e','ee3bb21b86d940cc','f7e5cf3735b40f90'].includes(key)?'ff':({'584c1df5dd6308e5':'first',d341351dcf27f64e:'myth','9ea0994f7f881fd0':'prime','6ad64ae31c85a199':'prime'})[key];
+ if(img.parentElement?.classList.contains('packBadgeFrame'))img.parentElement.replaceWith(img);
+ if(!tag)return;
+ const frame=document.createElement('span');frame.className='packBadgeFrame '+tag;
+ img.replaceWith(frame);frame.append(img)
+}
+</script>
+<style>@media(max-width:560px){.top .brand{font-size:clamp(11px,3.25vw,16px);max-width:none;white-space:nowrap;letter-spacing:0}.top #adminIdentity{font-size:10px;gap:3px}}</style></head>
 <body>
 <div id="loginView" class="login">
   <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
-    <div class="brand">AF <span>STORE</span></div>
+    <div class="brand">AF <span>TOP-UPS</span></div>
     <h1 style="margin:12px 0 6px">Admin Panel</h1>
     <p class="sub">Secure login karke customer orders manage karein.</p>
     <form id="loginForm">
@@ -123,7 +147,7 @@ function switchTheme(){
 
 <div id="appView" class="hidden">
 <header class="top"><div class="wrap nav">
-  <div class="brand">AF <span>STORE</span> <small style="color:var(--soft,#777);font-size:11px">ADMIN</small></div>
+  <div class="brand">AF <span>TOP-UPS</span> <small style="color:var(--soft,#777);font-size:11px">ADMIN</small></div>
   <div class="navRight">
     <button id="adminIdentity" class="adminName" aria-label="Profile and menu" onclick="event.stopPropagation();toggleAdminMenu()">ADMIN</button>
     <button type="button" class="btn" id="alertBell" aria-expanded="false" aria-controls="alertList" aria-label="Order notifications" onclick="toggleAlerts()">🔔<span id="alertCount" hidden></span></button>
@@ -309,7 +333,7 @@ function switchTheme(){
 
 <div id="afReasonModal" class="af-reason-modal" role="dialog" aria-modal="true" aria-labelledby="afReasonTitle">
   <div class="af-reason-dialog">
-    <h3 id="afReasonTitle">✕ Reject Order – AF STORE</h3>
+    <h3 id="afReasonTitle">✕ Reject Order – AF TOP-UPS</h3>
     <p>Customer ko rejection ki wajah isi selection ke mutabiq show hogi.</p>
     <label for="afReasonSelect">Rejection Reason Select Karein</label>
     <select id="afReasonSelect">
@@ -335,7 +359,7 @@ function switchTheme(){
 <div id="afModal" class="af-modal" role="dialog" aria-modal="true" aria-labelledby="afModalTitle">
   <div class="af-dialog" id="afDialog" data-kind="info">
     <div class="af-icon" id="afModalIcon">✦</div>
-    <h3 id="afModalTitle">AF STORE</h3>
+    <h3 id="afModalTitle">AF TOP-UPS</h3>
     <p id="afModalMessage"></p>
     <input id="afModalInput" class="hidden" autocomplete="off">
     <div class="af-actions" id="afModalActions"></div>
@@ -441,7 +465,7 @@ async function installAdminApp(){
  if(!access.admin)return;
  const offer=installOffer;installOffer=null;
  if(offer){try{await offer.prompt();await offer.userChoice;return}catch{}}
- await alert('AF STORE | ADMIN PANEL — Chrome mein ⋮ → Add to Home screen → Install. iPhone par Safari → Share → Add to Home Screen.');
+ await alert('AF TOP-UPS | ADMIN PANEL — Chrome mein ⋮ → Add to Home screen → Install. iPhone par Safari → Share → Add to Home Screen.');
 }
 async function phoneToggle(){
  if(!access.admin)return;
@@ -459,7 +483,7 @@ async function phoneAlert(o){
  const worker=await navigator.serviceWorker.ready;
  if(!phoneAlerts||!access.admin)return;
  const game=gameTitle(ledger.find(l=>l.order_id===o.id)?.game||o.items?.[0]?.game||'PUBG Mobile');
- await worker.showNotification('AF STORE · New order',{body:game+' · '+o.order_number,icon:'./android-chrome-192x192.png',tag:'af-admin-'+o.order_number,data:{order:o.order_number},vibrate:[220,120,220],silent:false});
+ await worker.showNotification('AF TOP-UPS · New order',{body:game+' · '+o.order_number,icon:'./android-chrome-192x192.png?v=topups1',tag:'af-admin-'+o.order_number,data:{order:o.order_number},vibrate:[220,120,220],silent:false});
 }
 let pulseBuffer,pulsePlaying;
 const pulseURL='./af-media/order-pulse.mp3';
@@ -785,11 +809,11 @@ async function securityPanel(){
  f.uid.onchange=()=>{const row=staffList.find(x=>x.user_id===f.uid.value);for(const k of ['active','tickets','report'])f[k].checked=!!row?.[k]};
  form.onsubmit=async e=>{e.preventDefault();const row={user_id:f.uid.value,active:f.active.checked,tickets:f.tickets.checked,report:f.report.checked};if(!await confirm('Change staff access for '+f.uid.selectedOptions[0].textContent+'?'))return;try{await checked(db.from('af_staff').upsert(row));await securityPanel()}catch(err){alert(err.message)}}
 }
-async function backupData(){if(!await confirm('Download private business data on this device?'))return;try{const data=await checked(db.rpc('af_data_export'));downloadAF('AF-store-'+localDate(Date.now())+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))}catch(e){alert(e.message)}}
+async function backupData(){if(!await confirm('Download private business data on this device?'))return;try{const data=await checked(db.rpc('af_data_export'));downloadAF('AF-TOP-UPS-'+localDate(Date.now())+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))}catch(e){alert(e.message)}}
 async function enrollFactor(){
  const box=$a('factorBox');box.textContent='Preparing…';
  try{
- const f=await checked(db.auth.mfa.enroll({factorType:'totp',friendlyName:'AF Store '+Date.now()}));
+ const f=await checked(db.auth.mfa.enroll({factorType:'totp',friendlyName:'AF TOP-UPS '+Date.now()}));
  box.innerHTML='<p>Scan with your authenticator app, then enter the 6-digit code. Never share the QR.</p><img style="background:white;width:220px" alt="Authenticator QR"><form class="field"><input name="otp" required inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code"><button class="btn primary">Verify & enable</button><button type="button" class="btn">Cancel</button></form>';
  box.querySelector('img').src=f.totp.qr_code;box.querySelector('[type=button]').onclick=async()=>{await db.auth.mfa.unenroll({factorId:f.id});securityPanel()};
  box.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await checked(db.auth.mfa.challengeAndVerify({factorId:f.id,code:e.target.elements.otp.value}));box.textContent='✓ 2FA enabled'}catch(err){alert(err.message)}}
@@ -814,8 +838,8 @@ function exportSales(){
 }
 
 
-// Branded AF STORE replacements for browser alert / confirm / prompt.
-function afPopup({title='AF STORE',message='',kind='info',icon='✦',input=false,placeholder='',confirmText='OK',cancelText='Cancel',danger=false}){
+// Branded AF TOP-UPS replacements for browser alert / confirm / prompt.
+function afPopup({title='AF TOP-UPS',message='',kind='info',icon='✦',input=false,placeholder='',confirmText='OK',cancelText='Cancel',danger=false}){
   return new Promise(resolve=>{
     const modal=document.getElementById('afModal'),dialog=document.getElementById('afDialog');
     const field=document.getElementById('afModalInput'),actions=document.getElementById('afModalActions');
@@ -834,7 +858,7 @@ function afPopup({title='AF STORE',message='',kind='info',icon='✦',input=false
     modal.onclick=e=>{if(e.target===modal)finish(input?null:false)};
   });
 }
-function alert(message){return afPopup({title:'AF STORE',message,kind:/nahi|nahi hua|error|failed|permission|confirm nahi/i.test(String(message))?'error':'success',icon:/nahi|error|failed|permission/i.test(String(message))?'⚠':'✓',cancelText:''})}
+function alert(message){return afPopup({title:'AF TOP-UPS',message,kind:/nahi|nahi hua|error|failed|permission|confirm nahi/i.test(String(message))?'error':'success',icon:/nahi|error|failed|permission/i.test(String(message))?'⚠':'✓',cancelText:''})}
 function confirm(message){return afPopup({title:'Please Confirm',message,kind:'warning',icon:'?',confirmText:'Yes, Continue',cancelText:'Cancel'})}
 function prompt(message){return afPopup({title:'Enter Details',message,kind:'warning',icon:'✎',input:true,placeholder:'Yahan type karein',confirmText:'Submit',cancelText:'Cancel'})}
 
@@ -879,7 +903,7 @@ async function start(){
   }catch(e){showLogin(e.message)}
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF STORE':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await loadOrders();subscribeRealtime()}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await loadOrders();subscribeRealtime()}
 async function logout(){access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 let loginBusy=false;
 async function runLogin(task){
@@ -1041,7 +1065,7 @@ function drawPacks(){
  const info=document.createElement('div');info.textContent=p.label;
  const meta=document.createElement('small');meta.textContent=(p.kind==='service'?'Service':'Pack')+' · '+money(p.price)+(p.active?' · LIVE':' · OFF');info.append(meta);
  const edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.onclick=()=>editPack(p);
- row.append(pic,info,edit);box.append(row)
+ row.append(pic,info,edit);if(p.picture)brandPack(pic,p.picture);box.append(row)
  }
  if(!box.childElementCount)box.textContent='Abhi koi package save nahi hai.'
 }
@@ -1069,7 +1093,7 @@ function previewPack(){
  previewObject=URL.createObjectURL(file)
  }
  const src=previewObject||(!f.clearPic.checked&&pictureUrl(editingPack?.picture));
- img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src')
+ img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src');brandPack(img,src||'')
 }
 async function saveGamePack(e){
  e.preventDefault();const f=packForm.elements,old=editingPack,file=f.photo.files[0];
@@ -1289,7 +1313,7 @@ function renderReviews(){
   const profile=reviewProfiles.find(x=>x.user_id===r.user_id),verified=!!profile?.is_verified;
   const tickButton=r.user_id?`<button class="btn ${verified?'green':''}" onclick="toggleCustomerTick('${r.user_id}',${!verified})">${verified?'✓ Remove Yellow Tick':'✓ Approve Yellow Tick'}</button>`:'';
   const replies=reviewReplies.filter(x=>x.review_id===r.id).map(x=>`<div class="box" style="margin-top:8px"><b>${esc(x.reply_text)}</b><div class="actions"><button class="btn red" onclick="removeCustomerReply('${x.id}')">Remove Reply</button></div></div>`).join('');
-  return `<article class="order"><div class="orderHead"><div><div class="orderNo">${esc(r.customer_name)} ${verified?'<span class="badge approved">✓ VERIFIED</span>':''}</div><div class="meta">${esc(date)} · ${Number(r.rating)||0}/5 stars</div></div><span class="badge ${r.is_approved?'approved':'pending'}">${r.is_approved?'PUBLISHED':'PENDING'}</span></div><div class="box" style="margin-top:14px"><div style="color:var(--gold2);font-size:20px;letter-spacing:2px">${stars}</div><div style="margin-top:8px;line-height:1.6;overflow-wrap:anywhere">${esc(r.review_text)}</div>${r.review_image_url?`<a href="${esc(r.review_image_url)}" target="_blank"><img src="${esc(r.review_image_url)}" alt="Review attachment" style="display:block;max-width:min(100%,420px);max-height:360px;object-fit:contain;margin-top:12px;border:1px solid var(--gold);border-radius:10px"></a>`:''}</div><div class="reviewReply"><label>✍️ AF STORE Reply</label><textarea id="reply-${r.id}" maxlength="1200" placeholder="Customer ke review ka jawab yahan likhein...">${esc(r.admin_reply||'')}</textarea><div class="actions"><button class="btn primary" onclick="saveReviewReply('${r.id}')">${r.admin_reply?'↻ Update Reply':'✓ Save Reply'}</button>${r.admin_reply?`<button class="btn red" onclick="clearReviewReply('${r.id}')">Remove Reply</button>`:''}</div></div><div class="box" style="margin-top:12px"><b>Customer Replies (${reviewReplies.filter(x=>x.review_id===r.id).length})</b>${replies||'<p class="sub">No customer replies yet.</p>'}</div><div class="actions">${r.is_approved?`<button class="btn" onclick="setReviewApproval('${r.id}',false)">↺ Unapprove</button>`:`<button class="btn green" onclick="setReviewApproval('${r.id}',true)">✓ Approve & Publish</button>`}${tickButton}<button class="btn red" onclick="removeReview('${r.id}')">✕ Remove Review</button></div></article>`;
+  return `<article class="order"><div class="orderHead"><div><div class="orderNo">${esc(r.customer_name)} ${verified?'<span class="badge approved">✓ VERIFIED</span>':''}</div><div class="meta">${esc(date)} · ${Number(r.rating)||0}/5 stars</div></div><span class="badge ${r.is_approved?'approved':'pending'}">${r.is_approved?'PUBLISHED':'PENDING'}</span></div><div class="box" style="margin-top:14px"><div style="color:var(--gold2);font-size:20px;letter-spacing:2px">${stars}</div><div style="margin-top:8px;line-height:1.6;overflow-wrap:anywhere">${esc(r.review_text)}</div>${r.review_image_url?`<a href="${esc(r.review_image_url)}" target="_blank"><img src="${esc(r.review_image_url)}" alt="Review attachment" style="display:block;max-width:min(100%,420px);max-height:360px;object-fit:contain;margin-top:12px;border:1px solid var(--gold);border-radius:10px"></a>`:''}</div><div class="reviewReply"><label>✍️ AF TOP-UPS Reply</label><textarea id="reply-${r.id}" maxlength="1200" placeholder="Customer ke review ka jawab yahan likhein...">${esc(r.admin_reply||'')}</textarea><div class="actions"><button class="btn primary" onclick="saveReviewReply('${r.id}')">${r.admin_reply?'↻ Update Reply':'✓ Save Reply'}</button>${r.admin_reply?`<button class="btn red" onclick="clearReviewReply('${r.id}')">Remove Reply</button>`:''}</div></div><div class="box" style="margin-top:12px"><b>Customer Replies (${reviewReplies.filter(x=>x.review_id===r.id).length})</b>${replies||'<p class="sub">No customer replies yet.</p>'}</div><div class="actions">${r.is_approved?`<button class="btn" onclick="setReviewApproval('${r.id}',false)">↺ Unapprove</button>`:`<button class="btn green" onclick="setReviewApproval('${r.id}',true)">✓ Approve & Publish</button>`}${tickButton}<button class="btn red" onclick="removeReview('${r.id}')">✕ Remove Review</button></div></article>`;
  }).join('');
 }
 async function toggleCustomerTick(userId,enabled){const {error}=await supabaseClient.from('af_profiles').upsert({user_id:userId,is_verified:enabled,updated_at:new Date().toISOString()});if(error){await alert('Yellow Tick update nahi hua: '+error.message);return}await loadReviews();}
@@ -1361,7 +1385,7 @@ async function saveReviewReply(id){
   const {error}=await supabaseClient.from('customer_reviews').update({admin_reply:reply}).eq('id',id);
   if(error){await alert('Reply save nahi ho saka: '+error.message);return}
   await loadReviews();
-  await alert('AF STORE ka reply successfully save ho gaya.');
+  await alert('AF TOP-UPS ka reply successfully save ho gaya.');
 }
 async function clearReviewReply(id){
   if(!await confirm('Kya aap is review ka admin reply remove karna chahte hain?'))return;
