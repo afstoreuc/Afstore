@@ -308,6 +308,12 @@ body .hero.crownHero .heroPoster{width:auto;height:100%;max-width:100%;inset:0 0
 .giftPick b{display:block;color:#7ce69a;font-size:18px}
 .light .giftPick b{color:#086435}
 #joinCount{cursor:auto}
+</style><style>
+.inviteOffer{margin:18px 0}
+.inviteOffer h3{font-size:17px;color:var(--gold2);line-height:1.4;margin:0}
+.inviteTier{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--pickerLine);border-radius:12px;padding:13px 12px;margin:8px 0;background:linear-gradient(105deg,#e3af241a,transparent);font-size:16px;font-weight:800}
+.inviteTier strong{text-align:right;color:var(--gold2)}
+.inviteTier small{display:block;font-size:12px;font-weight:600;margin-top:3px;color:var(--pickerInk)}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -533,9 +539,14 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <input id="refInput" required maxlength="300" placeholder="Paste code or invite link" autocomplete="off" autocapitalize="off">
 <button class="smallBtn" type="submit">Apply Referral Code</button></form>
 <div id="refStatus" role="status"></div>
-<p>Har dost ko pehli purchase par kisi bhi game mein 5% off. Link hone ke baad har dost ki delivered payments alag se Rs. 1,500 honi chahiye. 5 × Rs. 1,500 = Rs. 7,500 minimum.</p>
-<p><b>5 friends</b> · Rs. 160 tak ki ek service free.<br><b>10 friends</b> · 60 UC, 70 Free Fire Diamonds ya Rs. 315 tak ki ek service free.</p>
-<p>5 par claim karein ya 10 tak jama karein. Claim mein use huay friends dobara count nahi honge.</p>
+<div class="inviteOffer">
+<h3>🎁 Doston ko bulayein, reward paayein!</h3>
+<p>Apna link ya code share karein. Har dost ko kisi bhi game ki pehli purchase par <strong>5% OFF</strong> milega.</p>
+<p>Link hone ke baad jab kisi dost ke delivered top-ups <strong>Rs. 1,500</strong> tak pohanch jayein, woh aapke reward mein count hoga. Har dost ka hisaab alag hai.</p>
+<div class="inviteTier"><span>5 dost<small>5 × Rs. 1,500</small></span><strong>Rs. 200 tak<small>Ek service FREE</small></strong></div>
+<div class="inviteTier"><span>10 dost</span><strong>Rs. 400 tak<small>Ek service FREE</small></strong></div>
+<p>5 dost poore hon to reward lein, ya 10 tak ruk kar bara reward chunein. Har dost sirf ek baar count hoga.</p>
+</div>
 <div id="joinCount" role="status"></div>
 <div id="giftChoices"></div><div id="inviteActions" hidden>
 <div id="myCodeLine">Your code · <strong id="myRefCode"></strong> <button class="smallBtn" type="button" onclick="copyReferral()">Copy Code</button></div>
@@ -1570,7 +1581,7 @@ function renderInvite(result,uid){
 function drawGifts(result,uid){
  const box=Q('giftChoices');box.replaceChildren();
  const choices=(result.choices||[]).filter(p=>p.minimum<=result.ready);
- if(!choices.length){box.textContent=result.ready<5?(5-result.ready)+' aur qualified friends chahiye.':'Abhi koi service available nahi hai.';return}
+ if(!choices.length){box.textContent=result.ready<5?(5-result.ready)+' dost aur chahiye, phir Rs. 200 tak ki ek service free!':'Abhi koi service available nahi hai.';return}
  box.innerHTML='<button type="button" class="btn primary" id="openClaims">Claim Reward</button><div id="claimList" hidden></div><form id="giftForm" hidden><div id="giftFields"></div><small id="giftMessage" role="status"></small><button class="btn primary" disabled>Confirm Free Order · Rs. 0</button></form>';
  const form=Q('giftForm'),list=Q('claimList'),fields=Q('giftFields'),msg=Q('giftMessage'),btn=form.querySelector('button');
  Q('openClaims').onclick=()=>{list.hidden=false;Q('openClaims').hidden=true};
