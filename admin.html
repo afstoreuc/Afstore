@@ -5,57 +5,86 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AF STORE | Admin Panel</title>
 <style>
-:root{--bg:#080808;--panel:#111;--panel2:#171717;--gold:#f6bd25;--gold2:#ffdf75;--muted:#aaa;--line:#332a19;--white:#f7f4ec;--green:#51dc82;--red:#ff7474}
+:root{--bg:var(--surface,#080808);--panel:var(--surface,#111);--panel2:#171717;--gold:#f6bd25;--gold2:#ffdf75;--muted:#aaa;--line:#332a19;--white:#f7f4ec;--green:#51dc82;--red:#ff7474}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,Arial,sans-serif}
-.wrap{width:min(1200px,94%);margin:auto}.top{position:sticky;top:0;z-index:10;background:#080808ed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
-.nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:900;font-size:22px;color:var(--gold2)}.brand span{color:#fff}
-button,input,select,textarea{font:inherit}.btn{border:1px solid #5c471e;background:#17130b;color:var(--gold2);border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#ffe18a,#d99b13);color:#1a1204;border:0}.btn.red{border-color:#713333;color:#ff9b9b}.btn.green{border-color:#245e39;color:#79eca0}
-.login{min-height:100vh;display:grid;place-items:center;padding:20px}.loginBox{width:min(430px,100%);padding:28px;background:linear-gradient(150deg,#17150f,#0f0f0f);border:1px solid #4a3919;border-radius:18px;box-shadow:0 20px 70px #000}
-h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}.field label{font-size:13px;color:#d8cfbd}.field input,.field select,.field textarea{width:100%;padding:12px;background:#080808;border:1px solid #3b3327;border-radius:9px;color:#fff;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
-.dashboard{padding:30px 0 60px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat{padding:18px;background:#111;border:1px solid #30291b;border-radius:14px}.stat b{font-size:28px;color:var(--gold2)}.stat small{display:block;color:#999;margin-top:4px}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}.toolbar select{background:#111;color:#fff;border:1px solid #3b3327;border-radius:9px;padding:10px}
-.navRight{display:flex;align-items:center;gap:10px;margin-left:auto;position:relative}.adminName{color:var(--gold2);font-weight:900;font-size:14px;text-align:right;max-width:190px;overflow-wrap:anywhere}.menuToggle{width:42px;height:40px;padding:8px 10px;display:grid;align-content:center;gap:5px}.menuToggle span{display:block;height:2px;width:20px;background:var(--gold2);border-radius:3px}.menuPanel{position:absolute;right:0;top:calc(100% + 10px);width:205px;padding:8px;background:#111;border:1px solid #5c471e;border-radius:12px;box-shadow:0 14px 36px #000b;z-index:30}.menuPanel .btn{display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px}.menuPanel.hidden{display:none!important}
+.wrap{width:min(1200px,94%);margin:auto}.top{position:sticky;top:0;z-index:10;background:var(--bar,#080808ed);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:900;font-size:22px;color:var(--gold2)}.brand span{color:var(--ink,#fff)}
+button,input,select,textarea{font:inherit}.btn{border:1px solid var(--edge,#5c471e);background:var(--cream,#17130b);color:var(--gold2);border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#ffe18a,#d99b13);color:#1a1204;border:0}.btn.red{border-color:#713333;color:var(--negative,#ff9b9b)}.btn.green{border-color:#245e39;color:var(--positive,#79eca0)}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}.loginBox{width:min(430px,100%);padding:28px;background:linear-gradient(150deg,var(--cream,#17150f),var(--surface,#0f0f0f));border:1px solid var(--edge,#4a3919);border-radius:18px;box-shadow:0 20px 70px var(--shadow,#000)}
+h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:flex;flex-direction:column;gap:7px;margin:14px 0}.field label{font-size:13px;color:var(--soft,#d8cfbd)}.field input,.field select,.field textarea{width:100%;padding:12px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
+.dashboard{padding:30px 0 60px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat{padding:18px;background:var(--surface,#111);border:1px solid var(--edge,#30291b);border-radius:14px}.stat b{font-size:28px;color:var(--gold2)}.stat small{display:block;color:var(--soft,#999);margin-top:4px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}.toolbar select{background:var(--surface,#111);color:var(--ink,#fff);border:1px solid var(--edge,#3b3327);border-radius:9px;padding:10px}
+.navRight{display:flex;align-items:center;gap:10px;margin-left:auto;position:relative}.adminName{color:var(--gold2);font-weight:900;font-size:14px;text-align:right;max-width:190px;overflow-wrap:anywhere}.menuToggle{width:42px;height:40px;padding:8px 10px;display:grid;align-content:center;gap:5px}.menuToggle span{display:block;height:2px;width:20px;background:var(--gold2);border-radius:3px}.menuPanel{position:absolute;right:0;top:calc(100% + 10px);width:205px;padding:8px;background:var(--surface,#111);border:1px solid var(--edge,#5c471e);border-radius:12px;box-shadow:0 14px 36px var(--shadow,#000b);z-index:30}.menuPanel .btn{display:block;width:100%;text-align:left;margin:4px 0;padding:10px 12px}.menuPanel.hidden{display:none!important}
 @media(max-width:480px){.adminName{font-size:12px;max-width:145px}.menuPanel{width:190px}}
-.orders{display:grid;gap:14px}.order{background:linear-gradient(150deg,#151515,#0e0e0e);border:1px solid #30291b;border-radius:15px;padding:18px}.orderHead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}.orderNo{font-size:20px;font-weight:900;color:var(--gold2)}.meta{color:#999;font-size:12px;margin-top:4px}.badge{display:inline-block;padding:6px 10px;border-radius:99px;font-size:11px;font-weight:900;text-transform:uppercase}.pending{background:#3b2f12;color:#ffe18a}.approved{background:#12351f;color:#7df0a0}.rejected{background:#3b1717;color:#ff9b9b}.delivered{background:#172a3b;color:#83c8ff}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.box{padding:14px;border:1px solid #29241b;background:#0b0b0b;border-radius:10px}.box b{color:#ddd}.items{margin:8px 0 0;padding-left:18px;color:#c7c0b2;line-height:1.7}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.reason{color:#ff9b9b;margin-top:8px;font-size:13px}.empty{text-align:center;padding:45px;color:#999;border:1px dashed #3b3327;border-radius:14px}
-.screenshotWrap{margin-top:14px;padding:14px;border:1px solid #29241b;background:#0b0b0b;border-radius:10px}
-.screenshotWrap img{display:block;width:min(420px,100%);max-height:420px;object-fit:contain;border-radius:10px;border:1px solid #3b3327;background:#050505}
+.orders{display:grid;gap:14px}.order{background:linear-gradient(150deg,var(--surface,#151515),var(--surface,#0e0e0e));border:1px solid var(--edge,#30291b);border-radius:15px;padding:18px}.orderHead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}.orderNo{font-size:20px;font-weight:900;color:var(--gold2)}.meta{color:var(--soft,#999);font-size:12px;margin-top:4px}.badge{display:inline-block;padding:6px 10px;border-radius:99px;font-size:11px;font-weight:900;text-transform:uppercase}.pending{background:var(--cream,#3b2f12);color:var(--gold2)}.approved{background:var(--mint,#12351f);color:var(--positive,#7df0a0)}.rejected{background:var(--rose,#3b1717);color:var(--negative,#ff9b9b)}.delivered{background:var(--sky,#172a3b);color:var(--blue,#83c8ff)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.box{padding:14px;border:1px solid var(--edge,#29241b);background:var(--surface,#0b0b0b);border-radius:10px}.box b{color:var(--ink,#ddd)}.items{margin:8px 0 0;padding-left:18px;color:var(--soft,#c7c0b2);line-height:1.7}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.reason{color:var(--negative,#ff9b9b);margin-top:8px;font-size:13px}.empty{text-align:center;padding:45px;color:var(--soft,#999);border:1px dashed var(--edge,#3b3327);border-radius:14px}
+.screenshotWrap{margin-top:14px;padding:14px;border:1px solid var(--edge,#29241b);background:var(--surface,#0b0b0b);border-radius:10px}
+.screenshotWrap img{display:block;width:min(420px,100%);max-height:420px;object-fit:contain;border-radius:10px;border:1px solid var(--edge,#3b3327);background:var(--surface,#050505)}
 .screenshotActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.reviewReply{margin-top:13px;padding:14px;border:1px solid #59451f;background:linear-gradient(145deg,#17140d,#0c0c0c);border-radius:12px}.reviewReply label{display:block;color:var(--gold2);font-weight:800;font-size:13px;margin-bottom:8px}.reviewReply textarea{width:100%;min-height:88px;resize:vertical;padding:12px;background:#080808;border:1px solid #3b3327;border-radius:9px;color:#fff;outline:none;line-height:1.5}.reviewReply textarea:focus{border-color:var(--gold)}.reviewReply .replySaved{color:#79eca0;font-size:12px;margin-top:7px}
-.hidden{display:none!important}.error{color:#ff8d8d;margin-top:10px;font-size:13px}.ok{color:#75e99b;margin-top:10px;font-size:13px}
+.reviewReply{margin-top:13px;padding:14px;border:1px solid var(--edge,#59451f);background:linear-gradient(145deg,var(--cream,#17140d),var(--surface,#0c0c0c));border-radius:12px}.reviewReply label{display:block;color:var(--gold2);font-weight:800;font-size:13px;margin-bottom:8px}.reviewReply textarea{width:100%;min-height:88px;resize:vertical;padding:12px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff);outline:none;line-height:1.5}.reviewReply textarea:focus{border-color:var(--gold)}.reviewReply .replySaved{color:var(--positive,#79eca0);font-size:12px;margin-top:7px}
+.hidden{display:none!important}.error{color:var(--negative,#ff8d8d);margin-top:10px;font-size:13px}.ok{color:var(--positive,#75e99b);margin-top:10px;font-size:13px}
 @media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.nav{min-height:64px}.dashboard{padding-top:20px}}
 
 /* AF STORE branded popup system */
 .af-modal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.76);backdrop-filter:blur(7px)}
 .af-modal.show{display:flex;animation:afFade .18s ease-out}
-.af-dialog{width:min(430px,100%);position:relative;overflow:hidden;padding:27px 23px 22px;text-align:center;background:linear-gradient(155deg,#1b1913,#101010 68%);border:1px solid #6b511e;border-radius:22px;box-shadow:0 24px 90px #000,0 0 35px #e0a51a17;animation:afPop .22s ease-out}
+.af-dialog{width:min(430px,100%);position:relative;overflow:hidden;padding:27px 23px 22px;text-align:center;background:linear-gradient(155deg,var(--cream,#1b1913),var(--surface,#101010) 68%);border:1px solid var(--edge,#6b511e);border-radius:22px;box-shadow:0 24px 90px var(--shadow,#000),0 0 35px #e0a51a17;animation:afPop .22s ease-out}
 .af-dialog:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#a9750b,#ffe28a,#bd8412)}
-.af-icon{width:62px;height:62px;margin:0 auto 15px;border-radius:20px;display:grid;place-items:center;font-size:29px;background:#2b2414;border:1px solid #6b511e;color:#ffdc79}
-.af-dialog[data-kind="success"] .af-icon{background:#10291b;border-color:#286c42;color:#73eca0}
-.af-dialog[data-kind="error"] .af-icon{background:#321919;border-color:#793737;color:#ff9b9b}
-.af-dialog[data-kind="warning"] .af-icon{background:#302512;border-color:#76531c;color:#ffd27a}
-.af-dialog h3{font-size:20px;margin:0 0 9px;color:#ffe4a0}.af-dialog p{margin:0;color:#d2cbbb;line-height:1.6;font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
-.af-dialog input{width:100%;margin-top:17px;padding:13px 14px;border:1px solid #5c4824;border-radius:11px;background:#090909;color:#fff;outline:none}.af-dialog input:focus{border-color:#f6bd25;box-shadow:0 0 0 3px #f6bd251c}
-.af-actions{display:flex;gap:10px;justify-content:center;margin-top:22px}.af-actions button{min-width:105px;border-radius:11px;padding:11px 17px;font-weight:800;cursor:pointer;border:1px solid #55421f;background:#211b10;color:#f8d77f}.af-actions .af-primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}.af-actions .af-danger{border:1px solid #743b3b;background:#351919;color:#ffb0b0}
+.af-icon{width:62px;height:62px;margin:0 auto 15px;border-radius:20px;display:grid;place-items:center;font-size:29px;background:var(--cream,#2b2414);border:1px solid var(--edge,#6b511e);color:var(--warm,#ffdc79)}
+.af-dialog[data-kind="success"] .af-icon{background:var(--mint,#10291b);border-color:#286c42;color:var(--positive,#73eca0)}
+.af-dialog[data-kind="error"] .af-icon{background:var(--rose,#321919);border-color:#793737;color:var(--negative,#ff9b9b)}
+.af-dialog[data-kind="warning"] .af-icon{background:var(--cream,#302512);border-color:#76531c;color:var(--warm,#ffd27a)}
+.af-dialog h3{font-size:20px;margin:0 0 9px;color:var(--warm,#ffe4a0)}.af-dialog p{margin:0;color:var(--soft,#d2cbbb);line-height:1.6;font-size:14px;overflow-wrap:anywhere;white-space:pre-line}
+.af-dialog input{width:100%;margin-top:17px;padding:13px 14px;border:1px solid var(--edge,#5c4824);border-radius:11px;background:var(--surface,#090909);color:var(--ink,#fff);outline:none}.af-dialog input:focus{border-color:#f6bd25;box-shadow:0 0 0 3px #f6bd251c}
+.af-actions{display:flex;gap:10px;justify-content:center;margin-top:22px}.af-actions button{min-width:105px;border-radius:11px;padding:11px 17px;font-weight:800;cursor:pointer;border:1px solid var(--edge,#55421f);background:var(--cream,#211b10);color:var(--warm,#f8d77f)}.af-actions .af-primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}.af-actions .af-danger{border:1px solid #743b3b;background:var(--rose,#351919);color:var(--negative,#ffb0b0)}
 @keyframes afFade{from{opacity:0}to{opacity:1}}@keyframes afPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:420px){.af-dialog{padding:24px 17px 18px;border-radius:18px}.af-actions button{flex:1;min-width:0}}
 
 
 /* AF STORE rejection reason selector */
 .af-reason-modal{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:16px;background:#000d;backdrop-filter:blur(6px)}
-.af-reason-modal.show{display:flex}.af-reason-dialog{width:min(440px,100%);padding:24px 20px;background:linear-gradient(155deg,#1b1913,#090909 75%);border:1px solid #9a711e;border-radius:18px;box-shadow:0 22px 80px #000;color:#f8f2e4}
-.af-reason-dialog h3{margin:0 0 8px;color:#ffdf85;font-size:20px}.af-reason-dialog p{margin:0 0 16px;color:#cfc5b1;font-size:13px;line-height:1.5}
-.af-reason-dialog label{display:block;text-align:left;color:#e8c66f;font-size:12px;font-weight:800;margin:12px 0 7px}
-.af-reason-dialog select,.af-reason-dialog textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #6b511e;border-radius:10px;background:#090909;color:#fff;font:inherit;outline:none}
+.af-reason-modal.show{display:flex}.af-reason-dialog{width:min(440px,100%);padding:24px 20px;background:linear-gradient(155deg,var(--cream,#1b1913),var(--surface,#090909) 75%);border:1px solid #9a711e;border-radius:18px;box-shadow:0 22px 80px var(--shadow,#000);color:var(--ink,#f8f2e4)}
+.af-reason-dialog h3{margin:0 0 8px;color:var(--warm,#ffdf85);font-size:20px}.af-reason-dialog p{margin:0 0 16px;color:var(--soft,#cfc5b1);font-size:13px;line-height:1.5}
+.af-reason-dialog label{display:block;text-align:left;color:var(--warm,#e8c66f);font-size:12px;font-weight:800;margin:12px 0 7px}
+.af-reason-dialog select,.af-reason-dialog textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--edge,#6b511e);border-radius:10px;background:var(--surface,#090909);color:var(--ink,#fff);font:inherit;outline:none}
 .af-reason-dialog textarea{min-height:94px;resize:vertical}.af-reason-dialog select:focus,.af-reason-dialog textarea:focus{border-color:#f6bd25;box-shadow:0 0 0 3px #f6bd251c}
-.af-reason-actions{display:flex;gap:10px;margin-top:18px}.af-reason-actions button{flex:1;padding:12px;border-radius:10px;border:1px solid #70551e;background:#211b10;color:#f8d77f;font-weight:900;cursor:pointer}.af-reason-actions .primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}
+.af-reason-actions{display:flex;gap:10px;margin-top:18px}.af-reason-actions button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--edge,#70551e);background:var(--cream,#211b10);color:var(--warm,#f8d77f);font-weight:900;cursor:pointer}.af-reason-actions .primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}
 
 </style>
-</head>
+<script>
+try{if(localStorage.getItem('afAdminTheme')==='light')document.documentElement.classList.add('day')}catch{}
+function switchTheme(){
+ const light=document.documentElement.classList.toggle('day');
+ try{localStorage.setItem('afAdminTheme',light?'light':'dark')}catch{}
+}
+</script>
+<style>
+.afSeal{width:21px;height:21px;vertical-align:middle;color:#ffcc29!important;filter:drop-shadow(0 1px 2px #d6970238);flex:none}
+.afRole{display:inline-block;padding:3px 7px;border-radius:6px;background:linear-gradient(115deg,#ffe594,#ffc52c 55%,#f2ad0d);color:#281a01!important;font:900 10px/1.2 system-ui;letter-spacing:.7px;vertical-align:middle}
+.afBy{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-weight:800;font-size:14px;overflow-wrap:anywhere}
+.afFace{display:inline-grid;place-items:center;border:2px solid #edb42e;border-radius:50%;width:36px;height:36px;object-fit:cover;background:#201a10;color:#ffda75!important;font:bold 13px system-ui;flex:none}
+:root{color-scheme:dark}
+:root.day{color-scheme:light;--bg:#faf7ef;--panel:#fff;--panel2:#fffaf0;--white:#241d10;--gold:#875500;--gold2:#774b00;--line:#d6c59f;--muted:#655c4a;--green:#11653a;--red:#a42530;--surface:#fff;--cream:#fff5db;--soft:#635744;--ink:#271f12;--warm:#754800;--positive:#116536;--negative:#a32432;--rose:#fff0ef;--mint:#e4f8ed;--edge:#d9c59a;--shadow:#55360020;--bar:#fffefaef;--sky:#e5f1ff;--blue:#18538a}
+.day input::placeholder,.day textarea::placeholder{color:#776e61}
+.themeBtn:before{content:'☀ Light'}.day .themeBtn:before{content:'☾ Dark'}
+.loginBox .themeBtn{float:right;padding:7px 10px;font-size:13px}
+#adminMenu .themeBtn{margin-bottom:10px;text-align:center}
+#adminIdentity{display:flex;align-items:center;gap:7px;border:0;background:none;cursor:pointer;padding:0;max-width:none}
+#adminIdentity .afSeal{width:17px;height:17px}
+#adminIdentity .afRole{margin-top:3px}
+#adminProfile{text-align:center;padding:5px 0 14px;border-bottom:1px solid var(--line);margin-bottom:12px}
+#adminProfile .afFace{width:82px;height:82px;font-size:25px;box-shadow:0 0 0 4px #e8ad2021}
+#adminProfile .afBy{justify-content:center;margin:10px 0}
+.dpControls{display:flex;gap:8px}
+#adminMenu .dpControls button{text-align:center;margin:0}
+.dpControls button:disabled{opacity:.55;cursor:default}
+@media(max-width:560px){.nav{gap:4px}.top .brand{font-size:16px}.top .brand small{display:none}#adminIdentity{font-size:11px;gap:4px}#adminIdentity .afFace{width:32px;height:32px}}
+@media(max-width:375px){.top .brand{font-size:13px;max-width:47px}#adminIdentity{font-size:10px}.navRight{gap:4px}}
+</style></head>
 <body>
 <div id="loginView" class="login">
-  <div class="loginBox">
+  <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
     <div class="brand">AF <span>STORE</span></div>
     <h1 style="margin:12px 0 6px">Admin Panel</h1>
     <p class="sub">Secure login karke customer orders manage karein.</p>
@@ -70,14 +99,20 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 
 <div id="appView" class="hidden">
 <header class="top"><div class="wrap nav">
-  <div class="brand">AF <span>STORE</span> <small style="color:#777;font-size:11px">ADMIN</small></div>
+  <div class="brand">AF <span>STORE</span> <small style="color:var(--soft,#777);font-size:11px">ADMIN</small></div>
   <div class="navRight">
-    <span id="adminIdentity" class="adminName">ADMIN</span>
+    <button id="adminIdentity" class="adminName" aria-label="Profile and menu" onclick="event.stopPropagation();toggleAdminMenu()">ADMIN</button>
     <button type="button" class="btn" id="alertBell" aria-expanded="false" aria-controls="alertList" aria-label="Order notifications" onclick="toggleAlerts()">🔔<span id="alertCount" hidden></span></button>
     <div id="alertList" class="menuPanel hidden"><div class="alertHead"><strong>Order notifications</strong><button class="btn" onclick="readAlerts()">Mark all read</button></div><div id="alertRows"></div></div>
     <div id="alertToast" class="hidden" role="status" aria-live="polite"></div>
     <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Admin menu" aria-controls="adminMenu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
     <div id="adminMenu" class="menuPanel hidden">
+      <section id="adminProfile" hidden>
+        <div id="dpInfo"></div>
+        <div class="dpControls"><button class="btn red" id="dpRemove" onclick="removeDP()">✕ Remove</button><button id="dpUpdate" class="btn primary" onclick="$a('adminAvatarFile').click()">↑ Update DP</button></div>
+        <small id="dpNote" role="status"></small>
+      </section>
+      <button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
       <nav id="opNav" aria-label="Admin navigation"></nav>
       <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAdminAvatar()">
       <button class="btn red" onclick="closeAdminMenu();logout()">Logout</button>
@@ -89,12 +124,12 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
   <style>
 #ops{margin-bottom:20px;min-width:0}#alertBell{position:relative;width:41px;height:40px;padding:0;font-size:17px}#alertCount{position:absolute;top:-7px;right:-6px;border-radius:16px;background:#fac741;color:#171006;padding:2px 5px;font-size:11px}
 .staffOnly :is(#alertBell,#alertList,#alertToast){display:none!important}
-#alertList,#alertToast{position:absolute;top:calc(100% + 12px);right:0;width:min(94vw,370px);max-height:calc(100dvh - 96px);overflow-y:auto;background:#100f0b;border:1px solid #886723;border-radius:14px;box-shadow:0 12px 30px #000b;padding:10px;overscroll-behavior:contain}
+#alertList,#alertToast{position:absolute;top:calc(100% + 12px);right:0;width:min(94vw,370px);max-height:calc(100dvh - 96px);overflow-y:auto;background:var(--surface,#100f0b);border:1px solid #886723;border-radius:14px;box-shadow:0 12px 30px var(--shadow,#000b);padding:10px;overscroll-behavior:contain}
 .alertHead{display:flex;align-items:center;justify-content:space-between;color:var(--gold2);gap:8px}.alertHead .btn{width:auto;padding:8px;font-size:12px}
-.alertItem{cursor:pointer;width:100%;display:grid;gap:5px;text-align:left;border:0;border-top:1px solid #393022;background:transparent;color:white;padding:13px 9px;overflow-wrap:anywhere;font:inherit;font-size:14px}
-.alertItem strong{color:var(--gold2)}.alertItem small{color:#c6bda9}.alertItem.fresh{background:#241d0f;border-left:3px solid #f4c44c}#alertToast{z-index:28}
+.alertItem{cursor:pointer;width:100%;display:grid;gap:5px;text-align:left;border:0;border-top:1px solid var(--edge,#393022);background:transparent;color:var(--white);padding:13px 9px;overflow-wrap:anywhere;font:inherit;font-size:14px}
+.alertItem strong{color:var(--gold2)}.alertItem small{color:var(--soft,#c6bda9)}.alertItem.fresh{background:var(--cream,#241d0f);border-left:3px solid #f4c44c}#alertToast{z-index:28}
 @media(max-width:540px){.navRight{gap:6px}.adminName{display:none}}
-#adminMenu{width:min(354px,94vw);max-height:calc(100vh - 94px);max-height:calc(100dvh - 94px);overflow-y:auto;overscroll-behavior:contain;padding:12px;border-radius:16px;background:#0e0d0b}
+#adminMenu{width:min(354px,94vw);max-height:calc(100vh - 94px);max-height:calc(100dvh - 94px);overflow-y:auto;overscroll-behavior:contain;padding:12px;border-radius:16px;background:var(--surface,#0e0d0b)}
 #opNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #opNav b{grid-column:1/-1;font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:var(--gold2);padding:9px 3px 3px}
 #adminMenu .btn{font-size:13px;min-height:44px;margin:0;padding:8px 10px;line-height:1.25;overflow-wrap:anywhere}
@@ -103,16 +138,16 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 #opPanel .box{scroll-margin-top:92px}
 #ops .stats{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}#ops .stat{overflow-wrap:anywhere;padding:14px}#ops .stat b{font-size:clamp(16px,2.2vw,24px)}
 #ops .box{margin:10px 0;min-width:0;overflow-wrap:anywhere}#ops summary{cursor:pointer;font-weight:bold;color:var(--gold2);padding:8px 0}
-#ops .miniRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #392e1c;padding:13px 0}
-#ops .miniRow>div{flex:1;min-width:135px;overflow-wrap:anywhere}#ops small{display:block;color:#c6bda9;line-height:1.65}
+#ops .miniRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--edge,#392e1c);padding:13px 0}
+#ops .miniRow>div{flex:1;min-width:135px;overflow-wrap:anywhere}#ops small{display:block;color:var(--soft,#c6bda9);line-height:1.65}
 #ops .editGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 #ops label{display:grid;gap:7px;align-content:start;min-width:0}#ops input[type=checkbox],#promoForm input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
-#ops .check{display:flex;align-items:center;gap:9px}#ops .chart{display:flex;align-items:flex-end;gap:6px;height:148px;border-bottom:1px solid #675432;margin:20px 0 10px}
-#ops .chart div{flex:1;min-width:0;text-align:center;font-size:11px;color:#d4c6ad}
+#ops .check{display:flex;align-items:center;gap:9px}#ops .chart{display:flex;align-items:flex-end;gap:6px;height:148px;border-bottom:1px solid var(--edge,#675432);margin:20px 0 10px}
+#ops .chart div{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--soft,#d4c6ad)}
 #ops .chart i{display:block;background:linear-gradient(#ffe696,#bd8520);border-radius:4px 4px 0 0;min-height:2px;margin:6px auto;max-width:65px}
-#ops img{max-width:100%}.opsWarn{padding:12px;border-radius:10px;background:#381b0c;color:#ffcb90;margin:9px 0;overflow-wrap:anywhere}
+#ops img{max-width:100%}.opsWarn{padding:12px;border-radius:10px;background:var(--cream,#381b0c);color:var(--warm,#ffcb90);margin:9px 0;overflow-wrap:anywhere}
 #ops .field select{max-width:100%}#ops [hidden]{display:none!important}.staffOnly #ordersSection,.staffOnly #reviewsSection{display:none!important}
-#ops table{border-collapse:collapse;width:100%;font-size:13px}#ops td,#ops th{text-align:left;padding:10px;border-bottom:1px solid #42351e}
+#ops table{border-collapse:collapse;width:100%;font-size:13px}#ops td,#ops th{text-align:left;padding:10px;border-bottom:1px solid var(--edge,#42351e)}
 </style>
 <div id="ops" class="hidden"><div id="opPanel"></div></div>
 
@@ -120,12 +155,12 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">CUSTOM ORDER FIELDS · Checkout</summary>
 <style>
 #fieldManager{min-width:0}#fieldEditor[hidden],#fieldEditor [hidden]{display:none!important}
-#fieldEditor{border:1px solid #644719;padding:15px;border-radius:12px;scroll-margin-top:90px}
+#fieldEditor{border:1px solid var(--edge,#644719);padding:15px;border-radius:12px;scroll-margin-top:90px}
 #fieldEditor label{display:grid;gap:6px;min-width:0}
 #fieldEditor .tick{display:flex;align-items:center;padding:6px 0}
 #fieldEditor input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
-#fieldManager small{display:block;color:#c7bdab;line-height:1.6}
-#fieldManager .rowField{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:14px 0;border-top:1px solid #372d19;overflow-wrap:anywhere}
+#fieldManager small{display:block;color:var(--soft,#c7bdab);line-height:1.6}
+#fieldManager .rowField{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:14px 0;border-top:1px solid var(--edge,#372d19);overflow-wrap:anywhere}
 </style>
 <div class="toolbar"><select id="fieldGame" aria-label="Checkout game" onchange="listFields()"><option>PUBG Mobile</option><option>Free Fire</option><option>Yalla Ludo</option><option>Ludo King</option></select>
 <button class="btn primary" disabled id="newField" onclick="editField()">+ Add New Field</button></div>
@@ -144,13 +179,13 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <details id="promoManager" class="box hidden" style="margin-bottom:20px" ontoggle="if(this.open)loadPromos()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">PROMO CODES · Manage Discounts</summary>
 <style>
-#promoManager{min-width:0}#promoForm[hidden]{display:none}#promoForm{border:1px solid #644719;padding:15px;border-radius:12px;scroll-margin-top:86px}
+#promoManager{min-width:0}#promoForm[hidden]{display:none}#promoForm{border:1px solid var(--edge,#644719);padding:15px;border-radius:12px;scroll-margin-top:86px}
 #promoForm label{display:grid;gap:6px;min-width:0}#promoForm input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--gold)}
 #promoForm .check{display:flex;align-items:center;gap:9px;padding:6px 0;overflow-wrap:anywhere}
-#promoManager small{display:block;color:#c7bdab;line-height:1.55}
-#promoManager .scope{background:#0b0b0b;border:1px solid #453721;border-radius:9px;padding:11px}
+#promoManager small{display:block;color:var(--soft,#c7bdab);line-height:1.55}
+#promoManager .scope{background:var(--surface,#0b0b0b);border:1px solid var(--edge,#453721);border-radius:9px;padding:11px}
 #promoManager .scope summary{color:var(--gold2);cursor:pointer;font-weight:800}
-#promoManager .promoRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;border-top:1px solid #372d19;padding:14px 0;overflow-wrap:anywhere}
+#promoManager .promoRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;border-top:1px solid var(--edge,#372d19);padding:14px 0;overflow-wrap:anywhere}
 </style>
 <div class="toolbar"><button id="addPromo" disabled class="btn primary" onclick="editPromo()">+ New Promo Code</button></div>
 <form class="field" hidden id="promoForm" onsubmit="savePromo(event)">
@@ -175,9 +210,9 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 <details class="box hidden" id="packManager" style="margin-bottom:20px" ontoggle="if(this.open)loadGamePacks()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">GAME PACKAGES · Packs &amp; Services</summary>
 <style>
-#packManager{min-width:0}#packManager img{width:64px;height:64px;border-radius:9px;object-fit:contain;background:#070707}
-#packManager .packRow{display:grid;align-items:center;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;border-top:1px solid #372d19;padding:12px 0;overflow-wrap:anywhere}
-#packManager small{display:block;color:#c7bdab;line-height:1.6}#packManager input[type=checkbox]{width:auto;accent-color:#fcbd30}#gamePackForm{border:1px solid #644719;padding:15px;border-radius:14px;scroll-margin-top:90px}#gamePackForm[hidden]{display:none}#gamePackForm label{display:grid;gap:6px}#gamePackForm .tick{display:flex;align-items:center}#gamePackForm img{width:140px;height:120px}
+#packManager{min-width:0}#packManager img{width:64px;height:64px;border-radius:9px;object-fit:contain;background:var(--surface,#070707)}
+#packManager .packRow{display:grid;align-items:center;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;border-top:1px solid var(--edge,#372d19);padding:12px 0;overflow-wrap:anywhere}
+#packManager small{display:block;color:var(--soft,#c7bdab);line-height:1.6}#packManager input[type=checkbox]{width:auto;accent-color:var(--warm,#fcbd30)}#gamePackForm{border:1px solid var(--edge,#644719);padding:15px;border-radius:14px;scroll-margin-top:90px}#gamePackForm[hidden]{display:none}#gamePackForm label{display:grid;gap:6px}#gamePackForm .tick{display:flex;align-items:center}#gamePackForm img{width:140px;height:120px}
 </style>
 <div class="toolbar"><select id="packGame" aria-label="Filter by game" onchange="drawPacks()"><option>PUBG Mobile</option><option>Free Fire</option><option>Yalla Ludo</option><option>Ludo King</option></select><button class="btn primary" onclick="editPack()">+ New Pack / Service</button></div>
 <form hidden onsubmit="saveGamePack(event)" class="field" id="gamePackForm">
@@ -217,7 +252,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
       <option value="rejected">Rejected</option>
       <option value="delivered">Top-Up Delivered</option>
     </select>
-    <input id="search" placeholder="Order no / Player ID / Game / Name / Email" oninput="renderOrders()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
+    <input id="search" placeholder="Order no / Player ID / Game / Name / Email" oninput="renderOrders()" style="flex:1;min-width:220px;padding:10px;background:var(--surface,#111);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff)">
   </div>
 
   <div id="orders" class="orders"></div>
@@ -239,7 +274,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
         <option value="pending">Pending</option>
         <option value="approved">Approved / Published</option>
       </select>
-      <input id="reviewSearch" placeholder="Search customer name or review" oninput="renderReviews()" style="flex:1;min-width:220px;padding:10px;background:#111;border:1px solid #3b3327;border-radius:9px;color:#fff">
+      <input id="reviewSearch" placeholder="Search customer name or review" oninput="renderReviews()" style="flex:1;min-width:220px;padding:10px;background:var(--surface,#111);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff)">
     </div>
     <div id="reviews" class="orders"><div class="empty">Reviews load ho rahe hain...</div></div>
   </section>
@@ -315,7 +350,7 @@ async function launchPanel(){
  if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
  document.body.classList.toggle('staffOnly',!access.admin);
  if(access.admin){await refreshDirectory();await refreshGames();await showApp()}
- else{stopOrderFeed();$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'}
+ else{stopOrderFeed();$a('adminProfile').hidden=true;$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'}
  opMenu();const linked=new URLSearchParams(location.search).get('order');
  if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
  await opsTab(access.report?'Overview':'Tickets')
@@ -342,7 +377,7 @@ function opMenu(){
  $a('opNav').innerHTML=groups.map(([name,items])=>{
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
- }).join('')+(access.admin?button('Admin DP',"closeAdminMenu();document.getElementById('adminAvatarFile').click()")+button(sctx?'Sound ON':'Enable sound','closeAdminMenu();toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
+ }).join('')+(access.admin?button(sctx?'Sound ON':'Enable sound','closeAdminMenu();toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }
 async function opsTab(t){
  closeAdminMenu();
@@ -601,6 +636,7 @@ function closeAdminMenu(){
 }
 document.addEventListener('click',e=>{
   const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
+  if(e.target.closest(".af-modal"))return;
   if(menu&&!menu.contains(e.target)&&button&&!button.contains(e.target))closeAdminMenu();
 });
 document.addEventListener('keydown',e=>{
@@ -628,8 +664,8 @@ async function start(){
     await launchPanel();
   }catch(e){showLogin(e.message)}
 }
-function showLogin(msg=''){access={};stopOrderFeed();document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF STORE':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';document.getElementById('adminIdentity').textContent=label+' ADMIN';await loadOrders();subscribeRealtime()}
+function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF STORE':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await loadOrders();subscribeRealtime()}
 async function logout(){access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 let loginBusy=false;
 async function runLogin(task){
@@ -900,7 +936,7 @@ function orderCard(o){
   actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
   return `<article class="order">${ledgerInfo(o)}
     <div class="orderHead">
-      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Order No. hi Track ID hai · ${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:#ddd">${esc(o.order_number)}</b>`:''}</div></div>
+      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">Order No. hi Track ID hai · ${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
     </div>
     <div class="grid">
@@ -914,7 +950,7 @@ function orderCard(o){
       <div class="screenshotWrap">
         <b>Payment Screenshot</b>
         <div style="margin-top:10px">
-          <img src="${esc(o.screenshot_path)}" alt="Payment Screenshot" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="meta" style="display:none;margin-top:8px;color:#ff9b9b">Screenshot load nahi ho saka. View Full Screenshot button try karein.</div>
+          <img src="${esc(o.screenshot_path)}" alt="Payment Screenshot" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="meta" style="display:none;margin-top:8px;color:var(--negative,#ff9b9b)">Screenshot load nahi ho saka. View Full Screenshot button try karein.</div>
         </div>
         <div class="screenshotActions">
           <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener">🖼️ View Full Screenshot</a>
@@ -1039,7 +1075,57 @@ function renderReviews(){
 }
 async function toggleCustomerTick(userId,enabled){const {error}=await supabaseClient.from('af_profiles').upsert({user_id:userId,is_verified:enabled,updated_at:new Date().toISOString()});if(error){await alert('Yellow Tick update nahi hua: '+error.message);return}await loadReviews();}
 async function removeCustomerReply(id){if(!await confirm('Kya aap customer reply remove karna chahte hain?'))return;const {error}=await supabaseClient.from('review_replies').delete().eq('id',id);if(error){await alert('Reply remove nahi hui: '+error.message);return}await loadReviews()}
-async function uploadAdminAvatar(){const {data:{user}}=await supabaseClient.auth.getUser();const file=document.getElementById('adminAvatarFile')?.files?.[0];if(!user||!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){await alert('JPG, PNG ya WEBP image 5 MB se kam honi chahiye.');return}const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=`${user.id}/admin-avatar-${Date.now()}.${ext}`;const {error:upErr}=await supabaseClient.storage.from('af-community-media').upload(path,file,{contentType:file.type});if(upErr){await alert('Admin DP upload nahi hui: '+upErr.message);return}const url=supabaseClient.storage.from('af-community-media').getPublicUrl(path).data.publicUrl;const displayName=user.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'AF STORE';const {error}=await supabaseClient.from('af_profiles').upsert({user_id:user.id,display_name:displayName,avatar_url:url,avatar_path:path,updated_at:new Date().toISOString()});if(error){await alert('Admin profile update nahi hua: '+error.message);return}await alert('Admin profile photo update ho gayi.');}
+let adminProfile;
+function renderDP(){
+ const {name,url,busy}=adminProfile;
+ const photo=url?'<img class="afFace" alt="" src="'+esc(url)+'">':'<span class="afFace">AF</span>';
+ const title=esc(name)+' <svg class="afSeal" viewBox="0 0 24 24" role="img" aria-label="Verified admin"><path fill="currentColor" stroke="#bd8303" stroke-width=".65" d="M12 1l3 2 3.6-.1 1.1 3.5 3 2.2-1.1 3.4 1.1 3.4-3 2.2-1.1 3.5L15 21l-3 2-3-2-3.6.1-1.1-3.5-3-2.2L2.4 12 1.3 8.6l3-2.2 1.1-3.5L9 3Z"/><path d="m7.4 12 3 3.1 6.4-6.5" fill="none" stroke="#322000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const role='<span class="afRole">ADMIN</span>';
+ $a('adminIdentity').innerHTML=photo+'<span class="who">'+title+'<br>'+role+'</span>';
+ $a('dpInfo').innerHTML=photo+'<div class="afBy">'+title+role+'</div>';
+ $a('adminProfile').hidden=false;
+ $a('dpRemove').disabled=busy||!url;
+ $a('dpUpdate').disabled=busy;
+}
+async function initProfile(user,name){
+ const profile=adminProfile={id:user.id,name,url:null,busy:true};
+ $a('dpNote').textContent='';
+ renderDP();
+ try{
+ const data=await checked(db.from('af_profiles').select('avatar_url').eq('user_id',user.id).maybeSingle());
+ profile.url=data?.avatar_url;
+ }catch(e){if(profile===adminProfile)$a('dpNote').textContent='DP load nahi hui.'}
+ finally{profile.busy=false;if(profile===adminProfile&&access.admin)renderDP()}
+}
+async function removeDP(){
+ if(await confirm('Admin profile se DP remove karein?'))await saveDP(null);
+}
+async function uploadAdminAvatar(){
+ const input=$a('adminAvatarFile'),file=input.files[0];input.value='';
+ if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){$a('dpNote').textContent='JPG, PNG ya WebP · Max 5 MB';return}
+ await saveDP(file);
+}
+async function saveDP(file){
+ const p=adminProfile;
+ if(!access.admin||!p||p.busy)return;
+ p.busy=true;renderDP();$a('dpNote').textContent='Saving…';
+ try{
+ let path=null,url=null;
+ if(file){
+ const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
+ path=p.id+'/admin-avatar-'+Date.now()+'.'+ext;
+ const bucket=db.storage.from('af-community-media');
+ await checked(bucket.upload(path,file,{contentType:file.type}));
+ url=bucket.getPublicUrl(path).data.publicUrl;
+ }
+ const saved=await checked(db.from('af_profiles').upsert({user_id:p.id,display_name:p.name,avatar_url:url,avatar_path:path,updated_at:new Date().toISOString()}).select('avatar_url').single());
+ p.url=saved.avatar_url;
+ $a('dpNote').textContent=file?'DP updated':'DP removed';
+ }catch(e){$a('dpNote').textContent=e.message}
+ finally{p.busy=false;if(p===adminProfile&&access.admin)renderDP()}
+}
+
 
 async function setReviewApproval(id,approved){
   const label=approved?'approve and publish':'unapprove';
