@@ -419,7 +419,7 @@ function opMenu(){
  const groups=[
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
  ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Suppliers','Costs']],
- ['Support',['Tickets','Reviews']],
+ ['Support',['Tickets','Reviews','Email Delivery']],
  ['Account',['Security','Staff Access','Data Backup','Login & Activity']]
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
@@ -446,6 +446,7 @@ async function opsTab(t,focusId=""){
  if(t==='Invites & Rewards')return showFriendReport(focusId);
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
  if(t==='Tickets')return await showTickets();
+ if(t==='Email Delivery')return await showEmailDelivery();
  if(t==='Security'){await securityPanel();if(jump&&panelKey===t)$a(jump)?.scrollIntoView();return}
  if(t==='Costs')return await showCosts();
  await showCollection(t)
@@ -794,9 +795,17 @@ async function saveMember(e,i){
 }
 async function showTickets(){
  const a=await checked(db.from('af_tickets').select('*').order('created_at',{ascending:false}));if(panelKey!=='Tickets')return;
- pl().innerHTML='<div class="box"><h2>Support tickets</h2><small>Replies appear in the customer account.</small>'+a.map(t=>'<form class="field box" onsubmit="ticketReply(event,\''+t.id+'\')"><b>'+esc(t.ref||'General')+' · '+(t.closed?'Closed':'Open')+'</b><small>'+stamp(t.created_at)+' · '+esc(directory.find(x=>x.uid===t.user_id)?.email||t.user_id)+'</small><p>'+esc(t.message)+'</p><label>Reply<textarea name="reply" maxlength="1500" required>'+esc(t.reply)+'</textarea></label><label class="check"><input type="checkbox" name="closed" '+(t.closed?'checked':'')+'>Close ticket</label><button class="btn primary">Save reply</button></form>').join('')+(a.length?'':'No tickets')+'</div>'
+ pl().innerHTML='<div class="box"><h2>Support tickets</h2><small>Each ticket has a unique reference. Replies appear in the customer account and trigger an email notification.</small>'+a.map(t=>'<form class="field box" onsubmit="ticketReply(event,\''+t.id+'\')"><b>'+esc(t.ref||'General')+' · '+(t.closed?'Closed':'Open')+'</b><small style="overflow-wrap:anywhere">'+esc('AF-TKT-'+t.id.replace(/-/g,'').toUpperCase())+'</small><small>'+stamp(t.created_at)+' · '+esc(directory.find(x=>x.uid===t.user_id)?.email||t.user_id)+'</small><p>'+esc(t.message)+'</p><label>Reply<textarea name="reply" maxlength="1500" required>'+esc(t.reply)+'</textarea></label><label class="check"><input type="checkbox" name="closed" '+(t.closed?'checked':'')+'>Close ticket</label><button class="btn primary">Save reply</button></form>').join('')+(a.length?'':'No tickets')+'</div>'
 }
-async function ticketReply(e,id){e.preventDefault();const f=e.target.elements;try{await checked(db.from('af_tickets').update({reply:f.reply.value.trim(),closed:f.closed.checked}).eq('id',id).select('id').single());await showTickets();alert('Reply saved.')}catch(err){alert(err.message)}}
+async function ticketReply(e,id){e.preventDefault();const f=e.target.elements,b=e.target.querySelector('button');if(b)b.disabled=true;try{await checked(db.from('af_tickets').update({reply:f.reply.value.trim(),closed:f.closed.checked}).eq('id',id).select('id').single());let msg='Reply saved.';try{const {data,error}=await supabaseClient.functions.invoke('af-mail-center',{body:{action:'ticket-reply',ticket_id:id}});msg+=error||!data?.ok?' Email notification failed.':data.skipped?' Email already sent or unavailable.':' Email accepted by provider.'}catch(_){msg+=' Email notification failed.'}await showTickets();alert(msg)}catch(err){alert(err.message)}finally{if(b)b.disabled=false}}
+async function showEmailDelivery(){
+ if(!access.admin)return;
+ const [dispatch,events]=await Promise.all([checked(db.from('af_mail_dispatch').select('dispatch_key,kind,recipient,subject,reference,status,provider_id,error_code,created_at').order('created_at',{ascending:false}).limit(150)),checked(db.from('af_mail_events').select('event_id,recipient,provider_id,event_type,sender,subject,occurred_at').order('occurred_at',{ascending:false}).limit(300))]);if(panelKey!=='Email Delivery')return;
+ const key=(id,to)=>id+'|'+String(to).toLowerCase();const latest=new Map();for(const e of events){const k=key(e.provider_id,e.recipient);if(!latest.has(k))latest.set(k,e)}
+ const rows=dispatch.map(d=>{const k=key(d.provider_id,d.recipient),e=d.provider_id?latest.get(k):null;if(e)latest.delete(k);return {...d,state:e?.event_type||d.status,time:e?.occurred_at||d.created_at}});for(const e of latest.values())rows.push({recipient:e.recipient,subject:e.subject,kind:'Provider event',state:e.event_type,time:e.occurred_at});rows.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
+ const names={accepted:'Accepted · awaiting delivery',sending:'Sending',sent:'Sent',delivered:'Delivered',delivery_delayed:'Delivery delayed',bounced:'Bounced',failed:'Failed',complained:'Complaint',suppressed:'Suppressed',uncertain:'Unconfirmed',skipped:'Skipped'};const bad=new Set(['bounced','failed','complained','suppressed']);
+ pl().innerHTML='<div class="box"><h2>Email Delivery</h2><small>Website emails only · latest 150 dispatches and 300 provider events. Accepted means Resend has accepted the request, not confirmed delivery.</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><span class="box">Delivered: '+rows.filter(r=>r.state==='delivered').length+'</span><span class="box">Needs attention: '+rows.filter(r=>bad.has(r.state)||r.state==='uncertain').length+'</span><span class="box">Recent emails: '+rows.length+'</span></div>'+button('Refresh',"opsTab('Email Delivery')")+'</div>'+rows.map(r=>'<div class="box" style="overflow-wrap:anywhere"><b>'+esc(r.subject||'Email')+'</b><div style="margin-top:7px;color:'+(r.state==='delivered'?'#35b66d':bad.has(r.state)?'#f87171':'inherit')+'">'+esc(names[r.state]||r.state)+'</div><small>'+esc(r.recipient)+' · '+esc(r.kind||'')+(r.reference?' · '+esc(r.reference):'')+'</small><div><small>'+esc(stamp(r.time))+(r.error_code?' · '+esc(r.error_code):'')+'</small></div></div>').join('')+(rows.length?'':'<div class="box">No new email activity recorded yet.</div>');
+}
 async function securityPanel(){
  const factors=(await checked(db.auth.mfa.listFactors())).totp;
  if(panelKey!=='Security')return;
@@ -1212,6 +1221,9 @@ async function setStatus(id,status){
   if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
   const {error}=await supabaseClient.from('orders').update(patch).eq('id',id);
   if(error){alert(error.message);return}
+  if(status==='approved'&&order?.status==='pending'&&order?.order_number){
+    try{const {data,error}=await supabaseClient.functions.invoke('af-mail-center',{body:{action:'payment-approved',order_number:order.order_number}});if(error||!data?.ok)alert('Payment approved. Customer email notification failed.');else if(data.skipped)console.info('Payment notification skipped',data.reason||'Already sent');}catch(_){alert('Payment approved. Customer email notification failed.')}
+  }
   if(status==='delivered' && order?.order_number){
     try{
       const {data,error:emailError}=await supabaseClient.functions.invoke('send-delivery-email',{body:{order_number:order.order_number}});
