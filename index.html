@@ -292,6 +292,22 @@ body .hero.crownHero .heroPoster{width:auto;height:100%;max-width:100%;inset:0 0
 #giftChoices select{white-space:normal}
 #giftMessage{overflow-wrap:anywhere}
 #welcomeOffer{padding:12px 15px;border:1px solid var(--pickerLine);border-radius:12px;color:var(--gold2);background:var(--picker);font-weight:bold;font-size:14px;margin:12px auto}
+</style><style>
+#afExtras:has(#inviteBox[open]) #claimShortcut,#inviteBox [hidden],#claimShortcut[hidden]{display:none!important}
+#claimShortcut,#openClaims{width:100%;margin:8px 0}
+#refEntry{display:grid;gap:8px;margin:14px 0}
+#refEntry input{min-width:0;width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--pickerLine);border-radius:10px;padding:12px}
+#refStatus,#myCodeLine{display:block;margin:10px 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+#myRefCode{display:inline-block;letter-spacing:1px;font:bold 15px monospace;color:var(--gold2)}
+#claimList{display:grid;gap:10px}
+#claimList .giftPick{display:grid;width:100%;min-width:0;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:13px;text-align:left;border:1px solid var(--pickerLine);border-radius:12px;background:var(--picker);color:var(--pickerInk);cursor:pointer;font:inherit}
+.giftPick strong{overflow-wrap:anywhere}
+#claimList .giftPick[aria-pressed=true]{border-color:#ecb62d;box-shadow:inset 0 0 0 1px #ecb62d}
+.giftPick small{grid-column:1/-1;color:var(--muted)}
+.giftPick del{color:var(--muted);font-size:13px}
+.giftPick b{display:block;color:#7ce69a;font-size:18px}
+.light .giftPick b{color:#086435}
+#joinCount{cursor:auto}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -509,13 +525,20 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 </form>
 <div id="savedCards" aria-live="polite"></div>
 </div><div id="afExtras">
-<details id="inviteBox" ontoggle="if(this.open)loadFriendLink()">
-<summary>Invite a Friend</summary>
-<p>Har naye dost ko pehli purchase par sab games par 5% off. Dost ki delivered orders ki total payment Rs. 1,500 hote hi woh qualify karega.</p>
+<button type="button" id="claimShortcut" class="btn primary" hidden onclick="openRewardBox()">Claim Reward</button>
+<details id="inviteBox" ontoggle="if(this.open&&!openingClaim)loadFriendLink();openingClaim=false">
+<summary>Invite a Friend · Referral Code</summary>
+<form id="refEntry" hidden onsubmit="applyFriendCode(event)">
+<label for="refInput">Friend ka referral code ya link</label>
+<input id="refInput" required maxlength="300" placeholder="Paste code or invite link" autocomplete="off" autocapitalize="off">
+<button class="smallBtn" type="submit">Apply Referral Code</button></form>
+<div id="refStatus" role="status"></div>
+<p>Har dost ko pehli purchase par kisi bhi game mein 5% off. Link hone ke baad har dost ki delivered payments alag se Rs. 1,500 honi chahiye. 5 × Rs. 1,500 = Rs. 7,500 minimum.</p>
 <p><b>5 friends</b> · Rs. 160 tak ki ek service free.<br><b>10 friends</b> · 60 UC, 70 Free Fire Diamonds ya Rs. 315 tak ki ek service free.</p>
 <p>5 par claim karein ya 10 tak jama karein. Claim mein use huay friends dobara count nahi honge.</p>
 <div id="joinCount" role="status"></div>
 <div id="giftChoices"></div><div id="inviteActions" hidden>
+<div id="myCodeLine">Your code · <strong id="myRefCode"></strong> <button class="smallBtn" type="button" onclick="copyReferral()">Copy Code</button></div>
 <input id="friendURL" aria-label="Your invite link" readonly onclick="this.select()">
 <div class="shareLine"><button type="button" class="smallBtn" onclick="copyFriendLink()">Copy Link</button>
 <a id="friendWhatsApp" class="smallBtn" target="_blank" rel="noopener noreferrer">WhatsApp</a>
@@ -700,7 +723,7 @@ function drawRate(el,p){
 function paintRates(){
  document.querySelectorAll('.price[data-rate-id]').forEach(el=>{const p=catalog.find(p=>p.id===el.dataset.rateId);if(p)drawRate(el,p)});
  const banner=Q('welcomeOffer');banner.hidden=!member?.welcome;
- banner.textContent=member?.welcome?'🎁 Friend invite · Pehli purchase par sab games aur services par 5% OFF. Sab se bara discount apply hoga.':'';
+ banner.textContent=member?.welcome?'🎁 Friend invite · Kisi bhi game ya service ki pehli purchase par 5% OFF. Sab se bara discount apply hoga.':'';
 }
 function saleActive(p){return p.sale_pct>0&&Date.parse(p.sale_end)>Date.now()}
 function tickSales(){
@@ -721,12 +744,14 @@ async function showUpdates(){
  }else put('Order updates ke liye login ya Track Order use karein.');
  if(!list.childElementCount)put('No new updates.')
 }
+let extrasVersion=0;
 async function loadExtras(){
+ const version=++extrasVersion;
  const uid=afCurrentUser?.id;if(!uid)return;
  refreshGameIDs();
  try{
  const [tickets,user]=await Promise.all([expectData(storeDB.from('af_tickets').select('*').eq('user_id',uid).order('created_at',{ascending:false})),expectData(storeDB.rpc('af_member'))]);
- const [authors,customer]=await Promise.all([ticketAdmins(tickets),storeDB.from('af_profiles').select('display_name,avatar_url').eq('user_id',uid).maybeSingle()]);if(afCurrentUser?.id!==uid)return;member=user;paintRates();updateCart();
+ const [authors,customer]=await Promise.all([ticketAdmins(tickets),storeDB.from('af_profiles').select('display_name,avatar_url').eq('user_id',uid).maybeSingle()]);if(afCurrentUser?.id!==uid||version!==extrasVersion)return;member=user;paintRates();updateCart();
  Q('memberStatus').textContent=[user?.welcome?'First purchase · 5% off':'',user?.vip?'★ VIP':'',user?.personal?'Personal discount '+user.personal+'%':'',user?.blocked?'Orders paused · Contact support':''].filter(Boolean).join(' · ');
  const support=Q('supportCards');support.replaceChildren();
  for(const x of tickets){
@@ -1207,7 +1232,7 @@ async function submitOrder(e){
     try{localStorage.removeItem('afstore_cart');}catch(_){}
     updateCart();
 
-    if(afCurrentUser){if(member)member.welcome=false;paintRates();loadExtras()}
+    if(afCurrentUser){if(member)member.welcome=false;paintRates();loadExtras();if(Q('inviteBox').open)loadFriendLink()}
     showSuccessModal(orderNo,orderItems);
     document.getElementById('trackOrderInput').value=orderNo;
   }catch(err){
@@ -1489,7 +1514,35 @@ function clearInvite(){
  friendToken=null;Q('inviteNotice').hidden=true;
  const url=new URL(location.href);url.searchParams.delete('invite');history.replaceState(null,'',url)
 }
-let inviteSession='',inviteSeq=0;
+let inviteSession='',inviteSeq=0,openingClaim=false;
+async function copyReferral(){
+ try{await navigator.clipboard.writeText(Q('myRefCode').textContent);toast('Referral code copied')}
+ catch{const range=document.createRange();range.selectNodeContents(Q('myRefCode'));getSelection().removeAllRanges();getSelection().addRange(range);toast('Code select ho gaya. Copy karein.')}
+}
+function openRewardBox(){
+ openingClaim=!Q('inviteBox').open;Q('inviteBox').open=true;Q('openClaims')?.click();
+ Q('giftChoices').scrollIntoView({block:'center'})
+}
+async function applyFriendCode(e){
+ e.preventDefault();
+ const form=e.target,btn=form.querySelector('button'),uid=afCurrentUser?.id,notice=Q('refStatus');
+ if(!uid||btn.disabled)return;
+ let code=Q('refInput').value.trim();
+ if(/^https?:/i.test(code)){
+ try{const link=new URL(code);code=link.origin===location.origin?link.searchParams.get('invite')||'':''}catch{code=''}
+ }
+ if(!/^(?:[a-f0-9]{12}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(code)){notice.textContent='Valid code ya AF STORE invite link paste karein.';return}
+ if(!confirm('Code sirf ek baar link hoga. Continue karein?'))return;
+ btn.disabled=true;notice.textContent='Checking…';++inviteSeq;
+ try{
+ const result=await expectData(storeDB.rpc('af_add_friend_code',{p_code:code}));
+ if(uid!==afCurrentUser?.id)return;
+ clearInvite();form.reset();renderInvite(result,uid);
+ member={...member,welcome:result.welcome};paintRates();resetPromo(true);loadExtras();
+ if(Q('checkoutModal').classList.contains('open'))refreshSavings();
+ }catch(err){if(uid===afCurrentUser?.id)notice.textContent=err.message}
+ finally{btn.disabled=false}
+}
 async function loadFriendLink(){
  const uid=afCurrentUser?.id;if(!uid)return;
  const seq=++inviteSeq;
@@ -1497,25 +1550,39 @@ async function loadFriendLink(){
  try{
  const result=await expectData(storeDB.rpc('af_friend_invite'));
  if(afCurrentUser?.id!==uid||seq!==inviteSeq)return;
+ renderInvite(result,uid)
+ }catch(e){if(seq===inviteSeq)Q('joinCount').textContent=e.message}
+}
+function renderInvite(result,uid){
+ Q('myRefCode').textContent=result.short_code;
+ Q('refEntry').hidden=result.linked;
+ if(!result.linked&&friendToken&&!Q('refInput').value)Q('refInput').value=friendToken;
+ Q('refStatus').textContent=(result.linked?'✓ Referral linked. ':'')+(result.purchased?'Pehli purchase ka discount available nahi hai.':result.welcome?'Pehli purchase par 5% off.':'Code ek baar add kar sakte hain.');
+ Q('claimShortcut').hidden=result.ready<5||!result.choices?.some(p=>p.minimum<=result.ready);
+ Q('claimShortcut').textContent='Claim Reward · '+result.ready+' qualified friends';
  const url=new URL('/',location.origin);url.searchParams.set('invite',result.code);
  Q('friendURL').value=url.href;
- Q('friendWhatsApp').href='https://wa.me/?text='+encodeURIComponent('AF STORE par mere link se signup karein aur pehli purchase par 5% discount hasil karein. '+url.href);
- Q('joinCount').textContent='Verified '+result.joined+' · Available '+result.ready+' · Used '+result.used;
+ Q('friendWhatsApp').href='https://wa.me/?text='+encodeURIComponent('AF STORE par pehli purchase ke liye 5% off. Referral code '+result.short_code+' ya link use karein. '+url.href);
+ Q('joinCount').textContent='Verified '+result.joined+' · Qualified & available '+result.ready+' · Used '+result.used;
  drawGifts(result,uid);
  Q('inviteActions').hidden=false;
- }catch(e){if(seq===inviteSeq)Q('joinCount').textContent=e.message}
 }
 function drawGifts(result,uid){
  const box=Q('giftChoices');box.replaceChildren();
  const choices=(result.choices||[]).filter(p=>p.minimum<=result.ready);
  if(!choices.length){box.textContent=result.ready<5?(5-result.ready)+' aur qualified friends chahiye.':'Abhi koi service available nahi hai.';return}
- box.innerHTML='<form id="giftForm"><label>Choose a free service<select id="giftPack" required><option value="">Select reward</option></select></label><div id="giftFields"></div><small id="giftMessage" role="status"></small><button class="btn primary" disabled>Claim free order</button></form>';
- const form=Q('giftForm'),pick=Q('giftPack'),fields=Q('giftFields'),msg=Q('giftMessage'),btn=form.querySelector('button');
- for(const p of choices)pick.add(new Option(p.minimum+' · '+p.game+' · '+p.label,p.id));
+ box.innerHTML='<button type="button" class="btn primary" id="openClaims">Claim Reward</button><div id="claimList" hidden></div><form id="giftForm" hidden><div id="giftFields"></div><small id="giftMessage" role="status"></small><button class="btn primary" disabled>Confirm Free Order · Rs. 0</button></form>';
+ const form=Q('giftForm'),list=Q('claimList'),fields=Q('giftFields'),msg=Q('giftMessage'),btn=form.querySelector('button');
+ Q('openClaims').onclick=()=>{list.hidden=false;Q('openClaims').hidden=true};
  let generation=0,selected=null;
- pick.onchange=async()=>{
- const n=++generation;selected=null;fields.replaceChildren();btn.disabled=true;msg.textContent='';
- const gift=choices.find(p=>p.id===pick.value);if(!gift)return;
+ for(const gift of choices){
+ const pick=document.createElement('button');pick.type='button';pick.className='giftPick';pick.setAttribute('aria-pressed','false');
+ pick.innerHTML='<small>'+gift.minimum+' friends · '+escapeHtml(gift.game)+'</small><strong>'+escapeHtml(gift.label)+'</strong><span><del>'+money(gift.price)+'</del><b>Rs. 0</b></span>';
+ pick.onclick=()=>selectGift(gift,pick);list.append(pick)
+ }
+ async function selectGift(gift,pick){
+ const n=++generation;selected=null;fields.replaceChildren();btn.disabled=true;form.hidden=false;msg.textContent='Loading…';
+ for(const item of list.children)item.setAttribute('aria-pressed',String(item===pick));
  try{
  const schema=await expectData(storeDB.rpc('af_store_fields',{p_cart:[{id:gift.id,qty:1}]}));
  if(n!==generation||!form.isConnected)return;
@@ -1535,14 +1602,14 @@ function drawGifts(result,uid){
  e.preventDefault();const gift=selected;if(!gift||btn.disabled||afCurrentUser?.id!==uid)return;
  const values=Object.fromEntries([...fields.querySelectorAll('input,select')].map(el=>[el.name,el.value.trim()]));
  if(!confirm(gift.game+' · '+gift.label+' · '+Object.values(values).join(' / ')+' — '+gift.minimum+' friends use karein?'))return;
- btn.disabled=true;pick.disabled=true;
+ btn.disabled=true;list.inert=true;
  try{
  const no=await expectData(storeDB.rpc('af_claim_gift',{p_pack:gift.id,p_answers:values,p_expected:gift.price,p_label:gift.label,p_game:gift.game,p_available:result.ready}));
  if(afCurrentUser?.id!==uid)return;
  box.replaceChildren();closeAccount();showSuccessModal(no,[{game:gift.game,label:gift.label,name:gift.label,qty:1}]);
  Q('trackOrderInput').value=no;Q('successModal').querySelector('.infoRow:last-child span').textContent='Free reward · Rs. 0. Delivery ke baad receipt milegi.';
  loadFriendLink();loadMyOrders();
- }catch(err){msg.textContent=err.message;btn.disabled=false;pick.disabled=false}
+ }catch(err){msg.textContent=err.message;btn.disabled=false;list.inert=false}
  }
 }
 async function copyFriendLink(){
@@ -1578,7 +1645,7 @@ function startCustomerOrderRealtime(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:`user_id=eq.${userId}`},payload=>{
       const next=payload?.new;
       if(next){toast(next.order_number+' · '+statusLabel(next.status,next));
-        maybeAutoShowDeliveredReceipt([next]);loadExtras();
+        maybeAutoShowDeliveredReceipt([next]);loadExtras();if(Q('inviteBox').open)loadFriendLink();
         if(document.getElementById('afAccountModal')?.classList.contains('open'))loadMyOrders();
       }
     })
@@ -1701,16 +1768,16 @@ function syncAccountNav(){
  const uid=afCurrentUser?.id||'';
  if(inviteSession!==uid){
  member=null;paintRates();resetPromo(true);inviteSession=uid;inviteSeq++;Q('giftChoices').replaceChildren();Q('inviteBox').open=false;Q('inviteActions').hidden=true;Q('friendURL').value='';Q('friendWhatsApp').removeAttribute('href');Q('joinCount').textContent='';
- if(uid&&afCurrentUser.user_metadata?.af_invite)setTimeout(()=>{if(uid===afCurrentUser?.id)loadFriendLink()},0)
+ Q('refEntry').hidden=true;Q('refInput').value='';Q('myRefCode').textContent='';Q('refStatus').textContent='';Q('claimShortcut').hidden=true;
  }
   renderAccountNav();
   if(afCurrentUser){loadAccountProfile();loadExtras()}else{resetGameIDs();member=null;Q('supportCards').replaceChildren();Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
   syncCheckoutAccount();syncReviewFormForUser();
 }
-function showCustomerDashboard(){document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apni game IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent='Logged in: '+(afCurrentUser?.email||'');loadMyPubgIds();loadExtras();loadMyOrders();loadMyReviews()}
+function showCustomerDashboard(){if(!Q('inviteBox').open)loadFriendLink();document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apni game IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent='Logged in: '+(afCurrentUser?.email||'');loadMyPubgIds();loadExtras();loadMyOrders();loadMyReviews()}
 async function loadMyOrders(){const box=document.getElementById('myOrdersList');box.textContent='Loading orders...';if(!afCurrentUser){box.textContent='Orders dekhne ke liye login karein.';return}const {data,error}=await supabaseClient.from('orders').select('id,order_number,status,total,subtotal,discount,created_at,delivered_at,track_id,pubg_name,player_id,payment_method,items,rejection_reason,pack_refs,field_answers').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Orders load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapka koi order nahi hai.';return}data.forEach(o=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent=purchaseInfo(o).game+' · '+purchaseInfo(o).summary+' · '+o.order_number+' · Rs. '+Number(o.total||0).toLocaleString('en-PK');const st=document.createElement('small');st.textContent='Status: '+String(o.status||'pending').toUpperCase()+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');d.append(h,st);addOrderTools(d,o);const status=String(o.status||'').toLowerCase();if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.style.color='#ffcf70';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF STORE support.');d.appendChild(reason)}box.appendChild(d)});maybeAutoShowDeliveredReceipt(data)} async function loadMyReviews(){const box=document.getElementById('myReviewsList');if(!box)return;box.textContent='Loading reviews...';const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,rating,review_text,is_approved,admin_reply,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Reviews load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapne koi review submit nahi kiya.';return}data.forEach(r=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent='★'.repeat(Number(r.rating)||0)+' · '+(r.is_approved?'Published':'Pending admin approval');const p=document.createElement('p');p.textContent=r.review_text;d.append(h,p);if(r.admin_reply){const reply=document.createElement('div');reply.className='reply';reply.textContent='AF STORE Reply: '+r.admin_reply;d.appendChild(reply)}box.appendChild(d)})}
 supabaseClient.auth.onAuthStateChange((_event,session)=>{afCurrentUser=session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(document.getElementById('afAccountModal').classList.contains('open'))showCustomerDashboard()}else{stopCustomerOrderRealtime();afSavedPubgIds=[];syncCheckoutAccount();document.getElementById('accountDashboardView').style.display='none';document.getElementById('accountAuthView').style.display='block';const authTabs=document.querySelector('.afAuthTabs');if(authTabs)authTabs.style.display='grid';document.getElementById('accountTitle').textContent='CUSTOMER LOGIN';document.getElementById('accountSubtitle').textContent='Login karein ya naya account banayein.'}});
-supabaseClient.auth.getSession().then(({data})=>{afCurrentUser=data.session?.user||null;syncAccountNav();if(afCurrentUser)startCustomerOrderRealtime();else if(friendToken){openAccount();showAuthMode('signup')}});
+supabaseClient.auth.getSession().then(({data})=>{afCurrentUser=data.session?.user||null;syncAccountNav();if(afCurrentUser){startCustomerOrderRealtime();if(friendToken){openAccount();Q('inviteBox').open=true}}else if(friendToken){openAccount();showAuthMode('signup')}});
 
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
 document.getElementById('year').textContent=new Date().getFullYear();themeToggle(false);languageToggle(false);renderProducts();getPacks();loadOffer();updateCart();loadGuestReviews();setInterval(tickSales,1000);
