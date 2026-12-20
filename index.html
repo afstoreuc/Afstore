@@ -320,7 +320,20 @@ body .hero.crownHero .heroPoster{width:auto;height:100%;max-width:100%;inset:0 0
 #checkoutCreditRow,#cartCreditRow{color:#80e6a0;gap:6px;justify-content:space-between}
 .light :is(#checkoutCreditRow,#cartCreditRow,#checkoutDiscountRow){color:#146139!important}
 #paymentFields{min-width:0}
-</style></head>
+</style><style>
+#paymentInfo .tillPanel{align-items:center;flex-wrap:wrap;gap:12px;padding:10px}
+.tillPanel>img{flex:none}
+.tillDetails{display:grid;flex:1 1 110px;min-width:0;gap:5px;text-align:center;line-height:1.3;font-size:13px;overflow-wrap:anywhere}
+.tillBrand{background:#ffda35;color:#191300;font-weight:900;border-radius:6px;padding:5px 2px;font-size:12px}
+.tillDetails .tillLabel{font-size:10px;font-weight:900;letter-spacing:1.5px;margin-top:2px;color:#ff998e}
+.light .tillDetails .tillLabel{color:#a4211c}
+#paymentInfo .tillDetails strong{font-size:17px;letter-spacing:.6px;font-variant-numeric:tabular-nums;line-height:1.1;user-select:all}
+.tillHelp{margin-top:9px;font-size:13px;line-height:1.55}
+.tillHelp b{white-space:nowrap}
+@media(max-width:380px){#paymentInfo .tillPanel{gap:7px;padding:7px}.tillDetails{flex-basis:96px;font-size:12px}#paymentInfo .tillDetails strong{font-size:15px;letter-spacing:0}.tillBrand{font-size:11px}}
+@media(max-width:344px){#paymentInfo:has(.tillPanel){padding-inline:4px}#paymentInfo .tillPanel{padding-inline:3px;gap:4px}.tillPanel{justify-content:center}}
+</style>
+</head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF STORE Home"><img src="af-media/af-logo-dark.webp" alt="AF STORE logo"></a>
@@ -743,7 +756,11 @@ function fillMethods(){
 function showPaymentDetails(){
  const m=payMethods.find(x=>x.name===Q('payment').value),box=Q('paymentInfo');
  if(!m){box.textContent='Payment temporarily unavailable';return}
- box.innerHTML='<b>'+escapeHtml(m.name)+'</b><br>'+escapeHtml(m.title)+'<br><strong>'+escapeHtml(m.account)+'</strong>'+(m.qr?'<div class="qrPayment"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR"></div>':'');
+ const till=m.qr&&m.name.trim().toLowerCase()==='jazzcash till id';
+ const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
+ const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':'';
+ const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'';
+ box.innerHTML='<b>'+escapeHtml(m.name)+'</b>'+(till?'':'<br>'+recipient+'<br><strong>'+account+'</strong>')+(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':'')+help;
  if(m.logo_enabled&&m.logo){
  const logo=document.createElement('img');logo.alt='';logo.style.cssText='display:inline-block;vertical-align:middle;width:56px;height:40px;object-fit:contain;background:white;border-radius:8px;padding:4px;margin:0 9px 6px 0';
  logo.onerror=()=>logo.remove();logo.src=imagePath(m.logo);box.prepend(logo)
