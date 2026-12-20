@@ -441,18 +441,32 @@ async function phoneAlert(o){
  const game=gameTitle(ledger.find(l=>l.order_id===o.id)?.game||o.items?.[0]?.game||'PUBG Mobile');
  await worker.showNotification('AF STORE · New order',{body:game+' · '+o.order_number,icon:'./android-chrome-192x192.png',tag:'af-admin-'+o.order_number,data:{order:o.order_number},vibrate:[220,120,220],silent:false});
 }
+let pulseBuffer,pulsePlaying;
+const pulseURL='./af-media/order-pulse.mp3';
 function unlockSound(){
  if(!soundOn||!window.AudioContext)return;
- try{if(!sctx)sctx=new AudioContext();if(sctx.state==='suspended')sctx.resume().catch(console.warn)}catch{}
+ try{if(!sctx)sctx=new AudioContext();
+ if(!pulseBuffer)pulseBuffer=fetch(pulseURL).then(r=>{if(!r.ok)throw Error('Audio');return r.arrayBuffer()}).then(bytes=>sctx.decodeAudioData(bytes)).catch(()=>{pulseBuffer=null;return null});
+ if(sctx.state==='suspended')sctx.resume().catch(console.warn)}catch{}
 }
 document.addEventListener('click',unlockSound,true);
 document.addEventListener('keydown',unlockSound,true);
 function toggleSound(){
  soundOn=!soundOn;
  try{localStorage.setItem('af_sound',soundOn?'on':'off')}catch{}
- if(soundOn){unlockSound();chime()}opMenu()
+ if(soundOn){unlockSound();chime()}else if(pulsePlaying){pulsePlaying.stop();pulsePlaying=null}opMenu()
 }
-function chime(){
+async function chime(){
+ if(!soundOn)return;
+ unlockSound();
+ const buffer=await pulseBuffer;
+ if(!soundOn)return;
+ if(!buffer){fallbackChime();return}
+ if(pulsePlaying)pulsePlaying.stop();
+ const source=sctx.createBufferSource();source.buffer=buffer;source.connect(sctx.destination);
+ source.onended=()=>{if(pulsePlaying===source)pulsePlaying=null};pulsePlaying=source;source.start()
+}
+function fallbackChime(){
  if(!soundOn||!sctx)return;
  [660,880,1175,880,1175].forEach((hz,i)=>{
  const a=sctx.createOscillator(),g=sctx.createGain(),t=sctx.currentTime+i*.22;
@@ -1001,7 +1015,7 @@ function orderCard(o){
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
       <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}${o.promo_code?" · "+esc(o.promo_code):""}</div></div>
     </div>
-    ${o.screenshot_path ? `
+    ${o.payment_method==='Friend Reward'?`<div class="box"><b>🎁 Friend Reward · Rs. 0</b><p>${esc(o.payment_details)} · Payment screenshot required nahi hai. Game ID check karke delivery karein.</p></div>`:o.screenshot_path ? `
       <div class="screenshotWrap">
         <b>Payment Screenshot</b>
         <div style="margin-top:10px">

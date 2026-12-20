@@ -279,6 +279,19 @@ body .hero.crownHero .heroPoster{width:auto;height:100%;max-width:100%;inset:0 0
 .light .successPoster :is(.successClose,.successOrder,.infoRow,.secondary){background:#fffefa;color:#392805;border-color:#c3a665}
 .light .successPoster .successCheck{background:#117739;border-color:#b6ebc6;box-shadow:0 4px 18px #13904226}
 .successOrder strong{overflow-wrap:anywhere}
+</style><style>
+.price .oldRate{font-size:.72em;font-weight:500;color:var(--muted);margin-right:6px}
+.price .bestRate{color:#79ec9e;white-space:nowrap}
+.light .price .bestRate{color:#076332}
+.price .rateLabel{display:block;font-size:12px;margin-top:4px;line-height:1.45}
+#giftChoices{display:grid;gap:10px;margin-top:12px}
+#giftChoices label{display:grid;gap:6px;font-weight:700;font-size:14px}
+#giftChoices :is(input,select){width:100%;min-width:0;background:var(--picker);color:var(--pickerInk);padding:12px;border:1px solid var(--pickerLine);border-radius:10px;font:inherit}
+#giftForm[hidden],#welcomeOffer[hidden]{display:none!important}
+#giftForm,#giftFields{display:grid;gap:10px;min-width:0}
+#giftChoices select{white-space:normal}
+#giftMessage{overflow-wrap:anywhere}
+#welcomeOffer{padding:12px 15px;border:1px solid var(--pickerLine);border-radius:12px;color:var(--gold2);background:var(--picker);font-weight:bold;font-size:14px;margin:12px auto}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -438,7 +451,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 </section>
 <style>
 #games,#otherPacks,#packs{scroll-margin-top:90px}#games{padding:42px 0 12px}.afGames{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.afGame{padding:0 0 16px;background:linear-gradient(#201b11,#0b0b0b);border:1px solid #443821;color:white;border-radius:15px;overflow:hidden;cursor:pointer;font:inherit}.afGame img{width:100%;display:block;aspect-ratio:1.4;object-fit:cover;object-position:center 24%;margin-bottom:14px}.afGame b{display:block;font-size:clamp(15px,2vw,20px);margin-bottom:4px}.afGame small{color:var(--gold2)}.afGame:hover,.afGame[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 15px #f7bd2529}#otherPacks[hidden],#packs[hidden],#afCheckoutForm[hidden]{display:none!important}@media(max-width:640px){.afGames{grid-template-columns:1fr 1fr;gap:10px}}
-</style><section id="games"><div class="wrap"><div class="sectionHead"><div class="eyebrow">AF STORE · TOP-UPS</div><h2>SELECT YOUR <span style="color:var(--gold)">GAME</span></h2></div><div class="gameTools"><input id="gameSearch" type="search" aria-label="Search games" placeholder="Search games" oninput="searchGames()"><button id="favsButton" onclick="searchGames(true)">★ <span>Favourites</span></button></div><div class="afGames"></div><p id="gameEmpty" hidden>No matching games</p></div></section>
+</style><section id="games"><div class="wrap"><div class="sectionHead"><div class="eyebrow">AF STORE · TOP-UPS</div><h2>SELECT YOUR <span style="color:var(--gold)">GAME</span></h2></div><div class="gameTools"><input id="gameSearch" type="search" aria-label="Search games" placeholder="Search games" oninput="searchGames()"><button id="favsButton" onclick="searchGames(true)">★ <span>Favourites</span></button></div><div id="welcomeOffer" hidden></div><div class="afGames"></div><p id="gameEmpty" hidden>No matching games</p></div></section>
 <section id="otherPacks" hidden><div class="wrap"><div class="sectionHead"><div class="eyebrow">Game top-up</div><h2 id="gameTitle"></h2><p id="gameNote" aria-live="polite"></p></div><div class="filters" id="otherFilters" style="display:none"><button class="filter active" onclick="filterGame(false)">All Packs</button><button class="filter" onclick="filterGame(true)">Popular</button></div><div class="grid" id="otherGrid"></div></div></section><section id="packs"><div class="wrap"><div class="sectionHead"><div class="eyebrow">Choose your package</div><h2><span id="pubgTitle">PUBG MOBILE</span> <span style="color:var(--gold)">TOP-UPS</span></h2><p>Choose a pack, membership or item.</p></div><div class="filters" role="group" aria-label="PUBG categories"><button class="filter" data-pack="uc" onclick="renderProducts('uc')">UC Pack</button><button class="filter" data-pack="popular" onclick="renderProducts('popular')">Popular</button><button class="filter" data-pack="prime" onclick="renderProducts('prime')">Prime</button><button class="filter" data-pack="items" onclick="renderProducts('items')">Items</button></div><div class="grid" id="productGrid"></div></div></section>
 <section id="why"><div class="wrap"><div class="sectionHead"><div class="eyebrow">The AF STORE standard</div><h2>WHY CHOOSE <span style="color:var(--gold)">AF STORE?</span></h2><p>A premium buying experience built around clarity, support and trust.</p></div><div class="whyGrid"><div class="why"><strong>01</strong><h3>Clear Pricing</h3><p>Package prices displayed upfront, with no hidden calculations.</p></div><div class="why"><strong>02</strong><h3>Personal Support</h3><p>Reach our team directly through WhatsApp for order assistance.</p></div><div class="why"><strong>03</strong><h3>Easy Ordering</h3><p>Select your package, enter your game ID and submit your order.</p></div><div class="why"><strong>04</strong><h3>Premium Gaming</h3><p>Explore PUBG Mobile UC, Free Fire Diamonds, Yalla Ludo Gold and Ludo King Coins.</p></div></div></div></section>
 
@@ -470,9 +483,9 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <section id="contact"><div class="wrap"><div class="sectionHead"><div class="eyebrow">We're here to help</div><h2>CONTACT <span style="color:var(--gold)">AF STORE</span></h2><p>Questions about UC packages or an existing order? Contact our support team.</p></div><div class="contactGrid"><div class="contactCard"><h3>AF STORE Support</h3><div id="socialLinks"></div><p>Message us with your package choice or order reference. Please never share your password or OTP.</p><div class="contactLine"><b>WHATSAPP SUPPORT</b><a href="https://wa.me/923394092090">+92 339 4092090</a></div><div class="contactLine"><b>EMAIL</b><a href="mailto:afstoreuc@gmail.com">afstoreuc@gmail.com</a></div><div class="contactLine"><b>STORE</b>AF STORE · Pakistan</div></div><div class="formCard"><h3>Quick WhatsApp Enquiry</h3><form onsubmit="quickEnquiry(event)"><div class="field"><label>Message</label><input id="qMessage" required placeholder="How can we help?"></div><button class="btn primary" type="submit" style="width:100%">MESSAGE AF STORE</button></form></div></div></div></section>
 </main>
 <footer><div class="wrap foot"><div><strong>AF STORE</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF STORE. All rights reserved.</div><div><a href="#games">Game Top-Ups</a> &nbsp;·&nbsp; <a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a></div><div class="footOwner">AF STORE Owner: Afzaal Hassan</div></div></footer>
-<div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="discountRow" style="display:none"><span>Promo Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
-<dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Apply or clear the code before payment.'" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="clearSavings()">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Promo Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="transactionRef">Transaction ID (optional)</label><input id="transactionRef" maxlength="90" autocomplete="off" placeholder="Payment reference"></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
-<div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF STORE ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password</label><input id="accountSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password</label><input id="accountConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><h3>My Profile</h3>
+<div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="discountRow" style="display:none"><span>Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
+<dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Apply or clear the code before payment.'" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="clearSavings()">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="transactionRef">Transaction ID (optional)</label><input id="transactionRef" maxlength="90" autocomplete="off" placeholder="Payment reference"></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
+<div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF STORE ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Pehli purchase par sab games aur services par 5% off. Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password</label><input id="accountSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password</label><input id="accountConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><h3>My Profile</h3>
 <div class="afProfilePhotoEditor">
   <button type="button" class="afProfilePhotoTap" onclick="document.getElementById('accountAvatarFile').click()" aria-label="Choose profile picture">
     <img id="accountAvatarPreview" class="afProfilePhotoPreview" alt="Your profile picture" style="display:none">
@@ -498,9 +511,11 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 </div><div id="afExtras">
 <details id="inviteBox" ontoggle="if(this.open)loadFriendLink()">
 <summary>Invite a Friend</summary>
-<p>Apna link share karein. Dost ka naya account email verify karne aur login ke baad count hoga.</p>
+<p>Har naye dost ko pehli purchase par sab games par 5% off. Dost ki delivered orders ki total payment Rs. 1,500 hote hi woh qualify karega.</p>
+<p><b>5 friends</b> · Rs. 160 tak ki ek service free.<br><b>10 friends</b> · 60 UC, 70 Free Fire Diamonds ya Rs. 315 tak ki ek service free.</p>
+<p>5 par claim karein ya 10 tak jama karein. Claim mein use huay friends dobara count nahi honge.</p>
 <div id="joinCount" role="status"></div>
-<div id="inviteActions" hidden>
+<div id="giftChoices"></div><div id="inviteActions" hidden>
 <input id="friendURL" aria-label="Your invite link" readonly onclick="this.select()">
 <div class="shareLine"><button type="button" class="smallBtn" onclick="copyFriendLink()">Copy Link</button>
 <a id="friendWhatsApp" class="smallBtn" target="_blank" rel="noopener noreferrer">WhatsApp</a>
@@ -671,9 +686,25 @@ function showPaymentDetails(){
  if(m.minimum||m.maximum)box.append(document.createElement('br'),'Limit · '+money(m.minimum)+' – '+(m.maximum==null?'∞':money(m.maximum)));
  const note=document.createElement('p');note.style.color='#ff967a';if(cartGrandTotal()<m.minimum||(m.maximum!=null&&cartGrandTotal()>m.maximum))note.textContent='Amount limit se bahar hai. Doosra method chunein.';box.append(note)
 }
+function rateFor(p){
+ const personal=Number(member?.personal||0),welcome=member?.welcome?5:0,flash=saleActive(p)?Number(p.sale_pct):0;
+ const rate=Math.max(personal,welcome,flash);
+ const name=flash===rate?'Flash sale':personal===rate?'Personal discount':'First purchase';
+ return {rate,name,amount:Math.max(1,p.price-Math.round(p.price*Math.round(rate*100)/10000))}
+}
+function drawRate(el,p){
+ const {rate,name,amount}=rateFor(p);
+ el.textContent=money(p.price);
+ if(rate>0&&amount<p.price)el.innerHTML='<del class="oldRate">'+money(p.price)+'</del> <span class="bestRate">'+money(amount)+'</span><small class="rateLabel">'+name+' · '+rate+'% OFF</small>';
+}
+function paintRates(){
+ document.querySelectorAll('.price[data-rate-id]').forEach(el=>{const p=catalog.find(p=>p.id===el.dataset.rateId);if(p)drawRate(el,p)});
+ const banner=Q('welcomeOffer');banner.hidden=!member?.welcome;
+ banner.textContent=member?.welcome?'🎁 Friend invite · Pehli purchase par sab games aur services par 5% OFF. Sab se bara discount apply hoga.':'';
+}
 function saleActive(p){return p.sale_pct>0&&Date.parse(p.sale_end)>Date.now()}
 function tickSales(){
- document.querySelectorAll('[data-sale-end]').forEach(s=>{const t=Math.max(0,Math.floor((Date.parse(s.dataset.saleEnd)-Date.now())/1000));s.hidden=!t;if(t)s.querySelector('time').textContent=Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s'})
+ document.querySelectorAll('[data-sale-end]').forEach(s=>{const t=Math.max(0,Math.floor((Date.parse(s.dataset.saleEnd)-Date.now())/1000));if(!t&&!s.hidden){s.hidden=true;paintRates()}if(t)s.querySelector('time').textContent=Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s'})
 }
 async function showUpdates(){
  const list=Q('updatesList');list.replaceChildren();Q('updatesDialog').showModal();
@@ -695,8 +726,8 @@ async function loadExtras(){
  refreshGameIDs();
  try{
  const [tickets,user]=await Promise.all([expectData(storeDB.from('af_tickets').select('*').eq('user_id',uid).order('created_at',{ascending:false})),expectData(storeDB.rpc('af_member'))]);
- const [authors,customer]=await Promise.all([ticketAdmins(tickets),storeDB.from('af_profiles').select('display_name,avatar_url').eq('user_id',uid).maybeSingle()]);if(afCurrentUser?.id!==uid)return;member=user;
- Q('memberStatus').textContent=[user?.vip?'★ VIP':'',user?.personal?'Personal discount '+user.personal+'%':'',user?.blocked?'Orders paused · Contact support':''].filter(Boolean).join(' · ');
+ const [authors,customer]=await Promise.all([ticketAdmins(tickets),storeDB.from('af_profiles').select('display_name,avatar_url').eq('user_id',uid).maybeSingle()]);if(afCurrentUser?.id!==uid)return;member=user;paintRates();updateCart();
+ Q('memberStatus').textContent=[user?.welcome?'First purchase · 5% off':'',user?.vip?'★ VIP':'',user?.personal?'Personal discount '+user.personal+'%':'',user?.blocked?'Orders paused · Contact support':''].filter(Boolean).join(' · ');
  const support=Q('supportCards');support.replaceChildren();
  for(const x of tickets){
  const row=document.createElement('article');row.className='afAccountItem ticketThread';
@@ -820,7 +851,7 @@ async function refreshSavings(code=''){
  const data=await expectData(storeDB.rpc('af_cart_quote',{p_cart:promoCart(),p_code:code}));
  if(version!==promoVersion)return;
  if(data.subtotal!==cartSubtotal()||data.items.some((x,i)=>x.name!==cart[i].name||x.unit_price!==cart[i].price))throw Error('Packages change hue hain. Refresh store.');
- promoCode=data.code;promoSaving=data.discount;promoEligible=data.eligible;Q('checkoutPromo').value=data.code;
+ quoteValid=true;promoCode=data.code;promoSaving=data.discount;promoEligible=data.eligible;Q('checkoutPromo').value=data.code;
  status.className='promoStatus success';status.textContent=data.discount?'✓ '+data.reason+' · '+money(data.discount)+' saved · '+cart.filter(x=>promoEligible.includes(x.id)).map(x=>x.label).join(', '):'';
  refreshCheckoutTotals();updateCart();showPaymentDetails()
  }catch(err){if(version===promoVersion){status.className='promoStatus error';status.textContent=err.message;Q('paymentInfo').textContent='Please check discount or clear code before paying.'}}
@@ -856,8 +887,9 @@ function packCard(p,service=false){
  const art=service?(image||'<div class="serviceIcon">🔥</div>'):'<div class="productImg">'+(image||'<div style="height:100%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold;text-align:center">'+label+'</div>')+'</div>';
  const sub=p.description||(p.kind==='service'?'Special Service':titleOf(p.game).toUpperCase()+' · DIGITAL PACKAGE');
  card.innerHTML=art+'<div class="'+(service?'':'productBody')+'">'+(p.popular?'<small style="color:var(--gold2);font-weight:800">★ POPULAR</small>':'')+'<h3>'+label+'</h3><div class="sub">'+escapeHtml(sub)+'</div><div class="price">'+money(p.price)+'</div><div class="productActions"><button class="smallBtn">ADD TO CART</button><button class="buyBtn">BUY NOW</button></div></div>';
+ const priceEl=card.querySelector('.price');priceEl.dataset.rateId=p.id;drawRate(priceEl,p);
  if(saleActive(p)){
- const promo=document.createElement('small');promo.className='sale';promo.dataset.saleEnd=p.sale_end;promo.innerHTML='⚡ '+p.sale_pct+'% OFF · '+money(Math.max(1,p.price-Math.round(p.price*p.sale_pct/100)))+' · <time></time>';card.querySelector('.price').after(promo)
+ const promo=document.createElement('small');promo.className='sale';promo.dataset.saleEnd=p.sale_end;promo.innerHTML='⚡ Sale ends · <time></time>';card.querySelector('.price').after(promo)
  }
  const game=p.game===gameNames[0]?'':p.game;
  card.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{if(addItem(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label)&&k)checkout()});
@@ -913,14 +945,20 @@ function addItem(id,name,price,game='',label=''){
  resetPromo(true);if(!cart.length){byId('checkoutPromo').value='';byId('checkoutPromoStatus').textContent='';byId('paymentScreenshot').value='';Q('transactionRef').value='';schemaCart=''}
  let found=cart.find(x=>x.id===id);if(found)found.qty++;else cart.push({id,name,price,qty:1,game,label});updateCart();toast(name+' added to cart');return true}
 function buyNow(id,name,price){if(addItem(id,name,price))checkout()}
-function cartSubtotal(){return cart.reduce((a,x)=>a+x.price*x.qty,0)}function cartDiscount(){return promoSaving}function cartGrandTotal(){return Math.max(0,cartSubtotal()-cartDiscount())}function updateCart(){document.getElementById('cartCount').textContent=cart.reduce((a,x)=>a+x.qty,0);const box=document.getElementById('cartItems');box.innerHTML='';if(!cart.length)box.innerHTML='<p class="note">Your cart is empty. Choose a package to get started.</p>';cart.forEach(x=>{const d=document.createElement('div');d.className='cartItem';d.innerHTML=`<div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} each${promoEligible.includes(x.id)?' · ✓ Promo':''}</small></div><div class="qty"><button onclick="changeQty('${x.id}',-1)" aria-label="Decrease quantity">−</button>${x.qty}<button onclick="changeQty('${x.id}',1)" aria-label="Increase quantity">+</button><button onclick="removeItem('${x.id}')" title="Remove">×</button></div>`;box.appendChild(d)});document.getElementById('cartSubtotal').textContent=money(cartSubtotal());document.getElementById('discountRow').style.display=promoSaving?'flex':'none';document.getElementById('discountAmount').textContent='- '+money(cartDiscount());document.getElementById('cartTotal').textContent=money(cartGrandTotal())}
+function cartSubtotal(){return cart.reduce((a,x)=>a+x.price*x.qty,0)}function cartDiscount(){
+ if(quoteValid)return promoSaving;
+ const sum=cartSubtotal();if(!sum)return 0;
+ const rate=Math.max(Number(member?.personal||0),member?.welcome?5:0);
+ const sale=cart.reduce((n,x)=>{const p=catalog.find(p=>p.id===x.id);return n+(p&&saleActive(p)?Math.round(p.price*x.qty*p.sale_pct/100):0)},0);
+ return Math.min(sum-1,Math.max(sale,Math.round(sum*Math.round(rate*100)/10000)))
+}function cartGrandTotal(){return Math.max(0,cartSubtotal()-cartDiscount())}function updateCart(){document.getElementById('cartCount').textContent=cart.reduce((a,x)=>a+x.qty,0);const box=document.getElementById('cartItems');box.innerHTML='';if(!cart.length)box.innerHTML='<p class="note">Your cart is empty. Choose a package to get started.</p>';cart.forEach(x=>{const d=document.createElement('div');d.className='cartItem';d.innerHTML=`<div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} each${promoEligible.includes(x.id)?' · ✓ Discount':''}</small></div><div class="qty"><button onclick="changeQty('${x.id}',-1)" aria-label="Decrease quantity">−</button>${x.qty}<button onclick="changeQty('${x.id}',1)" aria-label="Increase quantity">+</button><button onclick="removeItem('${x.id}')" title="Remove">×</button></div>`;box.appendChild(d)});document.getElementById('cartSubtotal').textContent=money(cartSubtotal());document.getElementById('discountRow').style.display=cartDiscount()?'flex':'none';document.getElementById('discountAmount').textContent='- '+money(cartDiscount());document.getElementById('cartTotal').textContent=money(cartGrandTotal())}
 function changeQty(id,n){resetPromo(true);const x=cart.find(x=>x.id===id);if(!x)return;x.qty+=n;if(x.qty<=0)cart=cart.filter(x=>x.id!==id);updateCart()}
 function removeItem(id){resetPromo(true);cart=cart.filter(x=>x.id!==id);updateCart()}
 function openCart(){document.getElementById('cartOverlay').classList.add('open')}function closeCart(){document.getElementById('cartOverlay').classList.remove('open')}
-let promoSaving=0,promoEligible=[],promoVersion=0,promoBusy=false;
+let quoteValid=false,promoSaving=0,promoEligible=[],promoVersion=0,promoBusy=false;
 function promoCart(){return cart.map(x=>({id:x.id,qty:x.qty}))}
 function resetPromo(clear=false){
- promoVersion++;promoCode='';promoSaving=0;promoEligible=[];promoBusy=false;
+ quoteValid=false;promoVersion++;promoCode='';promoSaving=0;promoEligible=[];promoBusy=false;
  if(clear)byId('checkoutPromo').value='';
  byId('checkoutPromoStatus').textContent='';byId('applyCode').disabled=false;
  refreshCheckoutTotals();updateCart()
@@ -939,7 +977,7 @@ async function loadOffer(){
  }
  tick();setInterval(tick,1000)
 }
-function refreshCheckoutTotals(){document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=promoSaving?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartDiscount());document.getElementById('checkoutTotal').textContent=money(cartGrandTotal())}
+function refreshCheckoutTotals(){document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=cartDiscount()?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartDiscount());document.getElementById('checkoutTotal').textContent=money(cartGrandTotal())}
 let fieldRequest=0,checkoutSchema=[],schemaCart='';
 async function loadOrderFields(){
  const version=++fieldRequest,items=promoCart(),key=JSON.stringify(items),form=byId('afCheckoutForm'),note=byId('fieldLoad'),box=byId('orderFields');
@@ -1169,6 +1207,7 @@ async function submitOrder(e){
     try{localStorage.removeItem('afstore_cart');}catch(_){}
     updateCart();
 
+    if(afCurrentUser){if(member)member.welcome=false;paintRates();loadExtras()}
     showSuccessModal(orderNo,orderItems);
     document.getElementById('trackOrderInput').value=orderNo;
   }catch(err){
@@ -1186,6 +1225,7 @@ async function submitOrder(e){
 }
 
 function showSuccessModal(orderNo,items){
+ Q('successModal').querySelector('.infoRow:last-child span').textContent='Payment approve hone par receipt yahin milegi. Order complete hone par final receipt dekhein.';
  const info=purchaseInfo({items});
  document.querySelector('#successModal .successSub').textContent=info.game+' · '+info.summary;
   document.getElementById('successOrderNo').textContent=orderNo;
@@ -1459,10 +1499,51 @@ async function loadFriendLink(){
  if(afCurrentUser?.id!==uid||seq!==inviteSeq)return;
  const url=new URL('/',location.origin);url.searchParams.set('invite',result.code);
  Q('friendURL').value=url.href;
- Q('friendWhatsApp').href='https://wa.me/?text='+encodeURIComponent('AF STORE par game top-ups ke liye mera invite link use karein. '+url.href);
- Q('joinCount').textContent='Verified friends · '+result.joined;
+ Q('friendWhatsApp').href='https://wa.me/?text='+encodeURIComponent('AF STORE par mere link se signup karein aur pehli purchase par 5% discount hasil karein. '+url.href);
+ Q('joinCount').textContent='Verified '+result.joined+' · Available '+result.ready+' · Used '+result.used;
+ drawGifts(result,uid);
  Q('inviteActions').hidden=false;
  }catch(e){if(seq===inviteSeq)Q('joinCount').textContent=e.message}
+}
+function drawGifts(result,uid){
+ const box=Q('giftChoices');box.replaceChildren();
+ const choices=(result.choices||[]).filter(p=>p.minimum<=result.ready);
+ if(!choices.length){box.textContent=result.ready<5?(5-result.ready)+' aur qualified friends chahiye.':'Abhi koi service available nahi hai.';return}
+ box.innerHTML='<form id="giftForm"><label>Choose a free service<select id="giftPack" required><option value="">Select reward</option></select></label><div id="giftFields"></div><small id="giftMessage" role="status"></small><button class="btn primary" disabled>Claim free order</button></form>';
+ const form=Q('giftForm'),pick=Q('giftPack'),fields=Q('giftFields'),msg=Q('giftMessage'),btn=form.querySelector('button');
+ for(const p of choices)pick.add(new Option(p.minimum+' · '+p.game+' · '+p.label,p.id));
+ let generation=0,selected=null;
+ pick.onchange=async()=>{
+ const n=++generation;selected=null;fields.replaceChildren();btn.disabled=true;msg.textContent='';
+ const gift=choices.find(p=>p.id===pick.value);if(!gift)return;
+ try{
+ const schema=await expectData(storeDB.rpc('af_store_fields',{p_cart:[{id:gift.id,qty:1}]}));
+ if(n!==generation||!form.isConnected)return;
+ if(!schema.length)throw Error('Game details unavailable');
+ for(const d of schema){
+ const label=document.createElement('label'),input=document.createElement(d.type==='select'?'select':'input');
+ label.textContent=d.label+(d.required?' *':'');input.name=d.id;input.required=d.required;
+ if(d.type==='select'){input.add(new Option('Select…',''));for(const v of d.options)input.add(new Option(v,v))}
+ else{input.maxLength=d.role==='player'?24:80;if(d.type==='digits'){input.inputMode='numeric';input.pattern=d.role==='player'?'[0-9]{3,24}':'[0-9]+'}}
+ label.append(input);fields.append(label)
+ }
+ msg.textContent=gift.minimum+' friends use honge · Rs. 0 · Payment ki zaroorat nahi hai.';
+ selected=gift;btn.disabled=false;
+ }catch(e){msg.textContent=e.message}
+ };
+ form.onsubmit=async e=>{
+ e.preventDefault();const gift=selected;if(!gift||btn.disabled||afCurrentUser?.id!==uid)return;
+ const values=Object.fromEntries([...fields.querySelectorAll('input,select')].map(el=>[el.name,el.value.trim()]));
+ if(!confirm(gift.game+' · '+gift.label+' · '+Object.values(values).join(' / ')+' — '+gift.minimum+' friends use karein?'))return;
+ btn.disabled=true;pick.disabled=true;
+ try{
+ const no=await expectData(storeDB.rpc('af_claim_gift',{p_pack:gift.id,p_answers:values,p_expected:gift.price,p_label:gift.label,p_game:gift.game,p_available:result.ready}));
+ if(afCurrentUser?.id!==uid)return;
+ box.replaceChildren();closeAccount();showSuccessModal(no,[{game:gift.game,label:gift.label,name:gift.label,qty:1}]);
+ Q('trackOrderInput').value=no;Q('successModal').querySelector('.infoRow:last-child span').textContent='Free reward · Rs. 0. Delivery ke baad receipt milegi.';
+ loadFriendLink();loadMyOrders();
+ }catch(err){msg.textContent=err.message;btn.disabled=false;pick.disabled=false}
+ }
 }
 async function copyFriendLink(){
  const field=Q('friendURL');if(!field.value)return;
@@ -1497,7 +1578,7 @@ function startCustomerOrderRealtime(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:`user_id=eq.${userId}`},payload=>{
       const next=payload?.new;
       if(next){toast(next.order_number+' · '+statusLabel(next.status,next));
-        maybeAutoShowDeliveredReceipt([next]);
+        maybeAutoShowDeliveredReceipt([next]);loadExtras();
         if(document.getElementById('afAccountModal')?.classList.contains('open'))loadMyOrders();
       }
     })
@@ -1619,7 +1700,7 @@ function resetPhotoInput(){
 function syncAccountNav(){
  const uid=afCurrentUser?.id||'';
  if(inviteSession!==uid){
- inviteSession=uid;inviteSeq++;Q('inviteBox').open=false;Q('inviteActions').hidden=true;Q('friendURL').value='';Q('friendWhatsApp').removeAttribute('href');Q('joinCount').textContent='';
+ member=null;paintRates();resetPromo(true);inviteSession=uid;inviteSeq++;Q('giftChoices').replaceChildren();Q('inviteBox').open=false;Q('inviteActions').hidden=true;Q('friendURL').value='';Q('friendWhatsApp').removeAttribute('href');Q('joinCount').textContent='';
  if(uid&&afCurrentUser.user_metadata?.af_invite)setTimeout(()=>{if(uid===afCurrentUser?.id)loadFriendLink()},0)
  }
   renderAccountNav();
