@@ -86,6 +86,25 @@ function switchTheme(){
 .dpControls button:disabled{opacity:.55;cursor:default}
 @media(max-width:560px){.nav{gap:4px}.top .brand{font-size:16px}.top .brand small{display:none}#adminIdentity{font-size:11px;gap:4px}#adminIdentity .afFace{width:32px;height:32px}}
 @media(max-width:375px){.top .brand{font-size:13px;max-width:47px}#adminIdentity{font-size:10px}.navRight{gap:4px}}
+</style><style>
+#friendReport{scroll-margin-top:90px;overflow-wrap:anywhere}
+#friendReport .stats{gap:9px}
+#friendReport .stat{padding:13px}
+#friendAccounts{display:grid;gap:10px;margin-top:14px}
+#friendAccounts details{min-width:0}
+#friendAccounts summary{cursor:pointer;line-height:1.6}
+#friendAccounts summary strong,.refMoney{color:var(--gold2)}
+#friendAccounts summary :is(small,span){display:block;font-size:13px}
+#friendAccounts small{color:var(--muted)}
+#friendAccounts .refReady{color:var(--green);font-weight:800}
+.refDetail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:14px;line-height:1.6}
+.refDetail h3{margin:18px 0 5px}
+.refDetail .box{margin-top:10px;background:var(--panel2)}
+.refDetail progress{display:block;accent-color:#dba317;width:100%;height:10px;margin:6px 0}
+.refMoney{font-weight:750;margin-top:7px}
+.refLink{background:none;border:0;padding:4px 0;font-weight:800;color:var(--gold2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere;text-align:left}
+.refGoal{border-left:3px solid #dda523;padding:9px 12px;background:#e7ab1917}
+#members details>.btn{display:block;margin:10px 0}
 </style></head>
 <body>
 <div id="loginView" class="login">
@@ -374,7 +393,7 @@ const sectionMap={Orders:'ordersSection',Reviews:'reviewsSection','Game Packages
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Login & Activity':'activityLog'};
 function opMenu(){
  const groups=[
- ['Business',['Overview','Orders','Customers','Reports']],
+ ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
  ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Suppliers','Costs']],
  ['Support',['Tickets','Reviews']],
  ['Account',['Security','Staff Access','Data Backup','Login & Activity']]
@@ -385,7 +404,7 @@ function opMenu(){
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Alerts ON':'Phone alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }
-async function opsTab(t){
+async function opsTab(t,focusId=""){
  closeAdminMenu();
  const jump=securityLinks[t];if(jump)t='Security';
  panelKey=t;opMenu();
@@ -400,6 +419,7 @@ async function opsTab(t){
  pl().innerHTML='<small>Loading…</small>';
  try{
  if(t==='Overview'||t==='Reports'){await showReport(t);return}
+ if(t==='Invites & Rewards')return showFriendReport(focusId);
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
  if(t==='Tickets')return await showTickets();
  if(t==='Security'){await securityPanel();if(jump&&panelKey===t)$a(jump)?.scrollIntoView();return}
@@ -513,6 +533,7 @@ function afterOrders(rows){
  }
  }
  if(!lastOrders)lastOrders=new Set();rows.forEach(o=>lastOrders.add(o.id));drawAlerts();
+ if(panelKey==='Invites & Rewards'&&!document.hidden)refreshFriends();
  if(panelKey==='Overview')showReport('Overview').catch(console.error)
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#alertBell,#alertList,#alertToast'))closeAlerts()});
@@ -607,6 +628,100 @@ async function showCosts(){
  f.pid.onchange=f.sid.onchange=draw;draw();
  form.onsubmit=async e=>{e.preventDefault();try{const id=f.pid.value;await checked(db.rpc('af_choose_cost',{pid:id,sid:f.sid.value||null,amount:+f.amount.value,pick:f.pick.checked}));await showCosts();const next=$a('costForm').elements.pid;next.value=id;next.onchange();alert('Purchase cost saved.')}catch(err){alert(err.message)}}
 }
+let friendRequest=0,friendRows=[],friendMap=new Map();
+function showFriendReport(focusId=''){
+ if(!access.admin)return;
+ pl().innerHTML=`<div id="friendReport">
+ <div class="orderHead"><div><h2>Invites & Rewards</h2><small>Verified accounts · Har dost ki linked, delivered payments Rs. 1,500 honi chahiye.</small></div>
+ <button class="btn" onclick="refreshFriends()">Refresh</button></div>
+ <div id="friendTotals" class="stats"></div>
+ <div class="field"><input id="friendSearch" type="search" placeholder="Name, email, referral code or reward order" aria-label="Find customer"></div>
+ <div class="field"><select id="friendFilter" aria-label="Filter accounts">
+ <option value="all">All customers</option><option value="invited">Invited friends</option><option value="hosts">Inviters</option><option value="progress">Below Rs. 1,500</option><option value="ready">Can claim reward</option><option value="pending">Pending rewards</option><option value="used">Reward history</option><option value="welcome">5% available</option></select></div>
+ <small id="friendUpdate" role="status">Loading…</small><div id="friendAccounts"></div></div>`;
+ $a('friendSearch').oninput=$a('friendFilter').onchange=()=>drawFriendReport();
+
+ return refreshFriends(focusId)
+}
+async function refreshFriends(focusId=''){
+ const status=$a('friendUpdate');
+ if(!access.admin||panelKey!=='Invites & Rewards'||!status)return;
+ const request=++friendRequest;
+ try{
+ const rows=await pageAll(()=>db.rpc('af_admin_friend_accounts'));
+ if(!status.isConnected||!access.admin||request!==friendRequest)return;
+ friendMap=new Map(rows.map(r=>[r.uid,{...r,friends:[],gifts:r.gifts||[]}]));
+ friendRows=[...friendMap.values()];
+ for(const r of friendRows)friendMap.get(r.inviter)?.friends.push(r);
+ for(const r of friendRows){
+ r.available=r.friends.filter(x=>!x.used_order&&x.linked_paid>=1500).length;
+ r.used=r.friends.filter(x=>x.used_order).length;
+ r.pending=r.gifts.some(g=>['pending','approved'].includes(g.state));
+ }
+ friendRows.sort((a,b)=>Number(b.pending)-Number(a.pending)||b.available-a.available||b.friends.length-a.friends.length);
+ const totals=[['Accounts',rows.length],['Linked friends',rows.filter(x=>x.inviter).length],['Can claim',friendRows.filter(r=>r.available>=5).length],['Pending rewards',sum(friendRows,r=>r.gifts.filter(g=>['pending','approved'].includes(g.state)).length)]];
+ $a('friendTotals').innerHTML=totals.map(([label,n])=>'<div class="stat"><b>'+n+'</b><small>'+label+'</small></div>').join('');
+ status.textContent='Updated '+stamp(new Date())+' · Auto refresh 30s';
+ if(focusId&&friendMap.has(focusId))$a('friendSearch').value=friendMap.get(focusId).email||focusId;
+ drawFriendReport(focusId)
+ }catch(e){if(request===friendRequest&&status.isConnected)status.textContent='Refresh failed · '+e.message}
+}
+function jumpFriend(uid){
+ if(!access.admin)return;
+ if(panelKey!=='Invites & Rewards'){opsTab('Invites & Rewards',uid);return}
+ $a('friendFilter').value='all';$a('friendSearch').value=friendMap.get(uid)?.email||uid;drawFriendReport(uid);
+ $a('friendReport').scrollIntoView({block:'start'})
+}
+function friendJump(r){
+ return '<button type="button" class="refLink" onclick="jumpFriend(\''+r.uid+'\')">'+esc(r.display_name||r.email)+'</button>'
+}
+function giftOrderLink(no){
+ return /^AF-\d{6,12}$/.test(no)?'<button class="refLink" onclick="openAlert(\''+no+'\')">'+no+'</button>':esc(no)
+}
+function friendPayment(r){
+ const paid=Number(r.linked_paid),left=Math.max(0,1500-paid);
+ return '<div class="refMoney">'+money(paid)+' / Rs. 1,500 · '+r.linked_count+' delivered</div><progress max="1500" value="'+Math.min(paid,1500)+'" aria-label="Delivered top-ups"></progress>'+
+ (r.used_order?'Used · '+giftOrderLink(r.used_order):left?money(left)+' remaining':'<b class="refReady">✓ Qualified</b>')+(+r.waiting?' · '+money(r.waiting)+' awaiting delivery':'')
+}
+function accountDetail(r){
+ const inviter=friendMap.get(r.inviter),available=r.available;
+ const discount=!r.inviter?'No referral':r.eligible?'5% available':r.first_reason==='Friend invite 5%'?'5% applied · '+money(r.first_saving)+' saved':'First purchase offer unavailable';
+ const goal=available>=10?'10 friends · 60 UC, 70 Diamonds or service up to Rs. 315':available>=5?'5 friends · Up to Rs. 160 now, or '+(10-available)+' more for Rs. 315':(5-available)+' more qualified friends for Rs. 160';
+ return `<div class="refDetail">
+ <small>Joined ${stamp(r.joined)} · Code ${esc(r.ref_code||'Not generated')}</small>
+ <p>All delivered orders · ${r.paid_count} · <b>${money(r.paid)}</b><br>Personal discount · ${Number(r.personal)}%</p>
+ <div class="box"><b>Invited by</b> ${inviter?friendJump(inviter):r.inviter?'Linked account':'—'}
+ ${r.inviter?'<br><small>Linked '+stamp(r.linked_at)+'</small>'+friendPayment(r):''}
+ <p>${discount}${r.first_order?'<br>First order · '+giftOrderLink(r.first_order)+' · '+esc(r.first_state):''}</p></div>
+ <h3>Friends · ${r.friends.length}</h3>
+ <p>${available} available · ${r.used} used · ${r.friends.length-r.used-available} in progress<br>Linked payments · ${money(sum(r.friends,x=>x.linked_paid))}</p>
+ <div class="refGoal">${goal}</div>
+ ${r.friends.map(x=>'<div class="box">'+friendJump(x)+'<br><small>'+esc(x.email)+' · Linked '+stamp(x.linked_at)+'</small>'+friendPayment(x)+'</div>').join('')}
+ <h3>Reward history · ${r.gifts.length}</h3>
+ ${r.gifts.map(g=>'<div class="box">'+giftOrderLink(g.no)+' · '+esc(g.state)+'<br><b>'+esc(g.name)+'</b> · <del>'+money(g.amount)+'</del> Rs. 0<br><small>'+esc(g.tier)+' · '+stamp(g.date)+'</small>'+(g.state==='rejected'?'<br>Friends released':'')+'</div>').join('')||'<small>No rewards claimed</small>'}</div>`
+}
+function drawFriendReport(focusId=''){
+ const box=$a('friendAccounts');if(!box||!access.admin)return;
+ const opened=new Set([...box.querySelectorAll('details[open]')].map(x=>x.dataset.uid));
+ const q=$a('friendSearch').value.trim().toLowerCase(),filter=$a('friendFilter').value;
+ const matches=friendRows.filter(r=>{
+ const pass={all:true,invited:r.inviter,hosts:r.friends.length,progress:r.inviter&&!r.used_order&&r.linked_paid<1500,ready:r.available>=5,pending:r.pending,used:r.gifts.length,welcome:r.eligible}[filter];
+ return pass&&(!q||[r.display_name,r.email,r.ref_code,r.uid,r.used_order,...r.gifts.map(g=>g.no)].join(' ').toLowerCase().includes(q))
+ });
+ const content=matches.map(r=>{
+ const open=opened.has(r.uid)||r.uid===focusId;
+ return `<details class="box" data-uid="${r.uid}" ${open?'open':''}><summary><strong>${esc(r.display_name||r.email)}</strong>${r.pending?' · Pending reward':''}
+ <small>${esc(r.email)} · ${esc(r.ref_code||'—')}</small>
+ <span class="${r.available>=5?'refReady':''}">${r.friends.length} invited · ${r.available} available · ${r.used} used${r.available>=5?' · Claim ready':''}</span>
+ </summary>${open?accountDetail(r):''}</details>`
+ }).join('')||'<div class="empty">No matching customers</div>';
+ if(box.rendered===content&&!focusId)return;
+ box.rendered=content;box.innerHTML=content;
+ for(const el of box.querySelectorAll('details'))el.ontoggle=()=>{
+ if(el.open&&!el.querySelector('.refDetail')&&el.isConnected)el.insertAdjacentHTML('beforeend',accountDetail(friendMap.get(el.dataset.uid)))
+ }
+}
+
 function drawPeople(){
  pl().innerHTML='<div class="box"><h2>Customers</h2><small>Confirmed accounts · Block pauses orders for the signed-in account. Guest purchases are shown separately in Orders.</small><div class="field"><input id="findMember" placeholder="Search name or email"></div><div id="members"></div></div>';
  function draw(){
@@ -614,7 +729,7 @@ function drawPeople(){
  $a('members').innerHTML=directory.map((u,i)=>{
  if(![u.email,u.display_name].join(' ').toLowerCase().includes(q))return '';
  const a=flags.find(x=>x.user_id===u.uid)||{},history=orders.filter(o=>o.user_id===u.uid);
- return '<details class="box"><summary>'+esc(u.display_name||u.email)+(a.vip?' ★ VIP':'')+(a.blocked?' · BLOCKED':'')+'</summary><small>'+esc(u.email)+' · '+stamp(u.joined)+'<br>'+history.length+' orders · Spent '+money(sum(history.filter(x=>x.status==='delivered'),x=>x.total))+'</small>'+history.map(x=>'<small>'+esc(x.order_number)+' · '+esc(x.status)+' · '+money(x.total)+' · '+esc(x.items?.map(it=>it.name).join(', '))+'</small>').join('')+'<form class="field" onsubmit="saveMember(event,'+i+')"><label class="check"><input type="checkbox" name="vip" '+(a.vip?'checked':'')+'>VIP badge</label><label class="check"><input type="checkbox" name="blocked" '+(a.blocked?'checked':'')+'>Block orders</label><label>Personal discount %<input name="rate" type="number" required min="0" max="99.99" step=".01" value="'+Number(a.personal||0)+'"></label><label>Internal fraud warning<input name="warning" maxlength="300" value="'+esc(a.warning)+'"></label><button class="btn primary">Save customer</button></form></details>'
+ return '<details class="box"><summary>'+esc(u.display_name||u.email)+(a.vip?' ★ VIP':'')+(a.blocked?' · BLOCKED':'')+'</summary><small>'+esc(u.email)+' · '+stamp(u.joined)+'<br>'+history.length+' orders · Spent '+money(sum(history.filter(x=>x.status==='delivered'),x=>x.total))+'</small>'+button('Invites & Rewards','jumpFriend(directory['+i+'].uid)')+history.map(x=>'<small>'+esc(x.order_number)+' · '+esc(x.status)+' · '+money(x.total)+' · '+esc(x.items?.map(it=>it.name).join(', '))+'</small>').join('')+'<form class="field" onsubmit="saveMember(event,'+i+')"><label class="check"><input type="checkbox" name="vip" '+(a.vip?'checked':'')+'>VIP badge</label><label class="check"><input type="checkbox" name="blocked" '+(a.blocked?'checked':'')+'>Block orders</label><label>Personal discount %<input name="rate" type="number" required min="0" max="99.99" step=".01" value="'+Number(a.personal||0)+'"></label><label>Internal fraud warning<input name="warning" maxlength="300" value="'+esc(a.warning)+'"></label><button class="btn primary">Save customer</button></form></details>'
  }).join('')
  }
  $a('findMember').oninput=draw;draw()
@@ -1230,6 +1345,7 @@ async function removeReview(id){
 
 let orderChannel=null,orderFeedId=0;
 async function stopOrderFeed(){
+  friendRequest++;friendRows=[];friendMap.clear();$a('friendReport')?.remove();
   lastOrders=null;const channel=orderChannel;
   orderChannel=null;
   if(channel)try{await db.removeChannel(channel)}catch(e){console.warn('Order feed cleanup failed',e)}
