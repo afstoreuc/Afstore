@@ -354,6 +354,9 @@ body.light{--bg:#faf6ee;--panel:#fff;--panel2:#eee8d8;--white:#221e16;--muted:#5
 .light .hero .secondary{background:#fffdf8;border-color:#a46e0b;color:#644000}
 .light #slideNav button{background:#fffcf3;border:1px solid #976912}
 .light #slideNav .selected{background:#855200}
+#offerAction{background:#fff8e6;color:#302000;border:1px solid #8a5700;border-radius:8px;min-height:36px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer;margin:3px auto;box-shadow:0 2px 5px #44290020}
+#offerAction:focus-visible{outline:3px solid #171006;outline-offset:2px}
+@media(max-width:520px){#offerAction{display:block;margin:7px auto 5px}}
 .light .afPromoBar{background:linear-gradient(90deg,#ffe49a,#fff4d4,#ffe49a);color:#432900;border-color:#e5c571}
 .light .afPromoBar strong{background:#ffca46;color:#2c1d00;box-shadow:inset 0 0 0 1px #ce9213}
 @media(max-width:900px){.light .heroPoster{opacity:.16;mask-image:linear-gradient(160deg,#000 0%,#0006 38%,#0003 62%,#000 100%)}.light .hero{background:radial-gradient(ellipse at 82% 18%,#ffedbe,transparent 64%),#fffdf7}}
@@ -451,7 +454,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <div id="shopNotice" hidden></div>
 <dialog id="updatesDialog"><button class="close" style="float:right" onclick="this.parentElement.close()">×</button><h2>Updates</h2><div class="noticeList" id="updatesList"></div></dialog>
 
-<div class="afPromoBar" hidden id="afBanner">🎉 SPECIAL OFFER <strong id="offerPercent"></strong> · Promo code required<small id="afuc5Countdown"></small></div>
+<div class="afPromoBar" hidden id="afBanner">🎉 SPECIAL OFFER <strong id="offerPercent"></strong> <button id="offerAction" type="button" onclick="useOfferButton()"></button><small id="afuc5Countdown"></small></div>
 <main>
 <div class="hero crownHero"><img class="heroPoster" src="af-media/af-banner-dark.webp?v=matched" alt="AF STORE featured gaming banner"><div class="wrap"><div class="heroContent">
 <div class="eyebrow">Pakistan's Premium Gaming Store</div><h1>WELCOME TO<br><span>AF STORE</span></h1>
@@ -690,7 +693,7 @@ function translateArea(node){
 }
 function languageToggle(change=true){
  if(change)urdu=!urdu;localStorage.setItem('af_lang',urdu?'ur':'en');document.documentElement.lang=urdu?'ur-Latn':'en';
- Q('langButton').textContent=urdu?'English':'Roman Urdu';Q('gameSearch').placeholder=urdu?'Game talash karein':'Search games';translateArea(document.body)
+ Q('langButton').textContent=urdu?'English':'Roman Urdu';Q('gameSearch').placeholder=urdu?'Game talash karein':'Search games';translateArea(document.body);showPublicOffer()
 }
 new MutationObserver(ms=>{if(urdu)for(const m of ms)for(const n of m.addedNodes)translateArea(n.nodeType===1?n:n.parentElement)}).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
@@ -785,7 +788,7 @@ async function showUpdates(){
  const put=msg=>{const p=document.createElement('p');p.textContent=msg;list.append(p)};
  if(design.announcement)put(design.announcement);
  for(const p of catalog.filter(saleActive))put('⚡ '+titleOf(p.game)+' · '+p.label+' · '+p.sale_pct+'% OFF');
- if(!Q('afBanner').hidden)put(Q('afBanner').textContent);
+ if(!Q('afBanner').hidden)put('🎉 SPECIAL OFFER · '+Q('offerPercent').textContent+' · '+Q('afuc5Countdown').textContent);
  if(afCurrentUser){
  try{
  const orders=await expectData(storeDB.from('orders').select('order_number,status,updated_at').eq('user_id',afCurrentUser.id).order('updated_at',{ascending:false}).limit(10));
@@ -1052,7 +1055,17 @@ function resetPromo(clear=false){
 }
 let publicOffer=null,offerSessionReady=false;
 function showPublicOffer(){
- Q('afBanner').hidden=!offerSessionReady||!publicOffer||!!(afCurrentUser&&member?.welcome==null)||(Number(publicOffer.percent)===5&&!!member?.welcome)
+ const banner=Q('afBanner'),button=Q('offerAction');
+ banner.hidden=!offerSessionReady||!publicOffer||!!(afCurrentUser&&member?.welcome==null)||(Number(publicOffer.percent)===5&&!!member?.welcome);
+ const code=afCurrentUser&&!banner.hidden?member?.offer_code:null;
+ button.hidden=banner.hidden||!!(afCurrentUser&&!code);
+ button.textContent=button.hidden?'':code?'Promo code · '+code+(urdu?'  ⧉ Copy karein':'  ⧉ Copy'):(urdu?'Promo code ke liye login karein':'Log in to see promo code');
+}
+async function useOfferButton(){
+ if(!afCurrentUser){openAccount();showAuthMode('login');return}
+ if(!member?.offer_code||Q('afBanner').hidden)return;
+ try{await navigator.clipboard.writeText(member.offer_code);toast(urdu?'Promo code copy ho gaya':'Promo code copied')}
+ catch{toast(urdu?'Code checkout par likhein':'Enter the displayed code at checkout')}
 }
 async function loadOffer(){
  const {data,error}=await supabaseClient.rpc('af_offer_banner');
@@ -1063,7 +1076,7 @@ async function loadOffer(){
  const end=Date.parse(data.expires+'T23:59:59+05:00');
  function tick(){
  const t=Math.floor((end-Date.now())/1000);
- if(t<0){publicOffer=null;banner.hidden=true;return}
+ if(t<0){publicOffer=null;showPublicOffer();return}
  byId('afuc5Countdown').textContent='Valid until '+data.expires+' · '+Math.floor(t/86400)+'d '+Math.floor(t%86400/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s'
  }
  tick();setInterval(tick,1000)
