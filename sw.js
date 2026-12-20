@@ -6,3 +6,17 @@ self.addEventListener('fetch',event=>{
  event.respondWith(fetch(r).catch(()=>new Response('<meta name="viewport" content="width=device-width"><h2>AF STORE</h2><p>Internet connect karke dobara try karein. Payment dobara na karein.</p><a href="./">Retry</a>',{headers:{'Content-Type':'text/html;charset=utf-8'}})));
  }
 });
+
+self.addEventListener('notificationclick',event=>{
+ const order=event.notification.data?.order;
+ if(!/^AF-\d{6,12}$/.test(order||''))return;
+ event.notification.close();
+ event.waitUntil((async()=>{
+  const url=new URL('./admin.html',self.registration.scope);
+  url.searchParams.set('order',order);
+  const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  const tab=tabs.find(t=>new URL(t.url).pathname===url.pathname);
+  if(tab){await tab.focus();tab.postMessage({type:'admin-order',order});return}
+  await self.clients.openWindow(url.href)
+ })());
+});

@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AF STORE | Admin Panel</title>
+<title>AF STORE | ADMIN PANEL</title>
+<link rel="manifest" href="./admin.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./favicon-96x96.png">
+<meta name="apple-mobile-web-app-title" content="AF Admin">
+<meta name="theme-color" content="#080808">
 <style>
 :root{--bg:var(--surface,#080808);--panel:var(--surface,#111);--panel2:#171717;--gold:#f6bd25;--gold2:#ffdf75;--muted:#aaa;--line:#332a19;--white:#f7f4ec;--green:#51dc82;--red:#ff7474}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,Arial,sans-serif}
@@ -110,6 +115,7 @@ function switchTheme(){
       <section id="adminProfile" hidden>
         <div id="dpInfo"></div>
         <div class="dpControls"><button class="btn red" id="dpRemove" onclick="removeDP()">✕ Remove</button><button id="dpUpdate" class="btn primary" onclick="$a('adminAvatarFile').click()">↑ Update DP</button></div>
+        <progress id="adminUpload" hidden style="accent-color:#efb224;width:100%;height:10px" aria-label="DP uploading"></progress>
         <small id="dpNote" role="status"></small>
       </section>
       <button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
@@ -377,7 +383,7 @@ function opMenu(){
  $a('opNav').innerHTML=groups.map(([name,items])=>{
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
- }).join('')+(access.admin?button(sctx?'Sound ON':'Enable sound','closeAdminMenu();toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
+ }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Alerts ON':'Phone alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }
 async function opsTab(t){
  closeAdminMenu();
@@ -401,10 +407,59 @@ async function opsTab(t){
  await showCollection(t)
  }catch(e){pl().textContent=e.message}
 }
-function toggleSound(){
- if(sctx){sctx.close();sctx=null}else{sctx=new AudioContext();sctx.resume();chime()}opMenu()
+let installOffer=null,installed=false,phoneAlerts=false,soundOn=true;
+try{
+ soundOn=localStorage.getItem('af_sound')!=='off';
+ phoneAlerts=localStorage.getItem('af_notify')==='on'&&window.Notification?.permission==='granted';
+}catch{}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
+navigator.serviceWorker?.addEventListener('message',e=>{if(access.admin&&e.data?.type==='admin-order'&&/^AF-[0-9]{6,12}$/.test(e.data.order))openAlert(e.data.order)});
+const installedAdmin=()=>installed||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installOffer=e});
+window.addEventListener('appinstalled',()=>{installed=true;installOffer=null;if(access.admin)opMenu()});
+async function installAdminApp(){
+ if(!access.admin)return;
+ const offer=installOffer;installOffer=null;
+ if(offer){try{await offer.prompt();await offer.userChoice;return}catch{}}
+ await alert('AF STORE | ADMIN PANEL — Chrome mein ⋮ → Add to Home screen → Install. iPhone par Safari → Share → Add to Home Screen.');
 }
-function chime(){if(!sctx)return;[640,920].forEach((hz,i)=>{const a=sctx.createOscillator(),g=sctx.createGain(),t=sctx.currentTime+i*.18;a.frequency.value=hz;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);a.connect(g).connect(sctx.destination);a.start(t);a.stop(t+.42)})}
+async function phoneToggle(){
+ if(!access.admin)return;
+ if(!phoneAlerts){
+ if(!('Notification' in window&&'serviceWorker' in navigator))return alert('Is browser mein phone notifications available nahi hain. App ke andar alerts chalte rahenge.');
+ try{if(await Notification.requestPermission()!=='granted')return alert('Phone alerts ke liye browser settings mein notifications allow karein.')}
+ catch{return alert('Phone alerts enable nahi huay.')}
+ }
+ phoneAlerts=!phoneAlerts;
+ try{localStorage.setItem('af_notify',phoneAlerts?'on':'off')}catch{}
+ opMenu()
+}
+async function phoneAlert(o){
+ if(!phoneAlerts||!access.admin||window.Notification?.permission!=='granted')return;
+ const worker=await navigator.serviceWorker.ready;
+ if(!phoneAlerts||!access.admin)return;
+ const game=gameTitle(ledger.find(l=>l.order_id===o.id)?.game||o.items?.[0]?.game||'PUBG Mobile');
+ await worker.showNotification('AF STORE · New order',{body:game+' · '+o.order_number,icon:'./android-chrome-192x192.png',tag:'af-admin-'+o.order_number,data:{order:o.order_number},vibrate:[220,120,220],silent:false});
+}
+function unlockSound(){
+ if(!soundOn||!window.AudioContext)return;
+ try{if(!sctx)sctx=new AudioContext();if(sctx.state==='suspended')sctx.resume().catch(console.warn)}catch{}
+}
+document.addEventListener('click',unlockSound,true);
+document.addEventListener('keydown',unlockSound,true);
+function toggleSound(){
+ soundOn=!soundOn;
+ try{localStorage.setItem('af_sound',soundOn?'on':'off')}catch{}
+ if(soundOn){unlockSound();chime()}opMenu()
+}
+function chime(){
+ if(!soundOn||!sctx)return;
+ [660,880,1175,880,1175].forEach((hz,i)=>{
+ const a=sctx.createOscillator(),g=sctx.createGain(),t=sctx.currentTime+i*.22;
+ a.frequency.value=hz;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.4,t+.015);
+ g.gain.exponentialRampToValueAtTime(.001,t+.44);a.connect(g).connect(sctx.destination);a.start(t);a.stop(t+.46)
+ })
+}
 let readSet=new Set(),alertTimer;
 try{readSet=new Set(JSON.parse(localStorage.getItem('af_seen_orders')||'[]'))}catch{}
 function readAlerts(no){
@@ -438,7 +493,7 @@ function drawAlerts(){
 function afterOrders(rows){
  const fresh=rows.filter(o=>o.status==='pending'&&!readSet.has(o.order_number)&&(!lastOrders||!lastOrders.has(o.id)));
  if(fresh.length){
- if(lastOrders)chime();
+ if(lastOrders){chime();for(const o of fresh)phoneAlert(o).catch(console.warn)}
  if($a('adminMenu').classList.contains('hidden')&&$a('alertList').classList.contains('hidden')){
  const box=$a('alertToast');box.replaceChildren(orderAlert(fresh[0]));box.classList.remove('hidden');clearTimeout(alertTimer);alertTimer=setTimeout(()=>box.classList.add('hidden'),8500)
  }
@@ -891,7 +946,7 @@ async function loadOrders(){
  const result=await supabaseClient.storage.from('Screenshot').createSignedUrls(secure.map(o=>o.screenshot_path),1800);
  for(const o of secure){o.screenshot_path=result.data?.find(r=>r.path===o.screenshot_path)?.signedUrl||'';if(!o.screenshot_path)o.privateError=true}
  }
- if(seq!==loadSeq)return;ledger=orderLedger;orders=rows;renderOrders();afterOrders(rows);
+ if(seq!==loadSeq||!access.admin)return;ledger=orderLedger;orders=rows;renderOrders();afterOrders(rows);
 }
 function renderOrders(){
   const filter=document.getElementById('filter').value;
@@ -1080,7 +1135,7 @@ function renderDP(){
  const {name,url,busy}=adminProfile;
  const photo=url?'<img class="afFace" alt="" src="'+esc(url)+'">':'<span class="afFace">AF</span>';
  const title=esc(name)+' <svg class="afSeal" viewBox="0 0 24 24" role="img" aria-label="Verified admin"><path fill="currentColor" stroke="#bd8303" stroke-width=".65" d="M12 1l3 2 3.6-.1 1.1 3.5 3 2.2-1.1 3.4 1.1 3.4-3 2.2-1.1 3.5L15 21l-3 2-3-2-3.6.1-1.1-3.5-3-2.2L2.4 12 1.3 8.6l3-2.2 1.1-3.5L9 3Z"/><path d="m7.4 12 3 3.1 6.4-6.5" fill="none" stroke="#322000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- const role='<span class="afRole">ADMIN</span>';
+ const role='<span class="afRole">'+(adminProfile.id==='881ab852-9063-41f3-8f9a-f6e03c1e5004'?'OWNER':'ADMIN')+'</span>';
  $a('adminIdentity').innerHTML=photo+'<span class="who">'+title+'<br>'+role+'</span>';
  $a('dpInfo').innerHTML=photo+'<div class="afBy">'+title+role+'</div>';
  $a('adminProfile').hidden=false;
@@ -1109,7 +1164,7 @@ async function uploadAdminAvatar(){
 async function saveDP(file){
  const p=adminProfile;
  if(!access.admin||!p||p.busy)return;
- p.busy=true;renderDP();$a('dpNote').textContent='Saving…';
+ p.busy=true;renderDP();$a('adminUpload').hidden=!file;$a('dpNote').textContent=file?'DP uploading…':'Removing…';
  try{
  let path=null,url=null;
  if(file){
@@ -1123,7 +1178,7 @@ async function saveDP(file){
  p.url=saved.avatar_url;
  $a('dpNote').textContent=file?'DP updated':'DP removed';
  }catch(e){$a('dpNote').textContent=e.message}
- finally{p.busy=false;if(p===adminProfile&&access.admin)renderDP()}
+ finally{$a('adminUpload').hidden=true;p.busy=false;if(p===adminProfile&&access.admin)renderDP()}
 }
 
 
@@ -1161,7 +1216,7 @@ async function removeReview(id){
 
 let orderChannel=null,orderFeedId=0;
 async function stopOrderFeed(){
-  const channel=orderChannel;
+  lastOrders=null;const channel=orderChannel;
   orderChannel=null;
   if(channel)try{await db.removeChannel(channel)}catch(e){console.warn('Order feed cleanup failed',e)}
 }
@@ -1173,14 +1228,16 @@ function subscribeRealtime(){
     channel.on('postgres_changes',{event:'*',schema:'public',table:'orders'},()=>{
       if(channel===orderChannel&&access.admin)loadOrders().catch(console.error);
     }).subscribe(status=>{
-      if(status==='CLOSED'&&channel===orderChannel)orderChannel=null;
+      if(channel!==orderChannel)return;
+      if(status==='SUBSCRIBED'&&access.admin)loadOrders().catch(console.error);
+      if(status==='CLOSED')orderChannel=null;
     });
   }catch(e){
     stopOrderFeed();
     console.warn('Live orders unavailable, using periodic refresh',e);
   }
 }
-setInterval(()=>{if(access.admin&&!document.hidden){loadOrders().catch(console.error);subscribeRealtime()}},60000);
+setInterval(()=>{if(access.admin&&!document.hidden){loadOrders().catch(console.error);subscribeRealtime()}},30000);
 runLogin(start);
 </script>
 </body>
