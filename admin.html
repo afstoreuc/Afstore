@@ -159,7 +159,11 @@ function brandPack(img,path){
  img.replaceWith(frame);frame.append(img)
 }
 </script>
-<style>@media(max-width:560px){.top .brand{font-size:clamp(11px,3.25vw,16px);max-width:none;white-space:nowrap;letter-spacing:0}.top #adminIdentity{font-size:10px;gap:3px}}</style></head>
+<style>@media(max-width:560px){.top .brand{font-size:clamp(11px,3.25vw,16px);max-width:none;white-space:nowrap;letter-spacing:0}.top #adminIdentity{font-size:10px;gap:3px}}</style><style>
+.afOrigin{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:7px;padding:5px 8px;vertical-align:middle;font-weight:800;background:var(--panel2);color:var(--gold2)}.afOrigin.account{color:var(--green)}
+select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!important;align-items:center;gap:12px;text-align:left;min-height:54px;white-space:normal}.afGameTrigger{min-width:170px;max-width:100%}.afGameTrigger img,.afGameRow img{width:52px;height:44px;object-fit:contain;border-radius:8px;background:var(--panel2)}.afGameTrigger span,.afGameRow span{flex:1}.afGameMarker{margin-left:auto;color:var(--gold2)}
+.afGameDialog{background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:20px;width:min(92vw,420px);padding:16px;box-shadow:0 18px 70px #0007;max-height:84vh;overflow:auto}.afGameDialog::backdrop{background:#0009;backdrop-filter:blur(4px)}.afGameHead{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:18px;color:var(--gold2)}.afGameRow{width:100%;margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:10px}.afGameRow.active{border:2px solid var(--gold2);background:var(--panel2)}.afSettingRows{display:grid;gap:9px;margin-top:15px}.afSettingRows .btn{text-align:left}#offerSettings label:not(.check){display:grid;gap:7px;margin-bottom:10px}
+</style></head>
 <body>
 <div id="loginView" class="login">
   <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
@@ -170,7 +174,7 @@ function brandPack(img,path){
       <div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div>
       <div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div>
       <button class="btn primary" style="width:100%" type="submit">LOGIN</button>
-      <div id="loginMsg"></div>
+      <button id="afPasskeyLogin" type="button" class="btn" style="width:100%;margin-top:10px" onclick="runLogin(signInAdminPasskey)">🔑 Passkey · Fingerprint / Face ID</button><div id="loginMsg"></div>
     </form>
   </div>
 </div>
@@ -397,11 +401,11 @@ function brandPack(img,path){
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script>
 const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
 let orders=[];
 let reviews=[];
 const $a=id=>document.getElementById(id),db=supabaseClient;
@@ -441,17 +445,32 @@ async function refreshGames(){
  gameList=await checked(db.from('af_games').select('*').order('sort').order('title'));
  promoGames.splice(0,promoGames.length,...gameList.map(g=>g.game));
  for(const name of ['packGame','fieldGame']){
- const select=$a(name),before=select.value;select.innerHTML=gameList.map(g=>opt(g.game,g.title,g.game===before)).join('')
+ const select=$a(name),before=select.value;select.innerHTML=gameList.map(g=>opt(g.game,g.title,g.game===before)).join('');afThemeGameSelect(select)
  }
+}
+const afGameControls=new WeakMap();
+function afThemeGameSelect(select){
+ if(afGameControls.has(select)){afGameControls.get(select)();return}
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='btn afGameTrigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-label',select.getAttribute('aria-label')||'Select game');
+ select.hidden=true;select.after(trigger);
+ const content=(box,value,name,selected,arrow)=>{box.replaceChildren();const g=gameList.find(g=>g.game===value);if(g?.poster){const img=document.createElement('img');img.src=pictureUrl(g.poster);img.alt='';box.append(img)}const label=document.createElement('span');label.textContent=name;box.append(label);const marker=document.createElement('b');marker.textContent=arrow?'⌄':selected?'✓':'○';marker.className='afGameMarker';box.append(marker)};
+ const sync=()=>{content(trigger,select.value,select.selectedOptions[0]?.textContent||'Select game',false,true);trigger.disabled=select.disabled;};
+ trigger.onclick=()=>{
+ const dialog=document.createElement('dialog');dialog.className='afGameDialog';dialog.setAttribute('aria-label','Select game');
+ const top=document.createElement('div');top.className='afGameHead';const h=document.createElement('strong');h.textContent='Select game';const close=document.createElement('button');close.type='button';close.className='btn';close.textContent='×';close.setAttribute('aria-label','Close');close.onclick=()=>dialog.close();top.append(h,close);dialog.append(top);
+ for(const option of select.options){const row=document.createElement('button');row.type='button';row.className='btn afGameRow'+(option.selected?' active':'');row.setAttribute('aria-pressed',String(option.selected));content(row,option.value,option.textContent,option.selected,false);row.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));sync();dialog.close()};dialog.append(row)}
+ dialog.addEventListener('close',()=>{dialog.remove();trigger.focus()});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});document.body.append(dialog);dialog.showModal();
+ };
+ select.addEventListener('change',sync);new MutationObserver(sync).observe(select,{childList:true,attributes:true,attributeFilter:['disabled']});afGameControls.set(select,sync);sync();
 }
 const sectionMap={Orders:'ordersSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager'};
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Login & Activity':'activityLog'};
 function opMenu(){
  const groups=[
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
- ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Website Notifications','Suppliers','Costs']],
+ ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Special Offer Banner','Website Notifications','Suppliers','Costs']],
  ['Support',['Tickets','Reviews','Email Delivery']],
- ['Account',['Security','Staff Access','Data Backup','Login & Activity']]
+ ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Login & Activity']]
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
  $a('opNav').innerHTML=groups.map(([name,items])=>{
@@ -468,6 +487,9 @@ async function opsTab(t,focusId=""){
  window.scrollTo(0,0);
  if(target!=='ops'){
   if(t==='Reviews')await loadReviews();
+  if(t==='Game Packages')await loadGamePacks();
+  if(t==='Order Fields')await loadFields();
+  if(t==='Promo Codes')await loadPromos();
   if($a(target).tagName==='DETAILS')$a(target).open=true;
   return
  }
@@ -479,10 +501,35 @@ async function opsTab(t,focusId=""){
  if(t==='Tickets')return await showTickets();
  if(t==='Email Delivery')return await showEmailDelivery();
  if(t==='Website Notifications')return await showWebsiteNotifications();
+ if(t==='Admin Panel Settings')return showAdminSettings();
+ if(t==='Special Offer Banner')return await showOfferSettings();
  if(t==='Security'){await securityPanel();if(jump&&panelKey===t)$a(jump)?.scrollIntoView();return}
  if(t==='Costs')return await showCosts();
  await showCollection(t)
  }catch(e){pl().textContent=e.message}
+}
+function showAdminSettings(){
+ if(!access.admin)return;
+ pl().innerHTML='<div class="box"><h2>Admin Panel Settings</h2><small>Device preferences and login security.</small><div class="afSettingRows">'+button('Theme · '+(document.documentElement.classList.contains('day')?'Light':'Dark'),'switchTheme();showAdminSettings()')+button('Order sound · '+(soundOn?'ON':'OFF'),'toggleSound();showAdminSettings()')+button('Background alerts · '+(phoneAlerts?'ON':'OFF'),'phoneToggle().then(showAdminSettings)')+button('Install Admin App','installAdminApp()')+button('Security / Passkeys',"opsTab('Security')")+button('Special Offer Banner',"opsTab('Special Offer Banner')")+'</div></div>';
+}
+async function showOfferSettings(){
+ if(!access.admin)return;
+ const [design,promo]=await Promise.all([checked(db.from('af_design').select('offer_title,offer_enabled').eq('id',1).single()),checked(db.from('af_promos').select('id,code,percent,expires,active').eq('code','AFUC5').maybeSingle())]);
+ if(panelKey!=='Special Offer Banner')return;
+ if(!promo){pl().innerHTML='<div class="box"><h2>Special Offer Banner</h2><p>AFUC5 promo code not found. Check Promo Codes.</p>'+button('Promo Codes',"opsTab('Promo Codes')")+'</div>';return}
+ pl().innerHTML='<div class="box"><h2>Special Offer Banner</h2><small>Change the homepage offer. Existing promo eligibility remains unchanged.</small><form class="field" id="offerSettings"><label>Banner title<input name="title" maxlength="70" required value="'+esc(design.offer_title)+'"></label><label>Discount (%)<input name="percent" type="number" min="0.01" max="99.99" step="0.01" required value="'+esc(promo.percent)+'"></label><label>Valid until (Pakistan time)<input name="expires" type="date" value="'+esc(promo.expires||'')+'"></label><label class="check"><input type="checkbox" name="enabled" '+(design.offer_enabled?'checked':'')+'> Show homepage banner</label><label class="check"><input type="checkbox" name="active" '+(promo.active?'checked':'')+'> AFUC5 promo enabled</label><small>Promo code: AFUC5 · Existing customer restrictions maintained.</small><button class="btn primary" type="submit">SAVE OFFER</button></form>'+button('Full Promo Code Settings',"opsTab('Promo Codes')")+'</div>';
+ const form=$a('offerSettings'),f=form.elements;
+ form.onsubmit=async e=>{
+ e.preventDefault();const title=f.title.value.trim();if(!title)return;
+ if(!await confirm('Save special offer and promo settings? Changes apply to future orders.'))return;
+ const submit=form.querySelector('[type=submit]');submit.disabled=true;
+ let promoSaved=false;
+ try{
+ await checked(db.from('af_promos').update({percent:Number(f.percent.value),expires:f.expires.value||null,active:f.active.checked}).eq('id',promo.id).select('id').single());promoSaved=true;
+ await checked(db.from('af_design').update({offer_title:title,offer_enabled:f.enabled.checked}).eq('id',1).select('id').single());
+ await alert('Offer settings saved.');if(panelKey==='Special Offer Banner')await showOfferSettings();
+ }catch(err){await alert((promoSaved?'Promo saved; banner settings error: ':'Offer save failed: ')+err.message)}finally{submit.disabled=false}
+ };
 }
 let installOffer=null,installed=false,phoneAlerts=false,soundOn=true;
 try{
@@ -876,7 +923,7 @@ async function setWebsiteNotice(id,published){
 async function securityPanel(){
  const factors=(await checked(db.auth.mfa.listFactors())).totp;
  if(panelKey!=='Security')return;
- pl().innerHTML='<div class="box"><h2>Security</h2><small>Authenticator app · Keep access to your phone. A verified factor is required on future admin logins.</small><div id="factorBox">'+(factors.length?'✓ Two-factor authentication active':button('Set up 2FA','enrollFactor()'))+'</div></div>';
+ pl().innerHTML='<div class="box"><h2>Security</h2><small>Authenticator app · Keep access to your phone. A verified factor is required on future admin logins.</small><div id="factorBox">'+(factors.length?'✓ Two-factor authentication active':button('Set up 2FA','enrollFactor()'))+'</div></div><div class="box"><h3>Passkey / Fingerprint / Face ID</h3><small>Use your device’s secure passkey to sign in without typing your password. Existing two-factor authentication remains required if enabled. Your device decides which unlock method is available.</small><button id="afPasskeyRegister" type="button" class="btn primary" onclick="afRegisterPasskey()">Register passkey</button></div>';
  if(!access.admin)return;
  await refreshDirectory();
  const logs=await checked(db.from('af_history').select('*').order('at_time',{ascending:false}).limit(250));if(panelKey!=='Security')return;
@@ -994,6 +1041,23 @@ $a('loginForm').addEventListener('submit',e=>{
   e.preventDefault();
   runLogin(signInAdmin);
 });
+function afPasskeyAvailable(){return !!(window.isSecureContext&&window.PublicKeyCredential&&typeof db.auth.signInWithPasskey==='function'&&typeof db.auth.registerPasskey==='function')}
+function afPasskeyError(e){return e?.code==='passkey_disabled'?'Passkeys need to be enabled in Supabase Authentication → Passkeys.':(e?.message||'Passkey could not be used. Try again or use password.')}
+async function signInAdminPasskey(){
+ const msg=$a('loginMsg'),btn=$a('afPasskeyLogin');
+ if(!afPasskeyAvailable()){msg.className='error';msg.textContent='Passkeys are unavailable in this browser. Open with Chrome or Safari over HTTPS.';return}
+ btn.disabled=true;msg.className='';msg.textContent='Opening device passkey...';
+ try{const {error}=await db.auth.signInWithPasskey();if(error)throw error;await launchPanel()}
+ catch(e){msg.className='error';msg.textContent=afPasskeyError(e)}
+ finally{btn.disabled=false}
+}
+async function afRegisterPasskey(){
+ if(!access.admin&&!access.tickets&&!access.report)return;
+ if(!afPasskeyAvailable())return alert('Passkeys are unavailable in this browser. Use Chrome or Safari over HTTPS.');
+ const b=$a('afPasskeyRegister');if(b)b.disabled=true;
+ try{await mfaGate();const {error}=await db.auth.registerPasskey();if(error)throw error;await alert('Passkey registered on your device. You can use it to sign in. Existing authenticator requirement remains active.')}
+ catch(e){await alert(afPasskeyError(e))}finally{if(b)b.disabled=false}
+}
 async function signInAdmin(){
   const msg=document.getElementById('loginMsg');msg.className='';msg.textContent='Logging in...';
   const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
@@ -1226,36 +1290,39 @@ function updateStats(){
   document.getElementById('sApproved').textContent=orders.filter(x=>x.status==='approved').length;
   document.getElementById('sDelivered').textContent=orders.filter(x=>x.status==='delivered').length;
 }
+function isGuestOrder(o){return o?.order_origin?o.order_origin==='guest':!(o?.user_id&&o?.customer_email)}
+function orderEmailEligible(o){return !!(o&&!isGuestOrder(o)&&o.customer_email&&o.order_number)}
 function orderCard(o){
+  const guest=isGuestOrder(o);
   let items=[];
   try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items||'[]')}catch(_){}
   const itemHtml=items.map(i=>`<li>${esc(i.name)} × ${esc(i.qty)} — ${money(i.line_total)}</li>`).join('');
   const created=o.created_at?new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
   const actions=[];
   if(o.status==='pending'){
-    actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ Approve Payment</button>`);
+    actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ ${guest?'Guest Payment Approved':'Account Payment Approved'}</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
   }
   if(o.status==='approved'){
-    actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 Top-Up Delivered</button>`);
+    actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 ${guest?'Guest Top-Up Delivered':'Account Top-Up Delivered'}</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">Reject</button>`);
   }
   if(o.status==='rejected'){
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','pending')">↺ Move to Pending</button>`);
   }
   if(o.status==='delivered'){
-    actions.push(`<button class="btn" onclick="resendDeliveryEmail('${o.id}')">📧 Resend Delivery Email</button>`);
+    if(orderEmailEligible(o))actions.push(`<button class="btn" onclick="resendDeliveryEmail('${o.id}')">📧 Resend Delivery Email</button>`);
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','approved')">↺ Re-open</button>`);
   }
   actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
   return `<article class="order">${ledgerInfo(o)}
     <div class="orderHead">
-      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')}</div><div class="meta">${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
+      <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')} <span class="afOrigin ${guest?'guest':'account'}">${guest?'Guest Account':'Registered Account'}</span></div><div class="meta">${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
     </div>
     <div class="grid">
       <div class="box"><b>Customer / Game</b><div style="margin-top:8px">${esc(o.field_answers?.find(a=>a.role==='name')?.label||'Name')}: ${esc(o.pubg_name)}</div><div>${esc(o.field_answers?.find(a=>a.role==='player')?.label||'Player ID')}: ${esc(o.player_id)}</div>
-      ${(o.field_answers||[]).filter(a=>a.role==='custom').map(a=>`<div style="margin-top:8px;overflow-wrap:anywhere"><b>${esc(a.pack?a.pack+' · '+a.label:a.label)}</b> · ${esc(a.value)}</div>`).join('')}<div style="margin-top:7px;overflow-wrap:anywhere">Email: ${o.customer_email?`<a href="mailto:${esc(o.customer_email)}" style="color:var(--gold2)">${esc(o.customer_email)}</a>`:`<span class="meta">Not provided</span>`}</div></div>
+      ${(o.field_answers||[]).filter(a=>a.role==='custom').map(a=>`<div style="margin-top:8px;overflow-wrap:anywhere"><b>${esc(a.pack?a.pack+' · '+a.label:a.label)}</b> · ${esc(a.value)}</div>`).join('')}<div style="margin-top:7px;overflow-wrap:anywhere">Email: ${guest?'<span class="meta">Guest · Website notifications only</span>':o.customer_email?`<a href="mailto:${esc(o.customer_email)}" style="color:var(--gold2)">${esc(o.customer_email)}</a>`:`<span class="meta">Not provided</span>`}</div></div>
       <div class="box"><b>Payment</b><div style="margin-top:8px">${esc(o.payment_method)}</div><div>${esc(o.payment_details||'')}</div></div>
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
       <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}${o.promo_code?" · "+esc(o.promo_code):""}</div></div>
@@ -1280,38 +1347,45 @@ function orderCard(o){
     ${o.status==='delivered'?`<div class="ok" style="margin-top:10px">✓ Receipt unlocked for customer. Receipt No: ${esc(o.order_number)}</div>`:''}
   </article>`;
 }
+const orderStatusBusy=new Set();
 async function setStatus(id,status){
-  const order=orders.find(o=>o.id===id);
-  if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
-  const patch={status};
-  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
-  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
-  const {error}=await supabaseClient.from('orders').update(patch).eq('id',id);
-  if(error){alert(error.message);return}
-  if(status==='approved'&&order?.status==='pending'&&order?.order_number){
-    try{const {data,error}=await supabaseClient.functions.invoke('af-mail-center',{body:{action:'payment-approved',order_number:order.order_number}});if(error||!data?.ok)alert('Payment approved. Customer email notification failed.');else if(data.skipped)console.info('Payment notification skipped',data.reason||'Already sent');}catch(_){alert('Payment approved. Customer email notification failed.')}
-  }
-  if(status==='delivered' && order?.order_number){
-    try{
-      const {data,error:emailError}=await supabaseClient.functions.invoke('send-delivery-email',{body:{order_number:order.order_number}});
-      if(emailError){console.error('Customer delivery email failed:',emailError);alert('Order Top-Up Delivered mark ho gaya, lekin customer email send nahi ho saki. Email service/configuration check karein.');}
-      else if(data?.skipped){alert('Order Top-Up Delivered mark ho gaya. Customer email available nahi thi, is liye notification skip hui.');}
-      else if(data?.ok){alert('Order Top-Up Delivered mark ho gaya aur customer ko delivery email bhej di gayi.');}
-      else{alert('Order Top-Up Delivered mark ho gaya, lekin email status confirm nahi ho saka.');}
-    }catch(emailErr){console.error('Customer delivery email failed:',emailErr);alert('Order Top-Up Delivered mark ho gaya, lekin customer email send nahi ho saki.');}
-  }
-  await loadOrders();
+ const order=orders.find(o=>o.id===id);
+ if(!order||orderStatusBusy.has(id))return;
+ orderStatusBusy.add(id);
+ try{
+ if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
+ const patch={status};
+ if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
+ if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
+ const {data:updated,error}=await db.from('orders').update(patch).eq('id',id).eq('status',order.status).select('id,status,order_number,customer_email,order_origin,user_id').maybeSingle();
+ if(error||!updated||updated.status!==status){await alert('Order status update nahi hua. '+(error?.message||'Order already changed; refresh karein.'));await loadOrders();return}
+ const action=status==='approved'&&order.status==='pending'?'payment-approved':status==='delivered'?'delivery':null;
+ if(action){
+ const message=status==='approved'?'Payment approved.':'Top-up delivered.';
+ if(isGuestOrder(updated)){await alert(message+' Guest order · Website status updated. Email required nahi hai.')}
+ else if(!orderEmailEligible(updated)){await alert(message+' Website status updated. Verified customer email available nahi hai.')}
+ else{
+ try{
+ const {data,error}=await db.functions.invoke(action==='delivery'?'send-delivery-email':'af-mail-center',{body:{...(action==='payment-approved'?{action}:{}),order_number:updated.order_number}});
+ if(error||!data?.ok&&!data?.skipped)await alert(message+' Customer email send nahi ho saki. Email Delivery check karein.');
+ else if(data?.skipped)await alert(message+' Website status updated. Email skipped: '+(data.reason||'Already sent or unavailable'));
+ else await alert(message+' Customer email request accepted.');
+ }catch(e){console.error('Customer email:',e);await alert(message+' Customer email send nahi ho saki.')}
+ }
+ }
+ await loadOrders();
+ }finally{orderStatusBusy.delete(id)}
 }
 async function resendDeliveryEmail(id){
   const order=orders.find(o=>o.id===id);
   if(!order?.order_number)return alert('Order number nahi mila.');
-  if(!order.customer_email)return alert('Is order ke sath customer email saved nahi hai.');
+  if(!orderEmailEligible(order))return alert('Guest ya email ke bagair order par email send nahi hogi.');
   if(!await confirm(`Kya ${order.customer_email} par delivery receipt dobara bhejni hai?`))return;
   try{
     const {data,error}=await supabaseClient.functions.invoke('send-delivery-email',{body:{order_number:order.order_number}});
     if(error){console.error('Delivery email resend failed:',error);alert('Email send nahi ho saki. Supabase/Resend configuration check karein.');}
-    else if(data?.ok)alert('Delivery email dobara send kar di gayi.');
     else if(data?.skipped)alert('Email skip hui: '+(data.reason||'customer email missing'));
+    else if(data?.ok)alert('Delivery email request accepted.');
     else alert('Email status confirm nahi ho saka.');
   }catch(err){console.error(err);alert('Email send karte waqt error aaya.');}
 }
@@ -1353,21 +1427,23 @@ async function chooseRejectionReason(){
   });
 }
 async function rejectOrder(id){
-  const order=orders.find(o=>o.id===id);
-  if(!order){alert('Order nahi mila. Refresh karke dobara try karein.');return;}
-  const reason=await chooseRejectionReason();
-  if(reason===null)return;
-  const {error}=await supabaseClient.from('orders').update({status:'rejected',rejection_reason:reason}).eq('id',id);
-  if(error){alert('Order reject nahi ho saka: '+error.message);return;}
-  await loadOrders();
-  if(!order.customer_email){alert('Order reject ho gaya. Customer email saved nahi thi, is liye email send nahi hui. Tracking page par rejection reason show hogi.');return;}
-  try{
-    const {data,error:emailError}=await supabaseClient.functions.invoke('send-rejection-email',{body:{order_number:order.order_number}});
-    if(emailError){console.error('Rejection email failed:',emailError);alert('Order reject ho gaya aur Tracking par reason show hogi, lekin customer email send nahi ho saki. Email service configuration check karein.');}
-    else if(data?.skipped){alert('Order reject ho gaya. Email skip hui: '+(data.reason||'customer email missing')+'. Tracking par reason show hogi.');}
-    else if(data?.ok){alert('Order reject ho gaya aur customer ko rejection email send kar di gayi.');}
-    else{alert('Order reject ho gaya, lekin email status confirm nahi ho saka. Tracking par reason show hogi.');}
-  }catch(emailErr){console.error('Rejection email failed:',emailErr);alert('Order reject ho gaya aur Tracking par reason show hogi, lekin customer email send nahi ho saki.');}
+ const order=orders.find(o=>o.id===id);
+ if(!order||orderStatusBusy.has(id))return;
+ orderStatusBusy.add(id);
+ try{
+ const reason=await chooseRejectionReason();if(reason===null)return;
+ const {data:updated,error}=await db.from('orders').update({status:'rejected',rejection_reason:reason}).eq('id',id).eq('status',order.status).select('id,status,order_number,customer_email,order_origin,user_id').maybeSingle();
+ if(error||!updated||updated.status!=='rejected'){await alert('Order reject nahi hua: '+(error?.message||'Order already changed; refresh karein.'));await loadOrders();return}
+ await loadOrders();
+ if(isGuestOrder(updated)){await alert('Guest order rejected. Website par rejection reason updated. Email required nahi hai.');return}
+ if(!orderEmailEligible(updated)){await alert('Order rejected. Website par reason updated. Verified email available nahi hai.');return}
+ try{
+ const {data,error}=await db.functions.invoke('send-rejection-email',{body:{order_number:updated.order_number}});
+ if(error||!data?.ok&&!data?.skipped)await alert('Order rejected. Customer email send nahi ho saki. Website par reason updated.');
+ else if(data?.skipped)await alert('Order rejected. Email skipped: '+(data.reason||'Already sent or unavailable'));
+ else await alert('Order rejected. Customer email request accepted.');
+ }catch(e){console.error(e);await alert('Order rejected. Customer email send nahi ho saki. Website par reason updated.')}
+ }finally{orderStatusBusy.delete(id)}
 }
 async function deleteOrder(id){
   const order=orders.find(o=>o.id===id);
