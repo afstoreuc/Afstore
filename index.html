@@ -819,14 +819,15 @@ function searchGames(toggle=false){
 function paymentLogo(m){
  const name=m.name.trim().toLowerCase(),wrap=document.createElement('span');
  wrap.className='payLogo';
- const brand=name.startsWith('jazzcash')?'JazzCash':name==='easypaisa'?'Easypaisa':m.name;
- const local=name.startsWith('jazzcash')?'af-media/jazzcash-official.png':name==='easypaisa'?'af-media/easypaisa-official.png':'';
+ const brand=name==='jazzcash till id'?'JazzCash Business':name.startsWith('jazzcash')?'JazzCash':name==='easypaisa'?'Easypaisa':m.name;
+ const local=name==='jazzcash till id'?'af-media/jazzcash-business-official.png':name.startsWith('jazzcash')?'af-media/jazzcash-official.png':name==='easypaisa'?'af-media/easypaisa-official.png':'';
  const path=local||(m.logo_enabled&&m.logo?imagePath(m.logo):'');
  const fallback=()=>{const t=document.createElement('span');t.className='payLogoFallback';t.textContent=brand;wrap.replaceChildren(t)};
  if(path){const img=document.createElement('img');img.alt='';img.decoding='async';img.onerror=fallback;img.src=path;wrap.append(img)}else fallback();
  return wrap
 }
-function paymentName(m){const t=document.createElement('span');t.className='payChoiceName';t.textContent=m?.name||'No payment methods available';return t}
+function paymentDisplayName(m){return m?.name?.trim().toLowerCase()==='jazzcash till id'?'JazzCash Business · Till ID':m?.name||'No payment methods available'}
+function paymentName(m){const t=document.createElement('span');t.className='payChoiceName';t.textContent=paymentDisplayName(m);return t}
 function syncPaymentChoice(m){
  const sel=Q('payment'),trigger=Q('paymentChoiceTrigger'),dialog=Q('paymentChoiceDialog');
  if(typeof dialog.showModal!=='function')return;
@@ -850,13 +851,13 @@ function syncPaymentChoice(m){
   sel.addEventListener('invalid',e=>{e.preventDefault();trigger.focus();toast('Payment method select karein.')})
  }
  trigger.disabled=sel.disabled||!m;
- trigger.setAttribute('aria-label','Payment Method: '+(m?.name||'No payment methods available'));
+ trigger.setAttribute('aria-label','Payment Method: '+paymentDisplayName(m));
  const arrow=document.createElement('span');arrow.className='payChoiceArrow';arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');
  trigger.replaceChildren(...(m?[paymentLogo(m)]:[]),paymentName(m),arrow)
 }
 function fillMethods(){
  const sel=Q('payment'),before=sel.value;sel.replaceChildren();
- for(const m of payMethods)sel.add(new Option(m.name,m.name));
+ for(const m of payMethods)sel.add(new Option(paymentDisplayName(m),m.name));
  if(payMethods.some(m=>m.name===before))sel.value=before;
  if(!payMethods.length)sel.add(new Option('No payment methods available',''));
  sel.required=true;showPaymentDetails()
@@ -867,11 +868,11 @@ function showPaymentDetails(){
  if(!m){box.textContent='Payment temporarily unavailable';return}
  const till=m.qr&&m.name.trim().toLowerCase()==='jazzcash till id';
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
- const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':'';
+ const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':'';
  const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'';
  box.innerHTML=(till?'':'<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>')+(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':'')+help;
  const header=document.createElement('div');header.className='paySelectedHead';
- const heading=document.createElement('b');heading.className='payChoiceName';heading.textContent=m.name;
+ const heading=document.createElement('b');heading.className='payChoiceName';heading.textContent=paymentDisplayName(m);
  header.append(paymentLogo(m),heading);box.prepend(header);
  if(m.minimum||m.maximum)box.append(document.createElement('br'),'Limit · '+money(m.minimum)+' – '+(m.maximum==null?'∞':money(m.maximum)));
  const note=document.createElement('p');note.style.color='#ff967a';if(cartGrandTotal()<m.minimum||(m.maximum!=null&&cartGrandTotal()>m.maximum))note.textContent='Amount limit se bahar hai. Doosra method chunein.';box.append(note)
