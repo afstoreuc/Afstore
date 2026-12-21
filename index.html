@@ -425,13 +425,23 @@ function brandPack(img,path){
  img.replaceWith(frame);frame.append(img)
 }
 </script>
-<style>@media(max-width:480px){.receiptBrand{font-size:clamp(14px,4vw,19px);letter-spacing:.6px}.receiptTag{font-size:9px}.af-reject-brand{letter-spacing:1px;font-size:7vw}}</style><style>#afOrderAlert{background:#181714;color:#f8f2df}body.light #afOrderAlert{background:#fffdf6;color:#281e09}#afOrderAlert[data-state="rejected"]{border-color:#dc6262}#afOrderAlert[data-state="delivered"]{border-color:#37ae6f}#afOrderAlert[hidden]{display:none!important}@keyframes afOrderAlertIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}#afOrderAlert:not([hidden]){animation:afOrderAlertIn .23s ease-out}@media(prefers-reduced-motion:reduce){#afOrderAlert:not([hidden]){animation:none}}</style></head>
+<style>@media(max-width:480px){.receiptBrand{font-size:clamp(14px,4vw,19px);letter-spacing:.6px}.receiptTag{font-size:9px}.af-reject-brand{letter-spacing:1px;font-size:7vw}}</style><style>#afOrderAlert{background:#181714;color:#f8f2df}body.light #afOrderAlert{background:#fffdf6;color:#281e09}#afOrderAlert[data-state="rejected"]{border-color:#dc6262}#afOrderAlert[data-state="delivered"]{border-color:#37ae6f}#afOrderAlert[hidden]{display:none!important}@keyframes afOrderAlertIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}#afOrderAlert:not([hidden]){animation:afOrderAlertIn .23s ease-out}@media(prefers-reduced-motion:reduce){#afOrderAlert:not([hidden]){animation:none}}</style><style>
+.afGlobalSearch{position:relative;padding:0 0 10px;width:min(680px,92%);margin:0 auto}.afGlobalSearch form{display:flex;gap:7px;align-items:stretch;margin:0}
+.afGlobalSearch input{min-width:0;flex:1;border:1px solid var(--line);background:var(--panel);color:var(--white);padding:11px 13px;border-radius:11px;font-size:14px;outline:none}
+.afGlobalSearch input:focus{border-color:var(--gold2);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 23%,transparent)}
+.afSearchSubmit{background:var(--gold);color:#201500;white-space:nowrap;border:1px solid var(--gold);border-radius:11px;font-weight:800;padding:9px 14px;font-size:13px;cursor:pointer}
+.afSearchResults{position:absolute;top:calc(100% - 5px);left:0;right:0;z-index:32;background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:15px;padding:10px 12px;box-shadow:0 16px 40px #0007;max-height:min(55vh,470px);overflow:auto;overscroll-behavior:contain}
+#afSearchResults[hidden]{display:none!important}.afSearchHead{position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);padding:5px 0;border-bottom:1px solid var(--line);z-index:1}.afSearchHead strong{color:var(--gold2);font-size:13px}.afSearchClose{border:1px solid var(--line);background:var(--panel2);color:var(--white);font-size:20px;line-height:1;min-height:34px;width:34px;border-radius:9px;cursor:pointer}
+#afSearchList h3{font-size:12px;color:var(--muted);margin:13px 0 5px;text-transform:uppercase;letter-spacing:.07em}
+.afSearchRow{display:flex;width:100%;align-items:center;gap:11px;text-align:left;padding:9px 3px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--white);cursor:pointer;font:inherit;min-height:57px}.afSearchRow:hover,.afSearchRow:focus-visible{background:var(--panel2)}.afSearchRow img{width:43px;height:43px;object-fit:cover;border:1px solid var(--line);border-radius:8px;flex:none}.afSearchRow>span:first-of-type{flex:1;min-width:0}.afSearchRow b{font-size:14px;display:block;overflow-wrap:anywhere}.afSearchRow small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.afSearchPrice{color:var(--gold2);font-size:12px;white-space:nowrap}.afSearchArrow{color:var(--gold2);font-size:20px}.afSearchEmpty{font-size:14px;padding:14px 0;color:var(--muted)}.afGameSearchLink{justify-content:flex-end;margin:12px 0 16px auto}.afGameSearchLink button{background:var(--panel2);color:var(--gold2);border-color:var(--line);min-height:42px}.afSearchHighlight{outline:3px solid var(--gold)!important;outline-offset:3px;scroll-margin-top:150px}.afSearchRow:focus-visible{outline:2px solid var(--gold)}
+@media(max-width:650px){.afGlobalSearch{width:92%;padding-bottom:9px}.afGlobalSearch input{font-size:13px;padding:10px}.afSearchSubmit{padding:9px 11px}.afSearchRow{gap:7px}.afSearchRow b{font-size:13px}.afSearchRow img{width:38px;height:38px}.afSearchResults{max-height:49vh}.afGameSearchLink{justify-content:stretch}.afGameSearchLink button{width:100%}}
+</style></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
 <nav class="navlinks" id="navlinks"><a href="#games">Games</a><a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a><a href="#track-order">Track Order</a><a href="#why">Why AF TOP-UPS</a><a href="#customer-reviews">Reviews</a><a href="#contact">Contact</a></nav>
 <div class="navright"><button class="cartbtn afAccountNavBtn" id="accountNavBtn" onclick="openAccount()">LOGIN / ACCOUNT</button><button class="cartbtn" onclick="openCart()">CART <span id="cartCount">0</span></button><button class="menuBtn" onclick="document.getElementById('navlinks').classList.toggle('show')">☰</button></div>
-</div></header><style>
+</div><div class="afGlobalSearch wrap"><form id="afSearchForm" role="search" onsubmit="event.preventDefault();renderGlobalSearch(true)"><input id="gameSearch" type="search" autocomplete="off" aria-label="Search games, packages and services" aria-controls="afSearchResults" aria-expanded="false" placeholder="Search games, UC, Diamonds, services…" oninput="renderGlobalSearch(true)" onfocus="renderGlobalSearch(true)"><button class="afSearchSubmit" type="submit">🔎 <span>Search</span></button></form><div id="afSearchResults" class="afSearchResults" hidden><div class="afSearchHead"><strong id="afSearchSummary" role="status" aria-live="polite"></strong><button type="button" class="afSearchClose" onclick="closeGlobalSearch()" aria-label="Close search results">×</button></div><div id="afSearchList"></div></div></div></header><style>
 @media(max-width:650px){header .nav{gap:4px;width:96%}header .navright{gap:5px}header .brand img{width:52px;height:50px}header .navright button{font-size:clamp(11px,3vw,14px);white-space:nowrap;padding:10px 7px}header .afAccountNavBtn{max-width:40vw;overflow:hidden}}
 .quickTools{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:10px 4%;background:#14120d;border-bottom:1px solid var(--line)}
 .quickTools button,.gameTools button,.noticeList button,.toolsButton{background:#211d14;color:var(--gold2);border:1px solid #544121;border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
@@ -587,7 +597,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 </section>
 <style>
 #games,#otherPacks,#packs{scroll-margin-top:90px}#games{padding:42px 0 12px}.afGames{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.afGame{padding:0 0 16px;background:linear-gradient(#201b11,#0b0b0b);border:1px solid #443821;color:white;border-radius:15px;overflow:hidden;cursor:pointer;font:inherit}.afGame img{width:100%;display:block;aspect-ratio:1.4;object-fit:cover;object-position:center 24%;margin-bottom:14px}.afGame b{display:block;font-size:clamp(15px,2vw,20px);margin-bottom:4px}.afGame small{color:var(--gold2)}.afGame:hover,.afGame[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 15px #f7bd2529}#otherPacks[hidden],#packs[hidden],#afCheckoutForm[hidden]{display:none!important}@media(max-width:640px){.afGames{grid-template-columns:1fr 1fr;gap:10px}}
-</style><section id="games"><div class="wrap"><div class="sectionHead"><div class="eyebrow">AF TOP-UPS · TOP-UPS</div><h2>SELECT YOUR <span style="color:var(--gold)">GAME</span></h2></div><div class="gameTools"><input id="gameSearch" type="search" aria-label="Search games" placeholder="Search games" oninput="searchGames()"><button id="favsButton" onclick="searchGames(true)">★ <span>Favourites</span></button></div><div class="balanceNotice" id="gameCredit" hidden></div><div id="welcomeOffer" hidden></div><div class="afGames"></div><p id="gameEmpty" hidden>No matching games</p></div></section>
+</style><section id="games"><div class="wrap"><div class="sectionHead"><div class="eyebrow">AF TOP-UPS · TOP-UPS</div><h2>SELECT YOUR <span style="color:var(--gold)">GAME</span></h2></div><div class="gameTools afGameSearchLink"><button type="button" onclick="openGlobalSearch()">🔎 <span>Search games, packs &amp; services</span></button></div><div class="balanceNotice" id="gameCredit" hidden></div><div id="welcomeOffer" hidden></div><div class="afGames"></div><p id="gameEmpty" hidden>No matching games</p></div></section>
 <section id="otherPacks" hidden><div class="wrap"><div class="sectionHead"><div class="eyebrow">Game top-up</div><h2 id="gameTitle"></h2><p id="gameNote" aria-live="polite"></p></div><div class="filters" id="otherFilters" style="display:none"><button class="filter active" onclick="filterGame(false)">All Packs</button><button class="filter" onclick="filterGame(true)">Popular</button></div><div class="grid" id="otherGrid"></div></div></section><section id="packs"><div class="wrap"><div class="sectionHead"><div class="eyebrow">Choose your package</div><h2><span id="pubgTitle">PUBG MOBILE</span> <span style="color:var(--gold)">TOP-UPS</span></h2><p>Choose a pack, membership or item.</p></div><div class="filters" role="group" aria-label="PUBG categories"><button class="filter" data-pack="uc" onclick="renderProducts('uc')">UC Pack</button><button class="filter" data-pack="popular" onclick="renderProducts('popular')">Popular</button><button class="filter" data-pack="prime" onclick="renderProducts('prime')">Prime</button><button class="filter" data-pack="items" onclick="renderProducts('items')">Items</button></div><div class="grid" id="productGrid"></div></div></section>
 <section id="why"><div class="wrap"><div class="sectionHead"><div class="eyebrow">The AF TOP-UPS standard</div><h2>WHY CHOOSE <span style="color:var(--gold)">AF TOP-UPS?</span></h2><p>A premium buying experience built around clarity, support and trust.</p></div><div class="whyGrid"><div class="why"><strong>01</strong><h3>Clear Pricing</h3><p>Package prices displayed upfront, with no hidden calculations.</p></div><div class="why"><strong>02</strong><h3>Personal Support</h3><p>Reach our team directly through WhatsApp for order assistance.</p></div><div class="why"><strong>03</strong><h3>Easy Ordering</h3><p>Select your package, enter your game ID and submit your order.</p></div><div class="why"><strong>04</strong><h3>Premium Gaming</h3><p>Explore PUBG Mobile UC, Free Fire Diamonds, Yalla Ludo Gold and Ludo King Coins.</p></div></div></div></section>
 
@@ -757,7 +767,7 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let WA='923394092090';
 const storeDB=supabaseClient, Q=id=>document.getElementById(id);
-let activeGames=[],payMethods=[],design={},otherIDs=[],installEvent,slideTimer,onlyFav=false,member=null,noticeOrders=[];
+let activeGames=[],payMethods=[],design={},otherIDs=[],installEvent,slideTimer,member=null,noticeOrders=[];
 const favs=new Set(JSON.parse(localStorage.getItem('af_favourites')||'[]'));
 const imagePath=p=>!p?'':p.startsWith('af-media/')?p:storeDB.storage.from('af-community-media').getPublicUrl(p).data.publicUrl;
 const getGame=g=>activeGames.find(x=>x.game===g);
@@ -815,7 +825,7 @@ function translateArea(node){
 }
 function languageToggle(change=true){
  if(change)urdu=!urdu;localStorage.setItem('af_lang',urdu?'ur':'en');document.documentElement.lang=urdu?'ur-Latn':'en';
- Q('langButton').textContent=urdu?'English':'Roman Urdu';Q('gameSearch').placeholder=urdu?'Game talash karein':'Search games';translateArea(document.body);showPublicOffer()
+ Q('langButton').textContent=urdu?'English':'Roman Urdu';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);showPublicOffer()
 }
 new MutationObserver(ms=>{if(urdu)for(const m of ms)for(const n of m.addedNodes)translateArea(n.nodeType===1?n:n.parentElement)}).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
@@ -845,16 +855,51 @@ function gameTiles(){
  note.textContent=design.maintenance||g.mode==='maintenance'?'Maintenance':!pack||g.mode==='soon'?'Coming Soon':money(pack.price)+' se · '+g.eta;
  btn.append(pic,label,note);const star=document.createElement('button');star.className='favIcon';star.setAttribute('aria-label','Favourite '+g.title);
  function sync(){star.textContent=favs.has(g.game)?'★':'☆';star.setAttribute('aria-pressed',favs.has(g.game))}
- star.onclick=()=>{if(favs.has(g.game))favs.delete(g.game);else favs.add(g.game);localStorage.setItem('af_favourites',JSON.stringify([...favs]));sync();searchGames()};sync();tile.append(btn,star);grid.append(tile)
+ star.onclick=()=>{if(favs.has(g.game))favs.delete(g.game);else favs.add(g.game);localStorage.setItem('af_favourites',JSON.stringify([...favs]));sync();if(!Q('afSearchResults').hidden)renderGlobalSearch(false)};sync();tile.append(btn,star);grid.append(tile)
  }
- searchGames()
+ Q('gameEmpty').hidden=!!activeGames.length;
+ if(!activeGames.length)Q('gameEmpty').textContent='No games available right now';
+ if(!Q('afSearchResults').hidden)renderGlobalSearch(false)
 }
-function searchGames(toggle=false){
- if(toggle)onlyFav=!onlyFav;Q('favsButton').classList.toggle('on',onlyFav);
- const text=Q('gameSearch').value.toLowerCase().trim();let count=0;
- document.querySelectorAll('.afTile').forEach(t=>{const g=gameNames[+t.dataset.idx];t.hidden=!titleOf(g).toLowerCase().includes(text)||(onlyFav&&!favs.has(g));if(!t.hidden)count++});
- Q('gameEmpty').hidden=!!count
+function afSearchNormalize(value){
+ return String(value||'').toLowerCase().replace(/([0-9])([a-z])/g,'$1 $2').replace(/([a-z])([0-9])/g,'$1 $2').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bff\b/g,'free fire').replace(/\bdiamonds\b/g,'diamond').replace(/\bpacks\b/g,'pack').replace(/\bservices\b/g,'service').replace(/\s+/g,' ')
 }
+function afSearchMatches(query,haystack){
+ const words=afSearchNormalize(query).split(' ').filter(Boolean),hay=afSearchNormalize(haystack),tokens=hay.split(' ');
+ return words.every(w=>/^\d+$/.test(w)?tokens.includes(w):hay.includes(w))
+}
+function afPackCategory(p){return /\bprime\b/i.test(p.label)?'prime':/mythic emblem|first purchase|firearm material/i.test(p.label)?'items':p.kind==='pack'?'uc':'items'}
+function closeGlobalSearch(){Q('afSearchResults').hidden=true;Q('gameSearch').setAttribute('aria-expanded','false')}
+function openGlobalSearch(){Q('gameSearch').focus();renderGlobalSearch(true)}
+function afOpenPackResult(p){
+ closeGlobalSearch();Q('gameSearch').value='';
+ const idx=gameNames.indexOf(p.game);if(idx<0)return;
+ chooseGame(idx,false);if(idx===0)renderProducts(afPackCategory(p));
+ const card=Array.from(document.querySelectorAll('#productGrid [data-af-pack],#otherGrid [data-af-pack]')).find(el=>el.dataset.afPack===String(p.id)&&!el.closest('section[hidden]'));
+ if(card){card.classList.add('afSearchHighlight');card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});setTimeout(()=>card.classList.remove('afSearchHighlight'),2400)}
+ else Q(idx?'otherPacks':'packs').scrollIntoView({behavior:'smooth'})
+}
+function renderGlobalSearch(open=true){
+ const panel=Q('afSearchResults'),list=Q('afSearchList'),summary=Q('afSearchSummary'),query=Q('gameSearch').value.trim();
+ if(open){panel.hidden=false;Q('gameSearch').setAttribute('aria-expanded','true')}else if(panel.hidden)return;
+ list.replaceChildren();
+ const games=activeGames.filter(g=>!query||afSearchMatches(query,g.title+' '+g.game)).sort((a,b)=>Number(favs.has(b.game))-Number(favs.has(a.game))),packs=catalog.filter(p=>!query?p.popular:afSearchMatches(query,p.label+' '+p.game+' '+titleOf(p.game)+' '+(p.kind==='service'?'service membership':'pack topup')+' '+(p.description||'')));
+ const groups=[['Games',games,true],['Packs & Services',packs,false]];
+ summary.textContent=loadingCatalog&&!activeGames.length?'Loading catalogue…':query?games.length+packs.length+' matching results':'Explore games & popular packs';
+ if(!games.length&&!packs.length){const empty=document.createElement('p');empty.className='afSearchEmpty';empty.textContent=loadingCatalog?'Catalogue is loading.':'No matching games or packages found.';list.append(empty);return}
+ for(const [name,rows,isGame] of groups){if(!rows.length)continue;const h=document.createElement('h3');h.textContent=name;list.append(h);
+ for(const item of rows){const row=document.createElement('button');row.type='button';row.className='afSearchRow';
+ const img=document.createElement('img'),path=isGame?imagePath(item.poster||design.logo||'af-media/af-logo-dark.webp'):packPicture(item);if(path){img.src=path;img.alt='';img.loading='lazy';row.append(img)}
+ const info=document.createElement('span'),label=document.createElement('b'),note=document.createElement('small');label.textContent=isGame?(favs.has(item.game)?'★ ':'')+item.title:item.label;
+ note.textContent=isGame?(design.maintenance||item.mode==='maintenance'?'Maintenance':item.mode==='soon'||!catalog.some(p=>p.game===item.game)?'Coming Soon':item.eta||'Game'):(titleOf(item.game)+' · '+(item.kind==='service'?'Service':'Pack'));
+ info.append(label,note);row.append(info);
+ if(!isGame){const price=document.createElement('strong');price.className='afSearchPrice';price.textContent=money(item.price);row.append(price)}
+ const arrow=document.createElement('span');arrow.className='afSearchArrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');row.append(arrow);
+ row.onclick=()=>{if(isGame){closeGlobalSearch();Q('gameSearch').value='';chooseGame(gameNames.indexOf(item.game));}else afOpenPackResult(item)};list.append(row)
+ }}
+}
+document.addEventListener('click',e=>{if(!Q('afSearchResults').hidden&&!e.target.closest('.afGlobalSearch')&&!e.target.closest('.afGameSearchLink'))closeGlobalSearch()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!Q('afSearchResults').hidden){closeGlobalSearch();Q('gameSearch').blur()}});
 function paymentLogo(m){
  const name=m.name.trim().toLowerCase(),wrap=document.createElement('span');
  wrap.className='payLogo';
@@ -1219,7 +1264,7 @@ const orderGame=()=>cart[0]?.game||'';
 function packPicture(p){
  return !p.picture?'':p.picture.startsWith('af-media/')?p.picture:supabaseClient.storage.from('af-community-media').getPublicUrl(p.picture).data.publicUrl}
 function packCard(p,service=false){
- const card=document.createElement('article');card.className=service?'service':'product';
+ const card=document.createElement('article');card.className=service?'service':'product';card.dataset.afPack=String(p.id);
  const url=packPicture(p),label=escapeHtml(p.label);
  const image=url?'<img '+(service?'class="servicePoster" ':'')+'src="'+escapeHtml(url)+'" alt="'+label+'" loading="lazy">':'';
  const art=service?(image||'<div class="serviceIcon">🔥</div>'):'<div class="productImg">'+(image||'<div style="height:100%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold;text-align:center">'+label+'</div>')+'</div>';
@@ -1242,7 +1287,7 @@ function renderProducts(filter=packFilter){
  const active=btn.dataset.pack===filter;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active))
  });
  for(const p of pubg){
- const category=/\bprime\b/i.test(p.label)?'prime':/mythic emblem|first purchase|firearm material/i.test(p.label)?'items':p.kind==='pack'?'uc':'items';
+ const category=afPackCategory(p);
  if(filter==='popular'?category==='uc'&&p.popular:category===filter)grid.append(packCard(p))
  }
  if(!grid.childElementCount)grid.textContent=pubg.length?'No packs available in this category.':packState;
