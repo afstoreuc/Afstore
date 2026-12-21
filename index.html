@@ -160,6 +160,36 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 .af-reject-card:before{content:'';position:absolute;inset:7px;border:1px solid #6b501e;border-radius:10px;pointer-events:none}.af-reject-crown{font-size:35px;color:#ffdf75}.af-reject-brand{font-size:clamp(27px,7vw,39px);font-weight:1000;letter-spacing:2px;color:#ffcf43;text-shadow:0 2px 0 #5a3900,0 0 18px #e2a51c66}.af-reject-tag{font-size:11px;letter-spacing:2px;color:#e8c66f;font-weight:900}.af-reject-title{margin:17px 0 13px;padding:11px 8px;border:1px solid #e33;background:linear-gradient(90deg,#240707,#7e1010,#240707);color:#fff;font-size:clamp(20px,5vw,28px);font-weight:1000;letter-spacing:1px;text-shadow:0 0 12px #f22}.af-reject-details{border:1px solid #a8791c;border-radius:10px;padding:10px 13px;text-align:left;background:#080808d9;margin:12px 0}.af-reject-row{display:grid;grid-template-columns: minmax(120px,1fr) 1.2fr;gap:8px;padding:7px 2px;border-bottom:1px solid #4b3818}.af-reject-row:last-child{border:0}.af-reject-row b{color:#ffdf75}.af-reject-reason{margin:12px 0;padding:14px 10px;border:1px solid #d99b20;border-radius:9px;background:#090909;font-size:18px;font-weight:900}.af-reject-reason small{display:block;color:#ffcf43;letter-spacing:1px;margin-bottom:6px}.af-reject-note{padding:12px;border:1px solid #6b501e;border-radius:9px;color:#eee;font-size:13px;line-height:1.6}.af-reject-actions{display:flex;gap:10px;margin-top:14px}.af-reject-actions button{flex:1;padding:12px 8px;border:1px solid #f1c64c;border-radius:9px;font-weight:950;background:linear-gradient(135deg,#ffe18a,#c98b0b);color:#170f02;cursor:pointer}.af-reject-actions button:last-child{background:linear-gradient(135deg,#333,#090909);border-color:#aaa;color:#fff}.af-reject-footer{margin-top:16px;color:#ffdf75;font-weight:900;font-style:italic}.af-reject-card .af-reject-closex{position:absolute;right:14px;top:9px;border:0;background:transparent;color:#ffdf75;font-size:25px;cursor:pointer;z-index:2}
 @media(max-width:420px){.af-reject-card{padding:18px 12px}.af-reject-row{grid-template-columns:1fr;gap:2px}.af-reject-actions{flex-direction:column}}
 
+
+/* AF TOP-UPS branded payment picker — native select retains the order value */
+#payment[hidden],#paymentChoiceTrigger[hidden]{display:none!important}
+#paymentChoiceTrigger{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;text-align:left;min-height:64px;color:var(--pickerInk);background:var(--picker);border:1px solid var(--pickerLine);border-radius:14px;font:inherit;font-weight:800;cursor:pointer}
+#paymentChoiceTrigger:disabled{opacity:.55;cursor:not-allowed}
+.payLogo{display:grid;place-items:center;flex:0 0 76px;width:76px;height:44px;background:#fff;border:1px solid #ded9cf;border-radius:9px;overflow:hidden;color:#262626!important;box-sizing:border-box}
+.payLogo img{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}
+.payLogo .payLogoFallback{font:700 11px/1.1 Arial,sans-serif;color:#292929!important;text-align:center;padding:3px;overflow-wrap:anywhere}
+.payChoiceName{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.3;text-align:left}
+.payChoiceArrow{color:var(--gold2);font-size:18px;flex:none}
+#paymentChoiceDialog{box-sizing:border-box;width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;padding:0;margin:auto;border:1px solid var(--pickerLine);border-radius:20px;background:var(--picker);color:var(--pickerInk);box-shadow:0 24px 80px #0008}
+#paymentChoiceDialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.payChoiceInner{padding:18px}
+.payChoiceHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.payChoiceHead strong{color:var(--gold2);font-size:19px}
+.payChoiceHead button{width:40px;height:40px;flex:none;display:grid;place-items:center;background:var(--pickerActive);border:1px solid var(--pickerLine);border-radius:10px;color:inherit;font-size:24px;cursor:pointer}
+#paymentChoiceOptions{display:grid;gap:8px}
+.payChoiceRow{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:11px;background:var(--picker);border:1px solid var(--pickerLine);border-radius:13px;color:var(--pickerInk);font:inherit;font-weight:700;cursor:pointer}
+.payChoiceRow[aria-pressed=true]{background:var(--pickerActive);border-color:var(--gold2);box-shadow:inset 0 0 0 1px var(--gold2)}
+.payChoiceCheck{flex:0 0 24px;display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--pickerLine);border-radius:50%;font-size:15px;color:var(--gold2)}
+.payChoiceRow[aria-pressed=true] .payChoiceCheck{background:var(--gold2);border-color:var(--gold2);color:var(--picker)}
+#paymentChoiceTrigger:focus-visible,#paymentChoiceDialog button:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+#paymentInfo .paySelectedHead{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--pickerLine);color:var(--pickerInk)}
+#paymentInfo .paySelectedHead b{font-size:16px}
+#paymentInfo .payAccounts{display:grid;gap:10px;padding:4px 0}
+#paymentInfo .payAccounts div{display:grid;gap:4px}
+#paymentInfo .payAccounts small{color:var(--muted);font-size:12px}
+#paymentInfo .payAccounts strong{font-size:18px;letter-spacing:.3px;font-variant-numeric:tabular-nums;user-select:all;overflow-wrap:anywhere}
+#paymentInfo:has(.paySelectedHead){border:1px solid var(--pickerLine);border-radius:14px;padding:13px;background:var(--picker)}
+@media(max-width:360px){.payChoiceInner{padding:12px}.payChoiceRow{gap:9px;padding:9px}.payLogo{flex-basis:67px;width:67px}}
 </style>
 
 
@@ -584,7 +614,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <p role="status" id="resetNote"></p>
 <button type="button" id="resetExit">Cancel</button> <button id="resetSave">Update password</button>
 </form></dialog>
-<dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Apply or clear the code before payment.'" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="clearSavings()">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutCreditRow" style="display:none"><span>Reward Balance</span><b id="checkoutCreditValue"></b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div id="zeroNote" class="balanceNotice" hidden>Reward Balance · Rs. 0 payable. Payment aur screenshot ki zaroorat nahi hai.</div><div id="paymentFields"><div class="field"><label>Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="transactionRef">Transaction ID (optional)</label><input id="transactionRef" maxlength="90" autocomplete="off" placeholder="Payment reference"></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
+<dialog id="paymentChoiceDialog" aria-labelledby="paymentChoiceTitle"><div class="payChoiceInner"><div class="payChoiceHead"><strong id="paymentChoiceTitle">Payment Method</strong><button type="button" id="paymentChoiceClose" aria-label="Close payment methods">×</button></div><div id="paymentChoiceOptions"></div></div></dialog><dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID (optional)</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note">Aap apni saved PUBG IDs mein se kisi bhi account par UC le sakte hain.</p><button type="button" class="smallBtn" onclick="openAccountToManageIds()">+ Add / Manage Player IDs</button></div><div id="orderFields"></div><div class="field" id="guestEmailField"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Aapke account ki verified email par Top-Up Delivered notification bheji jayegi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Apply or clear the code before payment.'" placeholder="Enter promo code (optional)"><button class="smallBtn" type="button" id="applyCode" onclick="applyCheckoutPromo()" style="padding:10px">APPLY PROMO CODE</button><button class="smallBtn" type="button" style="margin:5px" onclick="clearSavings()">Clear</button><div id="checkoutPromoStatus"  class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutCreditRow" style="display:none"><span>Reward Balance</span><b id="checkoutCreditValue"></b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div id="zeroNote" class="balanceNotice" hidden>Reward Balance · Rs. 0 payable. Payment aur screenshot ki zaroorat nahi hai.</div><div id="paymentFields"><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="transactionRef">Transaction ID (optional)</label><input id="transactionRef" maxlength="90" autocomplete="off" placeholder="Payment reference"></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
 <div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF TOP-UPS ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Pehli purchase par sab games aur services par 5% off. Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password</label><input id="accountSignupPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password</label><input id="accountConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><div class="balanceNotice" id="accountCredit" hidden></div><h3>My Profile</h3>
 <div class="afProfilePhotoEditor">
   <button type="button" class="afProfilePhotoTap" onclick="document.getElementById('accountAvatarFile').click()" aria-label="Choose profile picture">
@@ -786,6 +816,44 @@ function searchGames(toggle=false){
  document.querySelectorAll('.afTile').forEach(t=>{const g=gameNames[+t.dataset.idx];t.hidden=!titleOf(g).toLowerCase().includes(text)||(onlyFav&&!favs.has(g));if(!t.hidden)count++});
  Q('gameEmpty').hidden=!!count
 }
+function paymentLogo(m){
+ const name=m.name.trim().toLowerCase(),wrap=document.createElement('span');
+ wrap.className='payLogo';
+ const brand=name.startsWith('jazzcash')?'JazzCash':name==='easypaisa'?'Easypaisa':m.name;
+ const local=name.startsWith('jazzcash')?'af-media/jazzcash-official.png':name==='easypaisa'?'af-media/easypaisa-official.png':'';
+ const path=local||(m.logo_enabled&&m.logo?imagePath(m.logo):'');
+ const fallback=()=>{const t=document.createElement('span');t.className='payLogoFallback';t.textContent=brand;wrap.replaceChildren(t)};
+ if(path){const img=document.createElement('img');img.alt='';img.decoding='async';img.onerror=fallback;img.src=path;wrap.append(img)}else fallback();
+ return wrap
+}
+function paymentName(m){const t=document.createElement('span');t.className='payChoiceName';t.textContent=m?.name||'No payment methods available';return t}
+function syncPaymentChoice(m){
+ const sel=Q('payment'),trigger=Q('paymentChoiceTrigger'),dialog=Q('paymentChoiceDialog');
+ if(typeof dialog.showModal!=='function')return;
+ if(!sel.hidden){
+  sel.hidden=true;trigger.hidden=false;Q('paymentChoiceLabel').htmlFor=trigger.id;
+  trigger.addEventListener('click',()=>{
+   const options=Q('paymentChoiceOptions');options.replaceChildren();
+   for(const method of payMethods){
+    const row=document.createElement('button');row.type='button';row.className='payChoiceRow';
+    const chosen=method.name===sel.value;row.setAttribute('aria-pressed',String(chosen));
+    const check=document.createElement('span');check.className='payChoiceCheck';check.setAttribute('aria-hidden','true');check.textContent=chosen?'✓':'';
+    row.append(paymentLogo(method),paymentName(method),check);
+    row.addEventListener('click',()=>{sel.value=method.name;sel.dispatchEvent(new Event('change',{bubbles:true}));dialog.close()});
+    options.append(row)
+   }
+   if(!dialog.open){dialog.showModal();trigger.setAttribute('aria-expanded','true');(options.querySelector('[aria-pressed=true]')||options.querySelector('button'))?.focus()}
+  });
+  Q('paymentChoiceClose').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+  dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');if(Q('checkoutModal').classList.contains('open')&&!trigger.disabled)trigger.focus()});
+  sel.addEventListener('invalid',e=>{e.preventDefault();trigger.focus();toast('Payment method select karein.')})
+ }
+ trigger.disabled=sel.disabled||!m;
+ trigger.setAttribute('aria-label','Payment Method: '+(m?.name||'No payment methods available'));
+ const arrow=document.createElement('span');arrow.className='payChoiceArrow';arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');
+ trigger.replaceChildren(...(m?[paymentLogo(m)]:[]),paymentName(m),arrow)
+}
 function fillMethods(){
  const sel=Q('payment'),before=sel.value;sel.replaceChildren();
  for(const m of payMethods)sel.add(new Option(m.name,m.name));
@@ -795,16 +863,16 @@ function fillMethods(){
 }
 function showPaymentDetails(){
  const m=payMethods.find(x=>x.name===Q('payment').value),box=Q('paymentInfo');
+ syncPaymentChoice(m);
  if(!m){box.textContent='Payment temporarily unavailable';return}
  const till=m.qr&&m.name.trim().toLowerCase()==='jazzcash till id';
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
  const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':'';
  const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'';
- box.innerHTML='<b>'+escapeHtml(m.name)+'</b>'+(till?'':'<br>'+recipient+'<br><strong>'+account+'</strong>')+(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':'')+help;
- if(m.logo_enabled&&m.logo){
- const logo=document.createElement('img');logo.alt='';logo.style.cssText='display:inline-block;vertical-align:middle;width:56px;height:40px;object-fit:contain;background:white;border-radius:8px;padding:4px;margin:0 9px 6px 0';
- logo.onerror=()=>logo.remove();logo.src=imagePath(m.logo);box.prepend(logo)
- }
+ box.innerHTML=(till?'':'<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>')+(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':'')+help;
+ const header=document.createElement('div');header.className='paySelectedHead';
+ const heading=document.createElement('b');heading.className='payChoiceName';heading.textContent=m.name;
+ header.append(paymentLogo(m),heading);box.prepend(header);
  if(m.minimum||m.maximum)box.append(document.createElement('br'),'Limit · '+money(m.minimum)+' – '+(m.maximum==null?'∞':money(m.maximum)));
  const note=document.createElement('p');note.style.color='#ff967a';if(cartGrandTotal()<m.minimum||(m.maximum!=null&&cartGrandTotal()>m.maximum))note.textContent='Amount limit se bahar hai. Doosra method chunein.';box.append(note)
 }
@@ -1158,6 +1226,7 @@ function refreshCheckoutTotals(){
  const free=quoteValid&&cartCredit()>0&&cartGrandTotal()===0;
  Q('paymentFields').hidden=free;Q('zeroNote').hidden=!free;
  for(const id of ['payment','paymentScreenshot','transactionRef'])Q(id).disabled=free;
+ Q('paymentChoiceTrigger').disabled=free||!payMethods.length;if(free&&Q('paymentChoiceDialog').open)Q('paymentChoiceDialog').close();
  Q('payAfter').hidden=free;
  document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartBaseDiscount());document.getElementById('checkoutTotal').textContent=money(cartGrandTotal())}
 let fieldRequest=0,checkoutSchema=[],schemaCart='';
@@ -1265,7 +1334,7 @@ function openAccountToManageIds(){
  populateGames(game);requestAnimationFrame(()=>Q('idPanel').scrollIntoView({block:'start'}))
 }
 async function loadMyPubgIds(){if(!afCurrentUser)return;const uid=afCurrentUser.id;const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(uid!==afCurrentUser?.id)return;if(error){toast('Player IDs load nahi ho sake.');return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect');if(select){const previous=select.value;select.innerHTML='';select.add(new Option('Enter manually',''));afSavedPubgIds.forEach(x=>select.add(new Option(playerInput('name')?x.player_name+' — '+x.player_id:x.player_id,x.id)));if(afSavedPubgIds.some(x=>x.id===previous)&&playerInput('player')?.value===afSavedPubgIds.find(x=>x.id===previous)?.player_id)select.value=previous;}if(Q('idGame').value==='PUBG Mobile')drawGameIDs()}
-function closeCheckout(){fieldRequest++;document.getElementById('checkoutModal').classList.remove('open')}
+function closeCheckout(){fieldRequest++;document.getElementById('checkoutModal').classList.remove('open');if(Q('paymentChoiceDialog').open)Q('paymentChoiceDialog').close()}
 async function submitOrder(e){
   e.preventDefault();
   if(!cart.length){toast('Your cart is empty');return}

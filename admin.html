@@ -56,6 +56,20 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .af-reason-dialog textarea{min-height:94px;resize:vertical}.af-reason-dialog select:focus,.af-reason-dialog textarea:focus{border-color:#f6bd25;box-shadow:0 0 0 3px #f6bd251c}
 .af-reason-actions{display:flex;gap:10px;margin-top:18px}.af-reason-actions button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--edge,#70551e);background:var(--cream,#211b10);color:var(--warm,#f8d77f);font-weight:900;cursor:pointer}.af-reason-actions .primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}
 
+
+/* Theme-aware, touch-friendly rejection reasons */
+.af-reason-dialog{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box}
+#afReasonSelect[hidden],#afReasonOptions[hidden]{display:none!important}
+#afReasonOptions{display:grid;gap:8px}
+.af-reason-dialog .afReasonRow{display:flex;align-items:center;gap:12px;min-height:52px;margin:0;padding:11px 13px;background:var(--surface,#111);color:var(--ink,#f8f2e4);border:1px solid var(--edge,#57451e);border-radius:12px;cursor:pointer;font-size:14px;font-weight:700;line-height:1.4;box-sizing:border-box}
+.afReasonRow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.afReasonRow input[type=radio]{appearance:none;flex:0 0 22px;width:22px;height:22px;padding:0;margin:0;border:1px solid var(--edge,#887040);border-radius:50%;background:transparent;display:grid;place-content:center;cursor:pointer}
+.afReasonRow input[type=radio]:checked{border:2px solid var(--gold,#f6bd25);background:var(--gold,#f6bd25)}
+.afReasonRow input[type=radio]:checked:after{content:'✓';font-size:13px;line-height:1;font-weight:900;color:var(--surface,#111)}
+.afReasonRow:has(input:checked){background:var(--cream,#30250f);border-color:var(--gold,#f6bd25);box-shadow:inset 0 0 0 1px var(--gold,#f6bd25)}
+.afReasonRow:focus-within,.af-reason-actions button:focus-visible{outline:2px solid var(--gold,#f6bd25);outline-offset:2px}
+.af-reason-actions button{min-height:46px}
+@media(max-width:360px){.af-reason-dialog{padding:16px 12px}.af-reason-dialog .afReasonRow{font-size:13px;min-height:48px}}
 </style>
 <script>
 try{if(localStorage.getItem('afAdminTheme')==='light')document.documentElement.classList.add('day')}catch{}
@@ -335,7 +349,7 @@ function brandPack(img,path){
   <div class="af-reason-dialog">
     <h3 id="afReasonTitle">✕ Reject Order – AF TOP-UPS</h3>
     <p>Customer ko rejection ki wajah isi selection ke mutabiq show hogi.</p>
-    <label for="afReasonSelect">Rejection Reason Select Karein</label>
+    <label id="afReasonLabel" for="afReasonSelect">Rejection Reason Select Karein</label>
     <select id="afReasonSelect">
       <option value="">-- Reason Select Karein --</option>
       <option>Fake Player ID</option>
@@ -345,6 +359,7 @@ function brandPack(img,path){
       <option>Payment Kam Send Ki Hai | Payment Pori Send Kare</option>
       <option value="__custom__">Custom Reason Type</option>
     </select>
+    <div id="afReasonOptions" role="radiogroup" aria-labelledby="afReasonLabel" hidden></div>
     <div id="afCustomReasonWrap" class="hidden">
       <label for="afCustomReason">Apni Custom Reason Likhein</label>
       <textarea id="afCustomReason" maxlength="500" placeholder="Rejection ki wajah type karein..."></textarea>
@@ -1251,17 +1266,38 @@ async function resendDeliveryEmail(id){
 async function chooseRejectionReason(){
   const modal=document.getElementById('afReasonModal');
   const select=document.getElementById('afReasonSelect');
+  const options=document.getElementById('afReasonOptions');
   const customWrap=document.getElementById('afCustomReasonWrap');
   const custom=document.getElementById('afCustomReason');
-  select.value='';custom.value='';customWrap.classList.add('hidden');modal.classList.add('show');
+  const cancel=document.getElementById('afReasonCancel'),confirm=document.getElementById('afReasonConfirm'),previous=document.activeElement;
+  select.value='';custom.value='';customWrap.classList.add('hidden');
+  options.replaceChildren();
+  for(const option of select.options){
+    if(!option.value)continue;
+    const row=document.createElement('label'),radio=document.createElement('input'),name=document.createElement('span');
+    row.className='afReasonRow';radio.type='radio';radio.name='afReasonChoice';radio.value=option.value;
+    name.textContent=option.textContent;row.append(radio,name);options.append(row);
+    radio.addEventListener('change',()=>{if(radio.checked){select.value=radio.value;select.dispatchEvent(new Event('change',{bubbles:true}))}})
+  }
+  select.hidden=true;options.hidden=false;modal.classList.add('show');
   return new Promise(resolve=>{
-    const cleanup=()=>{modal.classList.remove('show');select.removeEventListener('change',onChange);document.getElementById('afReasonCancel').removeEventListener('click',onCancel);document.getElementById('afReasonConfirm').removeEventListener('click',onConfirm);document.removeEventListener('keydown',onKey)};
+    const cleanup=()=>{modal.classList.remove('show');select.removeEventListener('change',onChange);cancel.removeEventListener('click',onCancel);confirm.removeEventListener('click',onConfirm);document.removeEventListener('keydown',onKey);if(previous instanceof HTMLElement)previous.focus()};
     const finish=value=>{cleanup();resolve(value)};
     const onChange=()=>{const isCustom=select.value==='__custom__';customWrap.classList.toggle('hidden',!isCustom);if(isCustom)custom.focus()};
     const onCancel=()=>finish(null);
-    const onConfirm=()=>{let reason=select.value;if(!reason){alert('Pehle rejection reason select karein.');return}if(reason==='__custom__'){reason=custom.value.trim();if(!reason){alert('Custom reason likhein.');custom.focus();return}}finish(reason)};
-    const onKey=e=>{if(e.key==='Escape')onCancel();if(e.key==='Enter'&&e.target!==custom)onConfirm()};
-    select.addEventListener('change',onChange);document.getElementById('afReasonCancel').addEventListener('click',onCancel);document.getElementById('afReasonConfirm').addEventListener('click',onConfirm);document.addEventListener('keydown',onKey);
+    const onConfirm=()=>{let reason=select.value;if(!reason){alert('Pehle rejection reason select karein.');options.querySelector('input')?.focus();return}if(reason==='__custom__'){reason=custom.value.trim();if(!reason){alert('Custom reason likhein.');custom.focus();return}}finish(reason)};
+    const onKey=e=>{
+      if(e.key==='Escape'){e.preventDefault();onCancel()}
+      if(e.key==='Tab'){
+        const items=[...modal.querySelectorAll('input,textarea,button')].filter(el=>!el.disabled&&el.getClientRects().length&&(el.type!=='radio'||el.checked||(!options.querySelector(':checked')&&el===options.querySelector('input'))));
+        if(!items.length)return;
+        const first=items[0],last=items[items.length-1];
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+      }
+    };
+    select.addEventListener('change',onChange);cancel.addEventListener('click',onCancel);confirm.addEventListener('click',onConfirm);document.addEventListener('keydown',onKey);
+    options.querySelector('input')?.focus();
   });
 }
 async function rejectOrder(id){
