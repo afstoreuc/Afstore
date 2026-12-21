@@ -70,6 +70,22 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .afReasonRow:focus-within,.af-reason-actions button:focus-visible{outline:2px solid var(--gold,#f6bd25);outline-offset:2px}
 .af-reason-actions button{min-height:46px}
 @media(max-width:360px){.af-reason-dialog{padding:16px 12px}.af-reason-dialog .afReasonRow{font-size:13px;min-height:48px}}
+
+.afMailFilters{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.afMailFilters button{padding:9px 12px;border-radius:999px;font-size:13px}
+.afMailFilters button[aria-pressed=true]{background:var(--gold);color:var(--surface,#111);border-color:var(--gold);font-weight:800}
+.afMailStats{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.afMailStats>span{padding:9px 12px;border:1px solid var(--edge,#70551e);border-radius:11px;background:var(--cream,#17130b)}
+.afMailCard{overflow-wrap:anywhere}
+.afMailStatus{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
+.afMailStatus span{padding:5px 9px;border:1px solid var(--edge,#70551e);border-radius:999px;font-size:12px;font-weight:700}
+.afMailStatus .good{background:var(--mint,#112b1d);color:var(--positive,#75e99b);border-color:var(--positive,#379a60)}
+.afMailStatus .bad{background:var(--rose,#351919);color:var(--negative,#ffb0b0);border-color:var(--negative,#ef7373)}
+.afMailStatus .openSignal{background:var(--cream,#31250f);color:var(--warm,#ffdf75)}
+.afNoticeAdminForm{display:grid;gap:12px}
+.afNoticeAdminForm label{display:grid;gap:6px}
+.afNoticeAdminForm textarea{min-height:110px;resize:vertical}
+.afNoticeAdminActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 <script>
 try{if(localStorage.getItem('afAdminTheme')==='light')document.documentElement.classList.add('day')}catch{}
@@ -433,7 +449,7 @@ const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Lo
 function opMenu(){
  const groups=[
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
- ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Suppliers','Costs']],
+ ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Website Notifications','Suppliers','Costs']],
  ['Support',['Tickets','Reviews','Email Delivery']],
  ['Account',['Security','Staff Access','Data Backup','Login & Activity']]
  ];
@@ -441,7 +457,7 @@ function opMenu(){
  $a('opNav').innerHTML=groups.map(([name,items])=>{
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
- }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Alerts ON':'Phone alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
+ }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }
 async function opsTab(t,focusId=""){
  closeAdminMenu();
@@ -462,6 +478,7 @@ async function opsTab(t,focusId=""){
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
  if(t==='Tickets')return await showTickets();
  if(t==='Email Delivery')return await showEmailDelivery();
+ if(t==='Website Notifications')return await showWebsiteNotifications();
  if(t==='Security'){await securityPanel();if(jump&&panelKey===t)$a(jump)?.scrollIntoView();return}
  if(t==='Costs')return await showCosts();
  await showCollection(t)
@@ -470,7 +487,7 @@ async function opsTab(t,focusId=""){
 let installOffer=null,installed=false,phoneAlerts=false,soundOn=true;
 try{
  soundOn=localStorage.getItem('af_sound')!=='off';
- phoneAlerts=localStorage.getItem('af_notify')==='on'&&window.Notification?.permission==='granted';
+ phoneAlerts=localStorage.getItem('af_background_push')==='on'&&window.Notification?.permission==='granted';
 }catch{}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
 navigator.serviceWorker?.addEventListener('message',e=>{if(access.admin&&e.data?.type==='admin-order'&&/^AF-[0-9]{6,12}$/.test(e.data.order))openAlert(e.data.order)});
@@ -483,23 +500,28 @@ async function installAdminApp(){
  if(offer){try{await offer.prompt();await offer.userChoice;return}catch{}}
  await alert('AF TOP-UPS | ADMIN PANEL — Chrome mein ⋮ → Add to Home screen → Install. iPhone par Safari → Share → Add to Home Screen.');
 }
-async function phoneToggle(){
- if(!access.admin)return;
- if(!phoneAlerts){
- if(!('Notification' in window&&'serviceWorker' in navigator))return alert('Is browser mein phone notifications available nahi hain. App ke andar alerts chalte rahenge.');
- try{if(await Notification.requestPermission()!=='granted')return alert('Phone alerts ke liye browser settings mein notifications allow karein.')}
- catch{return alert('Phone alerts enable nahi huay.')}
- }
- phoneAlerts=!phoneAlerts;
- try{localStorage.setItem('af_notify',phoneAlerts?'on':'off')}catch{}
- opMenu()
+let pushBusy=false;
+function pushKeyBytes(base64){const v=(base64+'='.repeat((4-base64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(v),c=>c.charCodeAt(0))}
+async function pushCall(body){const {data,error}=await db.functions.invoke('af-admin-push',{body});if(error||!data?.ok)throw Error(data?.error||error?.message||'Push service unavailable');return data}
+async function disableBackgroundAlerts(){
+ try{const worker=await navigator.serviceWorker.ready;const sub=await worker.pushManager.getSubscription();if(sub){try{await pushCall({action:'unsubscribe',endpoint:sub.endpoint})}catch{}await sub.unsubscribe()}}catch{}
+ phoneAlerts=false;try{localStorage.removeItem('af_background_push');localStorage.removeItem('af_notify')}catch{}
 }
-async function phoneAlert(o){
- if(!phoneAlerts||!access.admin||window.Notification?.permission!=='granted')return;
- const worker=await navigator.serviceWorker.ready;
- if(!phoneAlerts||!access.admin)return;
- const game=gameTitle(ledger.find(l=>l.order_id===o.id)?.game||o.items?.[0]?.game||'PUBG Mobile');
- await worker.showNotification('AF TOP-UPS · New order',{body:game+' · '+o.order_number,icon:'./android-chrome-192x192.png?v=topups1',tag:'af-admin-'+o.order_number,data:{order:o.order_number},vibrate:[220,120,220],silent:false});
+async function phoneToggle(){
+ if(!access.admin||pushBusy)return;
+ if(phoneAlerts){await disableBackgroundAlerts();opMenu();return}
+ if(!('Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window))return alert('Is device mein Web Push available nahi. iPhone par Safari se Admin App home screen par install karein.');
+ pushBusy=true;
+ try{
+  if(await Notification.requestPermission()!=='granted')throw Error('Browser notification permission allow karein.');
+  const worker=await navigator.serviceWorker.ready;
+  const k=await pushCall({action:'key'});let subscription=await worker.pushManager.getSubscription();const desired=pushKeyBytes(k.publicKey);
+  if(subscription){const key=new Uint8Array(subscription.options.applicationServerKey||[]);if(key.length!==desired.length||key.some((v,i)=>v!==desired[i])){await subscription.unsubscribe();subscription=null}}
+  if(!subscription)subscription=await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:desired});
+  await pushCall({action:'subscribe',subscription:subscription.toJSON()});
+  phoneAlerts=true;try{localStorage.setItem('af_background_push','on')}catch{}
+  await alert('Background alerts enabled on this device. Sound and delivery depend on your phone notification settings.')
+ }catch(e){phoneAlerts=false;await alert('Background alerts enable nahi huay: '+e.message)}finally{pushBusy=false;opMenu()}
 }
 let pulseBuffer,pulsePlaying;
 const pulseURL='./af-media/order-pulse.mp3';
@@ -567,7 +589,7 @@ function drawAlerts(){
 function afterOrders(rows){
  const fresh=rows.filter(o=>o.status==='pending'&&!readSet.has(o.order_number)&&(!lastOrders||!lastOrders.has(o.id)));
  if(fresh.length){
- if(lastOrders){chime();for(const o of fresh)phoneAlert(o).catch(console.warn)}
+ if(lastOrders&&!document.hidden){chime()}
  if($a('adminMenu').classList.contains('hidden')&&$a('alertList').classList.contains('hidden')){
  const box=$a('alertToast');box.replaceChildren(orderAlert(fresh[0]));box.classList.remove('hidden');clearTimeout(alertTimer);alertTimer=setTimeout(()=>box.classList.add('hidden'),8500)
  }
@@ -813,13 +835,43 @@ async function showTickets(){
  pl().innerHTML='<div class="box"><h2>Support tickets</h2><small>Each ticket has a unique reference. Replies appear in the customer account and trigger an email notification.</small>'+a.map(t=>'<form class="field box" onsubmit="ticketReply(event,\''+t.id+'\')"><b>'+esc(t.ref||'General')+' · '+(t.closed?'Closed':'Open')+'</b><small style="overflow-wrap:anywhere">'+esc('AF-TKT-'+t.id.replace(/-/g,'').toUpperCase())+'</small><small>'+stamp(t.created_at)+' · '+esc(directory.find(x=>x.uid===t.user_id)?.email||t.user_id)+'</small><p>'+esc(t.message)+'</p><label>Reply<textarea name="reply" maxlength="1500" required>'+esc(t.reply)+'</textarea></label><label class="check"><input type="checkbox" name="closed" '+(t.closed?'checked':'')+'>Close ticket</label><button class="btn primary">Save reply</button></form>').join('')+(a.length?'':'No tickets')+'</div>'
 }
 async function ticketReply(e,id){e.preventDefault();const f=e.target.elements,b=e.target.querySelector('button');if(b)b.disabled=true;try{await checked(db.from('af_tickets').update({reply:f.reply.value.trim(),closed:f.closed.checked}).eq('id',id).select('id').single());let msg='Reply saved.';try{const {data,error}=await supabaseClient.functions.invoke('af-mail-center',{body:{action:'ticket-reply',ticket_id:id}});msg+=error||!data?.ok?' Email notification failed.':data.skipped?' Email already sent or unavailable.':' Email accepted by provider.'}catch(_){msg+=' Email notification failed.'}await showTickets();alert(msg)}catch(err){alert(err.message)}finally{if(b)b.disabled=false}}
+let mailFilter='all',mailRows=[];
+const mailCategories=[['all','All'],['rejection','Rejection'],['delivery','Delivered orders'],['payment_approved','Payment approved'],['admin_order','New order alerts'],['other','Other']];
+function mailKind(subject){const s=String(subject||'').toLowerCase();return s.includes('rejected')?'rejection':s.includes('payment verified')||s.includes('payment approved')?'payment_approved':s.includes('delivered')?'delivery':'other'}
+function setMailFilter(kind){mailFilter=kind;renderEmailDelivery()}
+function renderEmailDelivery(){
+ if(panelKey!=='Email Delivery')return;
+ const names={accepted:'Accepted · awaiting delivery',sending:'Sending',sent:'Sent',delivered:'Delivered',delivery_delayed:'Delivery delayed',bounced:'Bounced',failed:'Failed',complained:'Complaint',suppressed:'Suppressed',uncertain:'Unconfirmed',skipped:'Skipped'};
+ const bad=new Set(['bounced','failed','complained','suppressed','uncertain']);
+ const rows=mailRows.filter(r=>mailFilter==='all'||(mailFilter==='other'?!['rejection','delivery','payment_approved','admin_order'].includes(r.kind):r.kind===mailFilter));
+ const filters=mailCategories.map(([k,label])=>'<button class="btn" type="button" aria-pressed="'+(mailFilter===k)+'" onclick="setMailFilter(\''+k+'\')">'+esc(label)+'</button>').join('');
+ pl().innerHTML='<div class="box"><h2>Email Delivery</h2><small>Website transactional emails only. Open signals can be missing when images are blocked or automatically recorded by email privacy features; they do not prove a customer read the message.</small><div class="afMailStats"><span>Delivered: '+mailRows.filter(r=>r.state==='delivered').length+'</span><span>Open detected: '+mailRows.filter(r=>r.openedAt).length+'</span><span>Needs attention: '+mailRows.filter(r=>bad.has(r.state)).length+'</span></div><div class="afMailFilters" role="group" aria-label="Email type">'+filters+'</div>'+button('Refresh',"opsTab('Email Delivery')")+'</div>'+rows.map(r=>'<div class="box afMailCard"><b>'+esc(r.subject||'Email')+'</b><div class="afMailStatus"><span class="'+(r.state==='delivered'?'good':bad.has(r.state)?'bad':'')+'">'+esc(names[r.state]||r.state)+'</span><span class="'+(r.openedAt?'openSignal':'')+'">'+(r.openedAt?'✉ Open detected':'No open signal')+'</span></div><small>'+esc(r.recipient)+' · '+esc(r.kind||'')+(r.reference?' · '+esc(r.reference):'')+'</small><div><small>'+esc(stamp(r.time))+(r.error_code?' · '+esc(r.error_code):'')+'</small></div>'+(r.openedAt?'<div><small>Open signal: '+esc(stamp(r.openedAt))+'</small></div>':'')+'</div>').join('')+(rows.length?'':'<div class="box">No emails in this section.</div>');
+}
 async function showEmailDelivery(){
  if(!access.admin)return;
- const [dispatch,events]=await Promise.all([checked(db.from('af_mail_dispatch').select('dispatch_key,kind,recipient,subject,reference,status,provider_id,error_code,created_at').order('created_at',{ascending:false}).limit(150)),checked(db.from('af_mail_events').select('event_id,recipient,provider_id,event_type,sender,subject,occurred_at').order('occurred_at',{ascending:false}).limit(300))]);if(panelKey!=='Email Delivery')return;
- const key=(id,to)=>id+'|'+String(to).toLowerCase();const latest=new Map();for(const e of events){const k=key(e.provider_id,e.recipient);if(!latest.has(k))latest.set(k,e)}
- const rows=dispatch.map(d=>{const k=key(d.provider_id,d.recipient),e=d.provider_id?latest.get(k):null;if(e)latest.delete(k);return {...d,state:e?.event_type||d.status,time:e?.occurred_at||d.created_at}});for(const e of latest.values())rows.push({recipient:e.recipient,subject:e.subject,kind:'Provider event',state:e.event_type,time:e.occurred_at});rows.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
- const names={accepted:'Accepted · awaiting delivery',sending:'Sending',sent:'Sent',delivered:'Delivered',delivery_delayed:'Delivery delayed',bounced:'Bounced',failed:'Failed',complained:'Complaint',suppressed:'Suppressed',uncertain:'Unconfirmed',skipped:'Skipped'};const bad=new Set(['bounced','failed','complained','suppressed']);
- pl().innerHTML='<div class="box"><h2>Email Delivery</h2><small>Website emails only · latest 150 dispatches and 300 provider events. Accepted means Resend has accepted the request, not confirmed delivery.</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><span class="box">Delivered: '+rows.filter(r=>r.state==='delivered').length+'</span><span class="box">Needs attention: '+rows.filter(r=>bad.has(r.state)||r.state==='uncertain').length+'</span><span class="box">Recent emails: '+rows.length+'</span></div>'+button('Refresh',"opsTab('Email Delivery')")+'</div>'+rows.map(r=>'<div class="box" style="overflow-wrap:anywhere"><b>'+esc(r.subject||'Email')+'</b><div style="margin-top:7px;color:'+(r.state==='delivered'?'#35b66d':bad.has(r.state)?'#f87171':'inherit')+'">'+esc(names[r.state]||r.state)+'</div><small>'+esc(r.recipient)+' · '+esc(r.kind||'')+(r.reference?' · '+esc(r.reference):'')+'</small><div><small>'+esc(stamp(r.time))+(r.error_code?' · '+esc(r.error_code):'')+'</small></div></div>').join('')+(rows.length?'':'<div class="box">No new email activity recorded yet.</div>');
+ const [dispatch,events]=await Promise.all([checked(db.from('af_mail_dispatch').select('dispatch_key,kind,recipient,subject,reference,status,provider_id,error_code,created_at').order('created_at',{ascending:false}).limit(150)),checked(db.from('af_mail_events').select('event_id,recipient,provider_id,event_type,sender,subject,occurred_at').order('occurred_at',{ascending:false}).limit(500))]);if(panelKey!=='Email Delivery')return;
+ const key=(id,to)=>id+'|'+String(to).toLowerCase(),groups=new Map();
+ for(const e of events){const k=key(e.provider_id,e.recipient),g=groups.get(k)||{recent:e,delivery:null,openedAt:null};if(e.event_type==='opened'){if(!g.openedAt)g.openedAt=e.occurred_at}else if(!g.delivery)g.delivery=e;groups.set(k,g)}
+ mailRows=dispatch.map(d=>{const k=key(d.provider_id,d.recipient),g=d.provider_id?groups.get(k):null;if(g)groups.delete(k);return {...d,state:g?.delivery?.event_type||d.status,time:g?.delivery?.occurred_at||d.created_at,openedAt:g?.openedAt||null}});
+ for(const g of groups.values()){const e=g.recent;mailRows.push({recipient:e.recipient,subject:e.subject,kind:mailKind(e.subject),state:g.delivery?.event_type||'accepted',time:g.delivery?.occurred_at||e.occurred_at,openedAt:g.openedAt})}
+ mailRows.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));renderEmailDelivery();
+}
+async function showWebsiteNotifications(){
+ if(!access.admin)return;
+ const rows=await checked(db.from('af_web_notices').select('id,category,title,message,published,created_at,expires_at').order('created_at',{ascending:false}).limit(100));if(panelKey!=='Website Notifications')return;
+ const labels={announcement:'Announcement',promotion:'Promotion',event:'Event'};
+ pl().innerHTML='<div class="box"><h2>Website Notifications</h2><small>Publish a public update for guests and registered customers. It appears only in the website notification center; no promotional email or phone push is sent.</small><form class="afNoticeAdminForm" onsubmit="publishWebsiteNotice(event)"><label>Section<select name="category" required><option value="announcement">Announcement</option><option value="promotion">Promotion</option><option value="event">Event</option></select></label><label>Title<input name="title" maxlength="120" required placeholder="Notice title"></label><label>Message<textarea name="message" maxlength="1500" required placeholder="Write the public update"></textarea></label><label>Expiry date (optional, end of day PKT)<input name="expires" type="date"></label><button class="btn primary" type="submit">Publish website notification</button></form></div>'+rows.map(n=>'<div class="box afMailCard"><strong>'+esc(n.title)+'</strong><div class="afMailStatus"><span>'+esc(labels[n.category]||n.category)+'</span><span class="'+(n.published?'good':'')+'">'+(n.published?(n.expires_at&&Date.parse(n.expires_at)<=Date.now()?'Expired':'Published'):'Hidden')+'</span></div><p style="white-space:pre-line">'+esc(n.message)+'</p><small>'+esc(stamp(n.created_at))+'</small><div class="afNoticeAdminActions">'+button(n.published?'Hide from website':'Publish again',"setWebsiteNotice('"+n.id+"',"+(!n.published)+")")+'</div></div>').join('')+(rows.length?'':'<div class="box">No website notifications yet.</div>');
+}
+async function publishWebsiteNotice(e){
+ e.preventDefault();if(!access.admin)return;
+ const f=e.target.elements,b=e.target.querySelector('button[type="submit"]');
+ const title=f.title.value.trim(),message=f.message.value.trim();if(!title||!message)return alert('Title aur message enter karein.');
+ const expires=f.expires.value?new Date(f.expires.value+'T23:59:59+05:00').toISOString():null;
+ if(expires&&Date.parse(expires)<=Date.now())return alert('Expiry date future mein honi chahiye.');
+ b.disabled=true;try{await checked(db.from('af_web_notices').insert({category:f.category.value,title,message,expires_at:expires,published:true}));await showWebsiteNotifications();await alert('Website notification published. No email or phone push sent.')}catch(err){await alert('Notification publish nahi hui: '+err.message)}finally{b.disabled=false}
+}
+async function setWebsiteNotice(id,published){
+ if(!access.admin)return;try{await checked(db.from('af_web_notices').update({published}).eq('id',id).select('id').single());await showWebsiteNotifications()}catch(e){await alert(e.message)}
 }
 async function securityPanel(){
  const factors=(await checked(db.auth.mfa.listFactors())).totp;
@@ -928,7 +980,7 @@ async function start(){
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await loadOrders();subscribeRealtime()}
-async function logout(){access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
+async function logout(){if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 let loginBusy=false;
 async function runLogin(task){
   if(loginBusy)return;

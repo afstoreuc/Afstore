@@ -191,6 +191,43 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 #paymentInfo{border:1px solid var(--pickerLine);border-radius:14px;padding:13px;background:var(--picker)}
 #paymentInfo .qrPayment:first-child{margin-top:0}
 @media(max-width:360px){.payChoiceInner{padding:12px}.payChoiceRow{gap:9px;padding:9px}.payLogo{flex-basis:72px;width:72px;height:58px}}
+
+/* Accessible, cross-device review reactions */
+.afReviewActions .afReviewLike,.afReviewActions .afReviewReplyBtn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;gap:8px;padding:8px 13px;border-radius:12px;border:1px solid var(--pickerLine);background:var(--picker);color:var(--pickerInk);font-weight:700;line-height:1.2}
+.afReviewActions .afReviewLike svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:fill .15s,transform .16s}
+.afReviewActions .afReviewLike[aria-pressed=true] svg{fill:#eb3555;stroke:#eb3555}
+.afReviewActions .afReviewLike[aria-pressed=true]{border-color:#eb355555}
+.afReviewActions .afReviewLike:active svg{transform:scale(.87)}
+.afReviewActions .afReviewLike:disabled{opacity:.72;cursor:wait}
+.afReviewActions .afReviewLike:focus-visible,.afReviewActions .afReviewReplyBtn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.guestReviewItem p,.afReviewReply p,.afReviewActions{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif}
+@media(prefers-reduced-motion:reduce){.afReviewActions .afReviewLike svg{transition:none}}
+
+/* Public and personal notifications */
+#updatesButton{position:relative}
+#updatesBadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:12px;color:#111;background:#f6bd25;font:800 11px/1 system-ui}
+#updatesBadge[hidden]{display:none!important}
+#updatesDialog{max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+.afNoticeTabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.afNoticeTabs button{border:1px solid var(--pickerLine);border-radius:999px;padding:8px 11px;background:var(--picker);color:var(--pickerInk);font-weight:700;font-size:12px;cursor:pointer}
+.afNoticeTabs button[aria-pressed=true]{background:var(--pickerActive);border-color:var(--gold2);color:var(--gold2)}
+.afNoticeSection{margin:18px 0 8px}
+.afNoticeSection h3{font-size:14px;color:var(--gold2);margin:0 0 9px}
+.afNoticeCard{padding:13px 14px;margin:8px 0;border:1px solid var(--pickerLine);border-radius:13px;background:var(--picker);color:var(--pickerInk);overflow-wrap:anywhere}
+.afNoticeCard b{display:block;font-size:15px}
+#updatesDialog .afNoticeCard p{border:0;padding:0;margin:6px 0;white-space:pre-line;font-size:14px;color:var(--pickerInk);line-height:1.5}
+.afNoticeCard small{color:var(--muted);display:block;margin-top:7px}
+.afNoticeEmpty{padding:14px;font-size:14px;color:var(--muted)}
+
+/* Essential storage / optional cookie preference */
+#cookieConsent{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 24px));z-index:10080;padding:16px 18px;background:var(--picker);border:1px solid var(--pickerLine);border-radius:18px;box-shadow:0 12px 45px #0006;color:var(--pickerInk)}
+#cookieConsent[hidden]{display:none!important}
+#cookieConsent h3{margin:0;color:var(--gold2);font-size:18px}
+#cookieConsent p{font-size:13px;line-height:1.55;margin:9px 0;color:var(--pickerInk)}
+.afCookieActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.afCookieActions button{flex:1;min-height:44px;padding:10px;border:1px solid var(--pickerLine);border-radius:11px;background:var(--picker);color:var(--pickerInk);font-weight:800;cursor:pointer}
+.afCookieActions .accept{background:#f6bd25;color:#1a1509;border-color:#f6bd25}
+#cookieSettingsBtn{font:inherit;color:inherit;text-decoration:underline;border:0;background:none;cursor:pointer;padding:0}
 </style>
 
 
@@ -518,9 +555,9 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
  #receiptModal .receiptTable tr,#receiptModal .receiptFooter{break-inside:avoid}
 }
 </style>
-<div class="quickTools"><button id="langButton" onclick="languageToggle()">Roman Urdu</button><button id="modeButton" onclick="themeToggle()">☀ Light</button><button onclick="showUpdates()">🔔 <span>Updates</span></button><button id="installApp" onclick="installStore()">Install App</button></div>
+<div class="quickTools"><button id="langButton" onclick="languageToggle()">Roman Urdu</button><button id="modeButton" onclick="themeToggle()">☀ Light</button><button id="updatesButton" onclick="showUpdates()" aria-label="Website notifications">🔔 <span>Updates</span> <span id="updatesBadge" hidden aria-live="polite"></span></button><button id="installApp" onclick="installStore()">Install App</button></div>
 <div id="shopNotice" hidden></div>
-<dialog id="updatesDialog"><button class="close" style="float:right" onclick="this.parentElement.close()">×</button><h2>Updates</h2><div class="noticeList" id="updatesList"></div></dialog>
+<dialog id="updatesDialog" aria-labelledby="updatesHeading"><button class="close" style="float:right" aria-label="Close notifications" onclick="this.parentElement.close()">×</button><h2 id="updatesHeading">Notifications</h2><div id="updatesTabs" class="afNoticeTabs" role="group" aria-label="Notification categories"></div><div class="noticeList" id="updatesList" aria-live="polite"></div></dialog>
 
 <div class="afPromoBar" hidden id="afBanner">🎉 SPECIAL OFFER <strong id="offerPercent"></strong> <button id="offerAction" type="button" onclick="useOfferButton()"></button><small id="afuc5Countdown"></small></div>
 <main>
@@ -581,7 +618,8 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 
 <section id="contact"><div class="wrap"><div class="sectionHead"><div class="eyebrow">We're here to help</div><h2>CONTACT <span style="color:var(--gold)">AF TOP-UPS</span></h2><p>Questions about UC packages or an existing order? Contact our support team.</p></div><div class="contactGrid"><div class="contactCard"><h3>AF TOP-UPS Support</h3><div id="socialLinks"></div><p>Message us with your package choice or order reference. Please never share your password or OTP.</p><div class="contactLine"><b>WHATSAPP SUPPORT</b><a href="https://wa.me/923394092090">+92 339 4092090</a></div><div class="contactLine"><b>EMAIL SUPPORT</b><a href="mailto:support@aftopups.com">support@aftopups.com</a></div><div class="contactLine"><b>WEBSITE</b><a href="https://www.aftopups.com/">www.aftopups.com</a></div><div class="contactLine"><b>STORE</b>AF TOP-UPS · Pakistan</div><button type="button" class="btn primary" onclick="openWebsiteSupport()" style="width:100%;margin-top:16px">OPEN SUPPORT TICKET</button></div><div class="formCard"><h3>Quick WhatsApp Enquiry</h3><form onsubmit="quickEnquiry(event)"><div class="field"><label>Message</label><input id="qMessage" required placeholder="How can we help?"></div><button class="btn primary" type="submit" style="width:100%">MESSAGE AF TOP-UPS</button></form></div></div></div></section>
 </main>
-<footer><div class="wrap foot"><div><strong>AF TOP-UPS</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF TOP-UPS. All rights reserved.</div><div><a href="#games">Game Top-Ups</a> &nbsp;·&nbsp; <a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a></div><div class="footOwner">AF TOP-UPS Owner: Afzaal Hassan</div></div></footer>
+<footer><div class="wrap foot"><div><strong>AF TOP-UPS</strong><br>YOUR TRUST, OUR PRIORITY.</div><div>© <span id="year"></span> AF TOP-UPS. All rights reserved.</div><div><a href="#games">Game Top-Ups</a> &nbsp;·&nbsp; <a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a> &nbsp;·&nbsp; <a href="#contact">Support</a> &nbsp;·&nbsp; <button type="button" id="cookieSettingsBtn" onclick="showCookiePreferences()">Cookie settings</button></div><div class="footOwner">AF TOP-UPS Owner: Afzaal Hassan</div></div></footer>
+<aside id="cookieConsent" aria-labelledby="cookieConsentTitle" hidden><h3 id="cookieConsentTitle">Cookie preferences</h3><p>Essential cookies and browser storage keep your account, cart and preferences working. You can accept or reject optional cookies. Order and support emails may report delivery and email-image opens; these signals are not proof that a message was read.</p><div class="afCookieActions"><button type="button" onclick="setCookiePreference('essential')">Reject optional</button><button type="button" class="accept" onclick="setCookiePreference('accepted')">Accept all</button></div></aside>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawerHead"><h2>Your Cart</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div class="cartTotal"><span>Subtotal</span><span id="cartSubtotal">Rs. 0</span></div><div class="discountLine" id="cartCreditRow" style="display:none"><span>Reward Balance</span><b id="cartCreditValue"></b></div><div class="discountLine" id="discountRow" style="display:none"><span>Discount</span><span id="discountAmount">- Rs. 0</span></div><div class="cartTotal"><span>Total</span><span id="cartTotal">Rs. 0</span></div><button class="btn primary" style="width:100%" onclick="checkout()">CONTINUE TO ORDER</button><p class="note">Order website par directly submit hoga. Aapka order admin panel mein foran show hoga.</p></aside></div>
 <style>
 #dpConfirm{box-sizing:border-box;width:min(370px,92vw);margin:auto;background:radial-gradient(ellipse at 50% 0%,var(--pickerActive),transparent 58%),var(--picker);color:var(--pickerInk);padding:26px 22px 22px;border:1px solid var(--pickerLine);border-radius:24px;box-shadow:0 26px 90px #0007;text-align:center}
@@ -917,21 +955,56 @@ function saleActive(p){return p.sale_pct>0&&Date.parse(p.sale_end)>Date.now()}
 function tickSales(){
  document.querySelectorAll('[data-sale-end]').forEach(s=>{const t=Math.max(0,Math.floor((Date.parse(s.dataset.saleEnd)-Date.now())/1000));if(!t&&!s.hidden){s.hidden=true;paintRates()}if(t)s.querySelector('time').textContent=Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s'})
 }
-async function showUpdates(){
- const list=Q('updatesList');list.replaceChildren();Q('updatesDialog').showModal();
- const put=msg=>{const p=document.createElement('p');p.textContent=msg;list.append(p)};
- if(design.announcement)put(design.announcement);
- for(const p of catalog.filter(saleActive))put('⚡ '+titleOf(p.game)+' · '+p.label+' · '+p.sale_pct+'% OFF');
- if(!Q('afBanner').hidden)put('🎉 SPECIAL OFFER · '+Q('offerPercent').textContent+' · '+Q('afuc5Countdown').textContent);
- if(afCurrentUser){
- try{
- const orders=await expectData(storeDB.from('orders').select('order_number,status,updated_at').eq('user_id',afCurrentUser.id).order('updated_at',{ascending:false}).limit(10));
- orders.forEach(o=>put(o.order_number+' · '+statusLabel(o.status,o)));
- const messages=await expectData(storeDB.from('af_tickets').select('reply,ref,reply_by').eq('user_id',afCurrentUser.id).neq('reply','').limit(10));const authors=await ticketAdmins(messages);messages.forEach(t=>{list.append(ticketSignature(t,authors));put((t.ref||'Support')+' · '+t.reply)})
- }catch(e){put(e.message)}
- }else put('Order updates ke liye login ya Track Order use karein.');
- if(!list.childElementCount)put('No new updates.')
+const noticeCategories=[['all','All'],['announcement','Announcements'],['promotion','Promotions'],['event','Events'],['order','Orders'],['support','Support']];
+let publicNotices=[],noticeFilter='all',personalNotices=[],noticesRequest=0;
+let seenPublicNotices=new Set();try{seenPublicNotices=new Set(JSON.parse(localStorage.getItem('af_notice_seen')||'[]'))}catch{}
+function noticeBadge(){
+ const n=publicNotices.filter(x=>!seenPublicNotices.has(x.id)).length,b=Q('updatesBadge');b.hidden=!n;b.textContent=n>99?'99+':String(n)
 }
+async function refreshPublicNotices(){
+ const {data,error}=await storeDB.from('af_web_notices').select('id,category,title,message,created_at,expires_at').eq('published',true).order('created_at',{ascending:false}).limit(50);
+ if(!error){publicNotices=data||[];noticeBadge()}
+}
+function renderUpdates(){
+ const list=Q('updatesList'),tabs=Q('updatesTabs');list.replaceChildren();tabs.replaceChildren();
+ const entries=[...publicNotices,...personalNotices];
+ if(design.announcement)entries.push({category:'announcement',title:'Store announcement',message:design.announcement});
+ for(const p of catalog.filter(saleActive))entries.push({category:'promotion',title:titleOf(p.game)+' · '+p.label,message:p.sale_pct+'% OFF'});
+ if(!Q('afBanner').hidden)entries.push({category:'promotion',title:'Special offer',message:Q('offerPercent').textContent+' · '+Q('afuc5Countdown').textContent});
+ for(const [k,label] of noticeCategories){
+  const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(noticeFilter===k));button.onclick=()=>{noticeFilter=k;renderUpdates()};tabs.append(button)
+ }
+ for(const [k,label] of noticeCategories.slice(1)){
+  if(noticeFilter!=='all'&&noticeFilter!==k)continue;
+  const matching=entries.filter(x=>x.category===k);
+  if(!matching.length&&noticeFilter==='all')continue;
+  const section=document.createElement('section');section.className='afNoticeSection';const h=document.createElement('h3');h.textContent=label;section.append(h);
+  for(const n of matching){
+   const card=document.createElement('article');card.className='afNoticeCard';const title=document.createElement('b');title.textContent=n.title||label;const body=document.createElement('p');body.textContent=n.message||'';card.append(title,body);
+   if(n.created_at){const date=document.createElement('small');date.textContent=new Date(n.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});card.append(date)}
+   section.append(card)
+  }
+  if(!matching.length){const empty=document.createElement('p');empty.className='afNoticeEmpty';empty.textContent=!afCurrentUser&&['order','support'].includes(k)?'Login to view your private updates.':'No new '+label.toLowerCase()+'.';section.append(empty)}list.append(section)
+ }
+ if(!afCurrentUser&&noticeFilter==='all'){const hint=document.createElement('p');hint.className='afNoticeEmpty';hint.textContent='Login to view personal order and support notifications.';list.append(hint)}
+ if(!list.childElementCount){const p=document.createElement('p');p.className='afNoticeEmpty';p.textContent='No new notifications.';list.append(p)}
+}
+async function showUpdates(){
+ const req=++noticesRequest;personalNotices=[];noticeFilter='all';if(!Q('updatesDialog').open)Q('updatesDialog').showModal();renderUpdates();
+ try{await refreshPublicNotices();for(const n of publicNotices)seenPublicNotices.add(n.id);try{localStorage.setItem('af_notice_seen',JSON.stringify([...seenPublicNotices].slice(-500)))}catch{}noticeBadge();renderUpdates()}catch{}
+ const uid=afCurrentUser?.id;if(!uid)return;
+ try{
+ const [orders,messages]=await Promise.all([
+ expectData(storeDB.from('orders').select('order_number,status,updated_at').eq('user_id',uid).order('updated_at',{ascending:false}).limit(10)),
+ expectData(storeDB.from('af_tickets').select('reply,ref,reply_by').eq('user_id',uid).neq('reply','').limit(10))]);
+ if(req!==noticesRequest||afCurrentUser?.id!==uid||!Q('updatesDialog').open)return;
+ personalNotices=[...orders.map(o=>({category:'order',title:o.order_number,message:statusLabel(o.status,o),created_at:o.updated_at})),...messages.map(t=>({category:'support',title:t.ref||'Support',message:t.reply}))];renderUpdates()
+ }catch(e){if(req===noticesRequest&&Q('updatesDialog').open){personalNotices=[{category:'support',title:'Updates unavailable',message:'Please refresh and try again.'}];renderUpdates()}}
+}
+function showCookiePreferences(){Q('cookieConsent').hidden=false}
+function setCookiePreference(choice){try{localStorage.setItem('af_cookie_preference',choice)}catch{}document.documentElement.dataset.cookieConsent=choice;Q('cookieConsent').hidden=true}
+function initCookiePreferences(){let choice='';try{choice=localStorage.getItem('af_cookie_preference')||''}catch{}if(choice==='accepted'||choice==='essential')document.documentElement.dataset.cookieConsent=choice;else showCookiePreferences()}
+document.addEventListener('DOMContentLoaded',()=>{initCookiePreferences();refreshPublicNotices().catch(()=>{});setInterval(()=>{if(!document.hidden)refreshPublicNotices().catch(()=>{})},60000)});
 let extrasVersion=0;
 async function loadExtras(){
  const version=++extrasVersion;
@@ -1746,12 +1819,26 @@ async function renderGuestReviews(rows){
   const avatar=profile?.avatar_url?`<img src="${afEsc(profile.avatar_url)}" alt="" class="afReviewAvatar">`:'<span class="afReviewAvatar afReviewAvatarFallback">👤</span>';
   const replyRows=replies.filter(x=>x.review_id===r.id).map(x=>{const rp=profiles.find(p=>p.user_id===x.user_id);const isAdmin=admins.has(x.user_id);return `<div class="afReviewReply">${isAdmin?adminSignature(rp):'<b>'+afEsc(rp?.display_name||'Customer')+'</b>'}<p>${afEsc(x.reply_text)}</p><small>${new Date(x.created_at).toLocaleDateString('en-PK')}</small></div>`}).join('');
   const item=document.createElement('article');item.className='guestReviewItem';
-  item.innerHTML=`<div class="afReviewHead">${avatar}<div class="afReviewIdentity">${admin?adminSignature(profile,false):'<b>'+afEsc(r.customer_name||'Customer')+(verified?' <span class="afVerifiedTick">✓</span>':'')+'</b>'}<small>${r.created_at?new Date(r.created_at).toLocaleDateString('en-PK'):'Recently'}</small></div><span class="stars">${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</span></div><p>${afEsc(r.review_text||'')}</p>${r.review_image_url?`<a href="${afEsc(r.review_image_url)}" target="_blank" rel="noopener"><img class="afReviewImage" src="${afEsc(r.review_image_url)}" alt="Customer review attachment"></a>`:''}<div class="afReviewActions"><button type="button" class="smallBtn" onclick="toggleReviewLike('${r.id}')">${liked?'♥':'♡'} Like (${count})</button><button type="button" class="smallBtn" onclick="toggleReplyBox('${r.id}')">↩ Reply</button></div><div id="replyBox-${r.id}" class="afReplyComposer" style="display:none"><textarea id="replyText-${r.id}" maxlength="400" placeholder="Write a helpful reply..."></textarea><button type="button" class="btn primary" onclick="sendReviewReply('${r.id}')">POST REPLY</button></div><div class="afReviewReplies">${r.admin_reply?`<div class="afReviewReply">${adminSignature(profiles.find(p=>p.user_id===r.admin_reply_by))}<p>${afEsc(r.admin_reply)}</p></div>`:""}${replyRows}</div>`;
+  item.innerHTML=`<div class="afReviewHead">${avatar}<div class="afReviewIdentity">${admin?adminSignature(profile,false):'<b>'+afEsc(r.customer_name||'Customer')+(verified?' <span class="afVerifiedTick">✓</span>':'')+'</b>'}<small>${r.created_at?new Date(r.created_at).toLocaleDateString('en-PK'):'Recently'}</small></div><span class="stars">${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</span></div><p>${afEsc(r.review_text||'')}</p>${r.review_image_url?`<a href="${afEsc(r.review_image_url)}" target="_blank" rel="noopener"><img class="afReviewImage" src="${afEsc(r.review_image_url)}" alt="Customer review attachment"></a>`:''}<div class="afReviewActions"><button type="button" class="smallBtn afReviewLike" data-count="${count}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'} review" onclick="toggleReviewLike('${r.id}',this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.7 4.1 13C-1.6 7.5 5.9 1.7 10.1 6c.9.9 1.9 1.8 1.9 1.8s1-.9 1.9-1.8c4.2-4.3 11.7 1.5 6 7L12 20.7Z"/></svg><span>Like (${count})</span></button><button type="button" class="smallBtn afReviewReplyBtn" onclick="toggleReplyBox('${r.id}')">↩ Reply</button></div><div id="replyBox-${r.id}" class="afReplyComposer" style="display:none"><textarea id="replyText-${r.id}" maxlength="400" placeholder="Write a helpful reply..."></textarea><button type="button" class="btn primary" onclick="sendReviewReply('${r.id}')">POST REPLY</button></div><div class="afReviewReplies">${r.admin_reply?`<div class="afReviewReply">${adminSignature(profiles.find(p=>p.user_id===r.admin_reply_by))}<p>${afEsc(r.admin_reply)}</p></div>`:""}${replyRows}</div>`;
   box.appendChild(item);
  });
 }
 async function loadGuestReviews(){const box=document.getElementById('guestReviewList');try{const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,user_id,rating,review_text,review_image_url,admin_reply,admin_reply_by,created_at').eq('is_approved',true).order('created_at',{ascending:false}).limit(12);if(error)throw error;await renderGuestReviews(data)}catch(err){box.innerHTML='<p class="reviewEmpty">Reviews filhaal load nahi ho sake. Please page refresh karein ya thori dair baad dobara try karein.</p>';console.warn('Guest reviews:',err.message)}}
-async function toggleReviewLike(id){if(!afCurrentUser){toast('Like karne ke liye pehle login karein.');openAccount();return}const {data}=await supabaseClient.from('review_likes').select('id').eq('review_id',id).eq('user_id',afCurrentUser.id).maybeSingle();let result;if(data)result=await supabaseClient.from('review_likes').delete().eq('id',data.id);else result=await supabaseClient.from('review_likes').insert({review_id:id,user_id:afCurrentUser.id});if(result.error){toast('Like update nahi ho saka.');console.warn(result.error)}await loadGuestReviews()}
+function paintReviewLike(button,liked,count){button.setAttribute('aria-pressed',String(liked));button.setAttribute('aria-label',(liked?'Unlike':'Like')+' review');button.dataset.count=String(Math.max(0,count));button.querySelector('span').textContent='Like ('+Math.max(0,count)+')'}
+async function toggleReviewLike(id,button){
+ if(!afCurrentUser){toast('Like karne ke liye pehle login karein.');openAccount();return}
+ if(!button||button.disabled)return;
+ const uid=afCurrentUser.id,old=button.getAttribute('aria-pressed')==='true',oldCount=Number(button.dataset.count)||0;
+ button.disabled=true;paintReviewLike(button,!old,oldCount+(old?-1:1));
+ try{
+ const {data,error}=await supabaseClient.from('review_likes').select('id').eq('review_id',id).eq('user_id',uid).maybeSingle();if(error)throw error;
+ let result;if(data)result=await supabaseClient.from('review_likes').delete().eq('id',data.id).eq('user_id',uid);else result=await supabaseClient.from('review_likes').insert({review_id:id,user_id:uid});
+ if(result.error)throw result.error;
+ const {count,error:countError}=await supabaseClient.from('review_likes').select('id',{head:true,count:'exact'}).eq('review_id',id);
+ paintReviewLike(button,!data,countError?oldCount+(data?-1:1):count??oldCount)
+ }catch(e){paintReviewLike(button,old,oldCount);toast('Like update nahi ho saka.');console.warn('Review like failed')}
+ finally{button.disabled=false}
+}
 function toggleReplyBox(id){if(!afCurrentUser){toast('Reply karne ke liye pehle login karein.');openAccount();return}const box=document.getElementById('replyBox-'+id);if(box)box.style.display=box.style.display==='none'?'block':'none'}
 async function refreshCommentBonus(){
  const uid=afCurrentUser?.id,old=firstRate();

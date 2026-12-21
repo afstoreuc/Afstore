@@ -20,3 +20,11 @@ self.addEventListener('notificationclick',event=>{
   await self.clients.openWindow(url.href)
  })());
 });
+
+self.addEventListener('push',event=>{
+ event.waitUntil((async()=>{
+  let p;try{p=event.data?.json()}catch{return}
+  if(p?.type!=='admin-order'||!/^AF-\d{6,12}$/.test(p.order||''))return;
+  await self.registration.showNotification('AF TOP-UPS · New order',{body:String(p.order)+' · Pending payment verification',icon:'./android-chrome-192x192.png?v=topups1',badge:'./favicon-96x96.png?v=topups1',tag:'af-admin-'+p.order,data:{order:p.order},vibrate:[220,120,220],silent:false});
+ })())
+});
