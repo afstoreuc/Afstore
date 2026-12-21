@@ -559,7 +559,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <div id="shopNotice" hidden></div>
 <dialog id="updatesDialog" aria-labelledby="updatesHeading"><button class="close" style="float:right" aria-label="Close notifications" onclick="this.parentElement.close()">×</button><h2 id="updatesHeading">Notifications</h2><div id="updatesTabs" class="afNoticeTabs" role="group" aria-label="Notification categories"></div><div class="noticeList" id="updatesList" aria-live="polite"></div></dialog>
 <aside id="afOrderAlert" role="status" aria-live="polite" aria-atomic="true" hidden style="position:fixed;z-index:9999;right:12px;bottom:18px;width:min(380px,calc(100vw - 24px));padding:16px 16px 14px;border:1px solid var(--gold,#d5ad48);border-radius:16px;box-shadow:0 10px 40px #0005;"><div style="display:flex;gap:12px;align-items:flex-start"><span id="afOrderAlertIcon" aria-hidden="true" style="font-size:27px;line-height:1"></span><div style="flex:1;min-width:0"><b id="afOrderAlertTitle" style="display:block;font-size:17px;line-height:1.35"></b><p id="afOrderAlertMessage" style="margin:7px 0 12px;line-height:1.45;overflow-wrap:anywhere"></p><button class="smallBtn" type="button" onclick="openOrderAlertNotifications()">VIEW NOTIFICATIONS</button></div><button class="close" style="flex:none" aria-label="Dismiss order notification" type="button" onclick="dismissOrderAlert()">×</button></div></aside>
-<div class="afPromoBar" hidden id="afBanner">🎉 SPECIAL OFFER <strong id="offerPercent"></strong> <button id="offerAction" type="button" onclick="useOfferButton()"></button><small id="afuc5Countdown"></small></div>
+<div class="afPromoBar" hidden id="afBanner"><span id="offerTitle">🎉 SPECIAL OFFER</span> <strong id="offerPercent"></strong> <button id="offerAction" type="button" onclick="useOfferButton()"></button><small id="afuc5Countdown"></small></div>
 <main>
 <div class="hero crownHero"><img class="heroPoster" src="af-media/af-banner-dark.webp?v=matched" alt="AF TOP-UPS featured gaming banner"><div class="wrap"><div class="heroContent">
 <div class="eyebrow">Multi-Game Top-Ups in Pakistan</div><h1>WELCOME TO<br><span>AF TOP-UPS</span></h1>
@@ -1231,7 +1231,8 @@ function packCard(p,service=false){
  const promo=document.createElement('small');promo.className='sale';promo.dataset.saleEnd=p.sale_end;promo.innerHTML='⚡ Sale ends · <time></time>';card.querySelector('.price').after(promo)
  }
  const game=p.game===gameNames[0]?'':p.game;
- card.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{if(addItem(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label)&&k)checkout()});
+ card.querySelector('.smallBtn').onclick=()=>addItem(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label);
+ card.querySelector('.buyBtn').onclick=()=>buyNow(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label);
  return card
 }
 function renderProducts(filter=packFilter){
@@ -1277,13 +1278,17 @@ function chooseGame(i,move=true){
  if(move&&packState.startsWith('Packages load'))getPacks();
  if(move)byId(i?'otherPacks':'packs').scrollIntoView({behavior:'smooth'})
 }
-let cart=[],promoCode='';
+let cart=[],promoCode='',directCartBackup=null;
 const money=n=>'Rs. '+Number(n).toLocaleString('en-PK');
 function addItem(id,name,price,game='',label=''){
  if(cart.length&&orderGame()!==game){toast('Har game ka alag order banayein. Pehle cart complete ya empty karein.');return false}
  resetPromo(true);if(!cart.length){byId('checkoutPromo').value='';byId('checkoutPromoStatus').textContent='';byId('paymentScreenshot').value='';Q('transactionRef').value='';schemaCart=''}
  let found=cart.find(x=>x.id===id);if(found)found.qty++;else cart.push({id,name,price,qty:1,game,label});updateCart();toast(name+' added to cart');return true}
-function buyNow(id,name,price){if(addItem(id,name,price))checkout()}
+function buyNow(id,name,price,game='',label=''){
+ if(directCartBackup!==null)return;
+ directCartBackup=cart;cart=[{id,name,price,qty:1,game,label}];schemaCart='';
+ Q('paymentScreenshot').value='';Q('transactionRef').value='';resetPromo(true);checkout();
+}
 function cartSubtotal(){return cart.reduce((a,x)=>a+x.price*x.qty,0)}function cartCredit(){
  return quoteValid?quotedCredit:Math.min(rewardCash(),Math.max(0,cartSubtotal()-cartBaseDiscount()))
 }
@@ -1299,7 +1304,7 @@ function cartBaseDiscount(){
  Q(prefix+'CreditRow').style.display=value?'flex':'none';
  Q(prefix+'CreditValue').textContent='− '+money(value)
 }
-function updateCart(){creditLine('cart');document.getElementById('cartCount').textContent=cart.reduce((a,x)=>a+x.qty,0);const box=document.getElementById('cartItems');box.innerHTML='';if(!cart.length)box.innerHTML='<p class="note">Your cart is empty. Choose a package to get started.</p>';cart.forEach(x=>{const d=document.createElement('div');d.className='cartItem';d.innerHTML=`<div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} each${promoEligible.includes(x.id)?' · ✓ Discount':''}</small></div><div class="qty"><button onclick="changeQty('${x.id}',-1)" aria-label="Decrease quantity">−</button>${x.qty}<button onclick="changeQty('${x.id}',1)" aria-label="Increase quantity">+</button><button onclick="removeItem('${x.id}')" title="Remove">×</button></div>`;box.appendChild(d)});document.getElementById('cartSubtotal').textContent=money(cartSubtotal());document.getElementById('discountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('discountAmount').textContent='- '+money(cartBaseDiscount());document.getElementById('cartTotal').textContent=money(cartGrandTotal())}
+function updateCart(){creditLine('cart');document.getElementById('cartCount').textContent=(directCartBackup!==null?directCartBackup:cart).reduce((a,x)=>a+x.qty,0);const box=document.getElementById('cartItems');box.innerHTML='';if(!cart.length)box.innerHTML='<p class="note">Your cart is empty. Choose a package to get started.</p>';cart.forEach(x=>{const d=document.createElement('div');d.className='cartItem';d.innerHTML=`<div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} each${promoEligible.includes(x.id)?' · ✓ Discount':''}</small></div><div class="qty"><button onclick="changeQty('${x.id}',-1)" aria-label="Decrease quantity">−</button>${x.qty}<button onclick="changeQty('${x.id}',1)" aria-label="Increase quantity">+</button><button onclick="removeItem('${x.id}')" title="Remove">×</button></div>`;box.appendChild(d)});document.getElementById('cartSubtotal').textContent=money(cartSubtotal());document.getElementById('discountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('discountAmount').textContent='- '+money(cartBaseDiscount());document.getElementById('cartTotal').textContent=money(cartGrandTotal())}
 function changeQty(id,n){resetPromo(true);const x=cart.find(x=>x.id===id);if(!x)return;x.qty+=n;if(x.qty<=0)cart=cart.filter(x=>x.id!==id);updateCart()}
 function removeItem(id){resetPromo(true);cart=cart.filter(x=>x.id!==id);updateCart()}
 function openCart(){document.getElementById('cartOverlay').classList.add('open')}function closeCart(){document.getElementById('cartOverlay').classList.remove('open')}
@@ -1329,7 +1334,7 @@ async function useOfferButton(){
 async function loadOffer(){
  const {data,error}=await supabaseClient.rpc('af_offer_banner');
  if(error||!data)return;
- const banner=byId('afBanner');publicOffer=data;showPublicOffer();
+ const banner=byId('afBanner');publicOffer=data;byId('offerTitle').textContent=data.title||'🎉 SPECIAL OFFER';showPublicOffer();
  byId('offerPercent').textContent=data.percent+'% OFF';
  if(!data.expires)return;
  const end=Date.parse(data.expires+'T23:59:59+05:00');
@@ -1490,7 +1495,7 @@ function openAccountToManageIds(){
  populateGames(game);requestAnimationFrame(()=>Q('idPanel').scrollIntoView({block:'start'}))
 }
 async function loadMyPubgIds(){if(!afCurrentUser)return;const uid=afCurrentUser.id;const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(uid!==afCurrentUser?.id)return;if(error){toast('Player IDs load nahi ho sake.');return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect');if(select){const previous=select.value;select.innerHTML='';select.add(new Option('Enter manually',''));afSavedPubgIds.forEach(x=>select.add(new Option(playerInput('name')?x.player_name+' — '+x.player_id:x.player_id,x.id)));const currentId=playerInput('player')?.value.trim(),currentName=playerInput('name')?.value.trim();const matched=afSavedPubgIds.find(x=>x.player_id===currentId&&(!currentName||x.player_name===currentName));if(matched)select.value=matched.id;else if(afSavedPubgIds.some(x=>x.id===previous)&&currentId===afSavedPubgIds.find(x=>x.id===previous)?.player_id)select.value=previous;select.dispatchEvent(new Event('sync'));}if(Q('idGame').value==='PUBG Mobile')drawGameIDs()}
-function closeCheckout(){fieldRequest++;document.getElementById('checkoutModal').classList.remove('open');if(Q('paymentChoiceDialog').open)Q('paymentChoiceDialog').close()}
+function closeCheckout(){fieldRequest++;document.getElementById('checkoutModal').classList.remove('open');if(Q('paymentChoiceDialog').open)Q('paymentChoiceDialog').close();if(directCartBackup!==null){cart=directCartBackup;directCartBackup=null;schemaCart='';resetPromo(true);}}
 async function submitOrder(e){
   e.preventDefault();
   if(!afCurrentUser)await ensureDeviceGuest();
@@ -1616,10 +1621,9 @@ async function submitOrder(e){
       console.warn('Order email notification failed:',emailErr);
     }
 
+    const directPurchase=directCartBackup!==null;
     closeCheckout();
-    cart=[];
-    resetPromo(true);
-    try{localStorage.removeItem('afstore_cart');}catch(_){}
+    if(!directPurchase){cart=[];resetPromo(true);try{localStorage.removeItem('afstore_cart');}catch(_){}}
     updateCart();
 
     if(afCurrentUser){if(member){if(!free){member.welcome=false;member.comment_bonus=false;}member.balance=Math.max(0,rewardCash()-creditUsed)}paintRates();loadExtras();if(Q('inviteBox').open)loadFriendLink()}
