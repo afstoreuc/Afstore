@@ -44,6 +44,11 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .af-dialog input{width:100%;margin-top:17px;padding:13px 14px;border:1px solid var(--edge,#5c4824);border-radius:11px;background:var(--surface,#090909);color:var(--ink,#fff);outline:none}.af-dialog input:focus{border-color:#f6bd25;box-shadow:0 0 0 3px #f6bd251c}
 .af-actions{display:flex;gap:10px;justify-content:center;margin-top:22px}.af-actions button{min-width:105px;border-radius:11px;padding:11px 17px;font-weight:800;cursor:pointer;border:1px solid var(--edge,#55421f);background:var(--cream,#211b10);color:var(--warm,#f8d77f)}.af-actions .af-primary{border:0;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#211704}.af-actions .af-danger{border:1px solid #743b3b;background:var(--rose,#351919);color:var(--negative,#ffb0b0)}
 @keyframes afFade{from{opacity:0}to{opacity:1}}@keyframes afPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.af-account-modal{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;padding:16px;background:#000d;backdrop-filter:blur(7px)}
+.af-account-modal.show{display:flex}.af-account-dialog{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:24px 20px;background:linear-gradient(155deg,var(--cream,#1b1913),var(--surface,#090909) 75%);border:1px solid #9a711e;border-radius:18px;box-shadow:0 22px 80px var(--shadow,#000)}
+.af-account-dialog h3{margin:0 0 7px;color:var(--warm,#ffdf85);font-size:20px}.af-account-dialog p{margin:0 0 15px;color:var(--soft,#cfc5b1);font-size:13px;line-height:1.5}
+.af-account-dialog .field{margin:11px 0}.af-account-actions{display:flex;gap:9px;margin-top:18px}.af-account-actions button{flex:1;min-height:46px}.af-account-note{margin-top:10px;font-size:12px;line-height:1.5;white-space:pre-line}.af-account-current{padding:10px 12px;border:1px solid var(--edge,#57451e);border-radius:10px;background:var(--panel2,#171717);color:var(--gold2);font-weight:800;overflow-wrap:anywhere}
+@media(max-width:420px){.af-account-dialog{padding:20px 15px;border-radius:16px}}
 @media(max-width:420px){.af-dialog{padding:24px 17px 18px;border-radius:18px}.af-actions button{flex:1;min-width:0}}
 
 
@@ -196,6 +201,7 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
         <small id="dpNote" role="status"></small>
       </section>
       <button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
+      <button type="button" class="btn" onclick="openAccountSettings()">🔐 Gmail / Password</button>
       <nav id="opNav" aria-label="Admin navigation"></nav>
       <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAdminAvatar()">
       <button class="btn red" onclick="closeAdminMenu();logout()">Logout</button>
@@ -1137,6 +1143,47 @@ async function start(){
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await afTimeout(loadOrders(),20000,'Orders data load');subscribeRealtime()}
 async function logout(){if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
+function openAccountSettings(){
+  const modal=$a('accountSettingsModal'),note=$a('accountSettingsNote'),current=$a('accountCurrentEmail'),email=$a('accountNewEmail');
+  modal.classList.add('show');note.className='af-account-note';note.textContent='';
+  current.textContent=adminProfile?.email||'—';email.value=adminProfile?.email||'';
+  $a('accountCurrentPassword').value='';$a('accountNewPassword').value='';$a('accountConfirmPassword').value='';
+  setTimeout(()=>$a('accountCurrentPassword').focus(),50);
+}
+function closeAccountSettings(){$a('accountSettingsModal')?.classList.remove('show')}
+async function saveAccountSettings(){
+  const btn=$a('accountSaveBtn'),note=$a('accountSettingsNote');
+  const currentPassword=$a('accountCurrentPassword').value;
+  const currentEmail=(adminProfile?.email||'').trim().toLowerCase();
+  const newEmail=$a('accountNewEmail').value.trim().toLowerCase();
+  const newPassword=$a('accountNewPassword').value;
+  const confirmPassword=$a('accountConfirmPassword').value;
+  note.className='af-account-note';note.textContent='';
+  if(!currentPassword){note.className='error af-account-note';note.textContent='Current password enter karein.';return}
+  if(newPassword && newPassword.length<8){note.className='error af-account-note';note.textContent='New password kam az kam 8 characters ka ho.';return}
+  if(newPassword!==confirmPassword){note.className='error af-account-note';note.textContent='New password aur confirm password same nahi hain.';return}
+  const changingEmail=newEmail && newEmail!==currentEmail,changingPassword=!!newPassword;
+  if(!changingEmail&&!changingPassword){note.className='error af-account-note';note.textContent='Gmail ya new password mein koi change karein.';return}
+  if(changingEmail&&!/^\S+@\S+\.\S+$/.test(newEmail)){note.className='error af-account-note';note.textContent='Valid Gmail/email enter karein.';return}
+  btn.disabled=true;note.textContent='Saving...';
+  try{
+    const attrs={current_password:currentPassword};
+    if(changingEmail)attrs.email=newEmail;
+    if(changingPassword)attrs.password=newPassword;
+    const {data,error}=await db.auth.updateUser(attrs);
+    if(error)throw error;
+    if(adminProfile){
+      adminProfile.email=data?.user?.email||newEmail||currentEmail;
+      adminProfile.name=adminProfile.email.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':adminProfile.email.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';
+      renderDP();
+    }
+    note.className='ok af-account-note';
+    note.textContent=changingEmail?'Gmail change request save ho gayi. Confirmation email aaye to usay confirm karein.':'Password successfully update ho gaya. Ab next login mein naya password use karein.';
+    $a('accountCurrentPassword').value='';$a('accountNewPassword').value='';$a('accountConfirmPassword').value='';
+    $a('accountCurrentEmail').textContent=adminProfile?.email||newEmail||currentEmail;
+  }catch(e){console.error('Account settings:',e);note.className='error af-account-note';note.textContent=e?.message||'Gmail/password update nahi ho saka. Current password check karein.'}
+  finally{btn.disabled=false}
+}
 let loginBusy=false;
 async function runLogin(task){
   if(loginBusy)return;
@@ -1628,7 +1675,7 @@ function renderDP(){
  $a('dpUpdate').disabled=busy;
 }
 async function initProfile(user,name){
- const profile=adminProfile={id:user.id,name,url:null,busy:true};
+ const profile=adminProfile={id:user.id,name,url:null,email:user.email||'',busy:true};
  $a('dpNote').textContent='';
  renderDP();
  try{
@@ -1733,5 +1780,21 @@ start().catch(e=>{
   showLogin(e?.message||'Admin panel start nahi ho saka. Page refresh karke dobara try karein.');
 });
 </script>
+<div id="accountSettingsModal" class="af-account-modal" role="dialog" aria-modal="true" aria-labelledby="accountSettingsTitle">
+  <div class="af-account-dialog">
+    <h3 id="accountSettingsTitle">🔐 Gmail / Password Settings</h3>
+    <p>Yahan se apne Admin Panel ka Gmail aur password change kar sakte ho. Password normal database/table mein save nahi hota; Supabase Auth handle karta hai.</p>
+    <div class="af-account-current">Current Gmail: <span id="accountCurrentEmail">—</span></div>
+    <div class="field"><label>Current Password</label><input id="accountCurrentPassword" type="password" autocomplete="current-password" placeholder="Current password"></div>
+    <div class="field"><label>New Gmail</label><input id="accountNewEmail" type="email" autocomplete="email" placeholder="new@gmail.com"></div>
+    <div class="field"><label>New Password</label><input id="accountNewPassword" type="password" autocomplete="new-password" placeholder="Minimum 8 characters"></div>
+    <div class="field"><label>Confirm New Password</label><input id="accountConfirmPassword" type="password" autocomplete="new-password" placeholder="Password dobara likhein"></div>
+    <div id="accountSettingsNote" class="af-account-note" role="status"></div>
+    <div class="af-account-actions">
+      <button type="button" class="btn" onclick="closeAccountSettings()">Cancel</button>
+      <button type="button" class="btn primary" id="accountSaveBtn" onclick="saveAccountSettings()">Save Changes</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
