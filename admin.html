@@ -1136,7 +1136,7 @@ async function start(){
   }
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await loadOrders();subscribeRealtime()}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await afTimeout(loadOrders(),20000,'Orders data load');subscribeRealtime()}
 async function logout(){if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 let loginBusy=false;
 async function runLogin(task){
