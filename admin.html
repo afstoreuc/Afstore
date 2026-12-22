@@ -175,10 +175,10 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
     <div class="brand">AF <span>TOP-UPS</span></div>
     <h1 style="margin:12px 0 6px">Admin Panel</h1>
     <p class="sub">Secure login karke customer orders manage karein.</p>
-    <form id="loginForm" onsubmit="return signInAdmin(event)">
+    <form id="loginForm" onsubmit="event.preventDefault(); return false;">
       <div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div>
       <div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div>
-      <button class="btn primary" style="width:100%" type="submit" id="loginSubmitBtn">LOGIN</button>
+      <button class="btn primary" style="width:100%" type="button" id="loginSubmitBtn" onclick="return signInAdmin(event)">LOGIN</button>
       <button id="afPasskeyLogin" type="button" class="btn" style="width:100%;margin-top:10px" onclick="runLogin(signInAdminPasskey)">🔑 Passkey · Fingerprint / Face ID</button><div id="loginMsg"></div>
     </form>
   </div>
