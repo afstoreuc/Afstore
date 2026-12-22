@@ -1151,9 +1151,21 @@ async function afRegisterPasskey(){
 }
 async function signInAdmin(){
   const msg=document.getElementById('loginMsg');msg.className='';msg.textContent='Logging in...';
-  const {error}=await supabaseClient.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
-  if(error){msg.className='error';msg.textContent=error.message;return}
-  await launchPanel();
+  try{
+    const email=document.getElementById('email').value.trim();
+    const password=document.getElementById('password').value;
+    if(!email||!password){msg.className='error';msg.textContent='Email aur password enter karein.';return}
+    const result=await Promise.race([
+      supabaseClient.auth.signInWithPassword({email,password}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Login request timeout. Internet/Supabase connection check karein.')),15000))
+    ]);
+    if(result.error){msg.className='error';msg.textContent=result.error.message;return}
+    msg.className='ok';msg.textContent='Login successful. Admin access check ho raha hai...';
+    await launchPanel();
+  }catch(e){
+    console.error('Admin login:',e);
+    msg.className='error';msg.textContent=e?.message||'Login failed. Dobara try karein.';
+  }
 }
 
 const fieldUI=id=>document.getElementById(id),fieldEditor=fieldUI('fieldEditor'),fieldGame=fieldUI('fieldGame');
