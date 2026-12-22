@@ -478,16 +478,19 @@ function opMenu(){
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }
-<style>
-.afCustomerMessages{display:grid;gap:12px}
-.afCustomerMsgCard{padding:16px;border:1px solid var(--edge,#4b3a1d);border-radius:14px;background:var(--panel,#111)}
-.afCustomerMsgHead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-.afCustomerMsgOriginal{color:var(--muted);font-size:12px;line-height:1.5;margin:7px 0}
-.afCustomerMsgCard textarea{width:100%;min-height:74px;resize:vertical;padding:11px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff)}
-.afCustomerMsgActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
-</style><div id="customerMessagesSection" class="hidden"><div class="box"><div class="orderHead"><div><h2>Customer Messages</h2><p class="sub">Website par customer ko dikhne wale notification/toast messages yahan Edit, Hide / Unhide karein. Changes live website par apply honge.</p></div><button class="btn" onclick="loadCustomerMessages()">↻ Refresh</button></div><div class="field"><input id="customerMessageSearch" type="search" placeholder="Message search..." oninput="renderCustomerMessages()"></div><div id="customerMessagesList" class="afCustomerMessages"></div></div></div><script>
+function ensureCustomerMessagesSection(){
+ let el=$a('customerMessagesSection');
+ if(el)return el;
+ const wrap=document.createElement('div');wrap.id='customerMessagesSection';wrap.className='hidden';
+ wrap.innerHTML='<div class="box"><div class="orderHead"><div><h2>Customer Messages</h2><p class="sub">Website par customer ko dikhne wale notification/toast messages yahan Edit, Hide / Unhide karein. Changes live website par apply honge.</p></div><button class="btn" type="button" onclick="loadCustomerMessages()">↻ Refresh</button></div><div class="field"><input id="customerMessageSearch" type="search" placeholder="Message search..."></div><div id="customerMessagesList" class="afCustomerMessages"></div></div>';
+ document.querySelector('.dashboard')?.appendChild(wrap);
+ $a('customerMessageSearch').oninput=renderCustomerMessages;
+ const style=document.createElement('style');style.textContent='.afCustomerMessages{display:grid;gap:12px}.afCustomerMsgCard{padding:16px;border:1px solid var(--edge,#4b3a1d);border-radius:14px;background:var(--panel,#111)}.afCustomerMsgHead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.afCustomerMsgOriginal{color:var(--muted);font-size:12px;line-height:1.5;margin:7px 0}.afCustomerMsgCard textarea{width:100%;min-height:74px;resize:vertical;padding:11px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff)}.afCustomerMsgActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}';document.head.appendChild(style);
+ return wrap;
+}
 async function loadCustomerMessages(){
  if(!access.admin)return;
+ ensureCustomerMessagesSection();
  const box=$a('customerMessagesList');if(!box)return;
  box.innerHTML='<div class="empty">Messages load ho rahe hain...</div>';
  try{
@@ -498,13 +501,14 @@ async function loadCustomerMessages(){
  }catch(e){box.innerHTML='<div class="empty">Messages load nahi ho sake: '+esc(e.message)+'</div>'}
 }
 function renderCustomerMessages(){
+ ensureCustomerMessagesSection();
  const box=$a('customerMessagesList');if(!box)return;
  const q=String($a('customerMessageSearch')?.value||'').trim().toLowerCase();
  const defs=["Chrome menu ⋮ → Add to Home screen / Install app","Payment method select karein.","ID removed","ID aur naam enter karein.","Ticket submitted successfully","Ticket saved. Email confirmation unavailable.","Website ticket ke liye email verify karein. WhatsApp aur support email abhi bhi available hain.","Package unavailable. Please select another pack.","Current prices · Check details before payment","Har game ka alag order banayein. Pehle cart complete ya empty karein.","Order details reload karein.","Your cart is empty","Player IDs load nahi ho sake.","Checkout dobara kholein ya discount refresh karein.","Promo code Apply ya Clear karein.","Valid email address enter karein","Payment screenshot upload karein","Sirf JPG, PNG ya WEBP screenshot allowed hai","Screenshot 5 MB se zyada nahi hona chahiye","Check payment limits","Payment approval pending","Receipt pehle open karein","Image save load nahi ho saka. Internet check karke dobara try karein.","Receipt image save ho rahi hai","Receipt image save nahi ho saki","PDF load nahi ho saka. Internet check karein.","PDF receipt ready","PDF save nahi hui. Dobara try karein.","Like update nahi ho saka.","Reply likhein.","Reply post ho gayi.","Apna review likhein.","Please select a star rating","JPG, PNG ya WEBP image 5 MB se kam honi chahiye.","Thank you! Aapka review publish ho gaya.","Referral code copied","Code select ho gaya. Copy karein.","Invite link copied","Link select ho gaya. Copy karein.","Guest orders and Player IDs linked","Pehle apni email verify karein.","Signup requested · Verify email later","Password saved · Account verified","JPG, PNG ya WebP · Max 5 MB","Account email available nahi.","Password update ho gaya hai.","Link expire ho gaya hai. Naya link mangwaein."],map=window.afAdminCustomerMessages||{};
  const rows=defs.filter(x=>!q||x.toLowerCase().includes(q));
  box.innerHTML=rows.map((original,i)=>{
    const cfg=map[original]||{},visible=cfg.visible!==false,textValue=cfg.text==null?original:String(cfg.text);
-   return '<article class="afCustomerMsgCard"><div class="afCustomerMsgHead"><b>Message '+(i+1)+'</b><span class="badge '+(visible?'approved':'rejected')+'">'+(visible?'VISIBLE':'HIDDEN')+'</span></div><div class="afCustomerMsgOriginal">Original: '+esc(original)+'</div><textarea id="afMsg_'+i+'" maxlength="500">'+esc(textValue)+'</textarea><div class="afCustomerMsgActions"><button class="btn primary" onclick="saveCustomerMessage('+i+')">✓ Save Edit</button><button class="btn" onclick="toggleCustomerMessage('+i+')">'+(visible?'Hide':'Unhide')+'</button><button class="btn red" onclick="resetCustomerMessage('+i+')">Reset</button></div></article>';
+   return '<article class="afCustomerMsgCard"><div class="afCustomerMsgHead"><b>Message '+(i+1)+'</b><span class="badge '+(visible?'approved':'rejected')+'">'+(visible?'VISIBLE':'HIDDEN')+'</span></div><div class="afCustomerMsgOriginal">Original: '+esc(original)+'</div><textarea id="afMsg_'+i+'" maxlength="500">'+esc(textValue)+'</textarea><div class="afCustomerMsgActions"><button class="btn primary" type="button" onclick="saveCustomerMessage('+i+')">✓ Save Edit</button><button class="btn" type="button" onclick="toggleCustomerMessage('+i+')">'+(visible?'Hide':'Unhide')+'</button><button class="btn red" type="button" onclick="resetCustomerMessage('+i+')">Reset</button></div></article>';
  }).join('')||'<div class="empty">Koi message nahi mila.</div>';
  window.afCustomerMessageDefaults=rows;
 }
@@ -530,9 +534,10 @@ async function resetCustomerMessage(i){
  try{await checked(db.from('af_design').update({customer_messages:map}).eq('id',1));window.afAdminCustomerMessages=map;renderCustomerMessages()}
  catch(e){alert('Message reset nahi hua: '+e.message)}
 }
-</script>
+
 async function opsTab(t,focusId=""){
  closeAdminMenu();
+ ensureCustomerMessagesSection();
  const jump=securityLinks[t];if(jump)t='Security';
  panelKey=t;opMenu();
  const target=sectionMap[t]||'ops';
