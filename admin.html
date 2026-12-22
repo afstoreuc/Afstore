@@ -543,6 +543,7 @@ async function opsTab(t,focusId=""){
  const target=sectionMap[t]||'ops';
  for(const id of ['ops',...Object.values(sectionMap)])$a(id).classList.toggle('hidden',id!==target);
  window.scrollTo(0,0);
+ if(t==='Refunds'){await showRefunds();return}
  if(target!=='ops'){
   if(t==='Customer Messages'){await loadCustomerMessages();return}
   if(t==='Reviews')await loadReviews();
@@ -725,7 +726,7 @@ function winner(rows,key){
  const counts=new Map();for(const r of rows)for(const x of r.items||[]){const k=key==='game'?gameTitle(r.game):x.name;counts.set(k,(counts.get(k)||0)+Number(x.qty||1))}
  return [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—'
 }
-async async function showRefunds(){
+async function showRefunds(){
  if(!access.admin)return;const box=$a('refundPanel');if(!box)return;
  box.innerHTML='<div class="box"><h2>💰 Refund Requests</h2><small>Manual refunds only. Complete only after the payment has actually been refunded.</small><div class="toolbar"><button class="btn" type="button" onclick="showRefunds()">↻ Refresh</button></div><div id="refundList" class="orders"><div class="empty">Loading refund requests...</div></div></div>';
  try{const {data,error}=await db.functions.invoke('af-refund',{body:{action:'list'}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Refund list load nahi hui.');const rows=data.requests||[],list=$a('refundList');list.innerHTML=rows.length?rows.map(r=>'<div class="order"><div class="orderHead"><div><div class="orderNo">'+esc(r.order_number)+'</div><div class="meta">'+esc(stamp(r.requested_at))+' · '+esc(r.status)+'</div></div><span class="badge '+(r.status==='completed'?'delivered':r.status==='rejected'?'rejected':'pending')+'">'+esc(r.status)+'</span></div><div class="grid"><div class="box"><b>Customer</b><div style="margin-top:6px;overflow-wrap:anywhere">'+esc(r.customer_email||'Guest order')+'</div><small>Refund: '+money(r.refund_amount||0)+'</small><small>Issue: '+esc(r.issue_reason||'Top-up issue reported')+'</small></div><div class="box"><b>Refund account</b><div style="margin-top:6px">'+esc(r.account_title)+'</div><div style="overflow-wrap:anywhere">'+esc(r.account_number_iban)+'</div></div></div>'+(r.admin_note?'<div class="reason">Admin note: '+esc(r.admin_note)+'</div>':'')+(r.status==='pending'?'<div class="actions">'+button('💰 Complete Refund',"completeRefund('"+r.id+"')",'green')+button('Reject Refund',"rejectRefund('"+r.id+"')",'red')+'</div>':'')+'</div>').join(''):'<div class="empty">No refund requests yet.</div>';}catch(e){$a('refundList').innerHTML='<div class="empty" style="color:#ff9b9b">'+esc(e.message)+'</div>'}
