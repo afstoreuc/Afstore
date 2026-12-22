@@ -430,17 +430,27 @@ async function mfaGate(){
  await checked(db.auth.mfa.challengeAndVerify({factorId:f.id,code:code.trim()}))
  }
 }
+const afTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timeout.')),ms))]);
 async function launchPanel(){
  try{
- await mfaGate();access=await checked(db.rpc('af_session_info'));
+ document.getElementById('loginMsg').textContent='Checking security...';
+ await afTimeout(mfaGate(),15000,'Security check');
+ document.getElementById('loginMsg').textContent='Checking admin access...';
+ access=await afTimeout(checked(db.rpc('af_session_info')),15000,'Admin access check');
  if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
  document.body.classList.toggle('staffOnly',!access.admin);
- if(access.admin){await refreshDirectory();await refreshGames();await showApp()}
- else{stopOrderFeed();$a('adminProfile').hidden=true;$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'}
+ if(access.admin){
+   document.getElementById('loginMsg').textContent='Loading admin panel...';
+   await afTimeout(refreshDirectory(),20000,'Admin data load');
+   await afTimeout(refreshGames(),15000,'Game data load');
+   await showApp();
+ }else{
+   stopOrderFeed();$a('adminProfile').hidden=true;$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'
+ }
  opMenu();const linked=new URLSearchParams(location.search).get('order');
  if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
- await opsTab(access.report?'Overview':'Tickets')
- }catch(e){showLogin(e.message)}
+ await afTimeout(opsTab(access.report?'Overview':'Tickets'),20000,'Panel section load');
+ }catch(e){console.error('Admin panel launch:',e);showLogin(e?.message||'Admin panel load nahi ho saka.')}
 }
 async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
 async function refreshGames(){
