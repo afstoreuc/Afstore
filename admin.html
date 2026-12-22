@@ -681,7 +681,7 @@ const collections={
  Games:['af_games','game',[['title','Game name','text','required'],['poster','Game poster','image'],['mode','Status',['live','soon','maintenance','off']],['sort','Position','number','min="0"'],['eta','Delivery time']]],
  Payments:['af_payments','id',[['name','Payment method','text','required'],['title','Account title','text','required'],['account','Account number / Till ID','text','required'],['logo','Payment logo (optional)','image'],['logo_enabled','Show logo to customers · ON / OFF','check'],['qr','Payment QR','image'],['sort','Position','number'],['minimum','Minimum PKR','number','min="0"'],['maximum','Maximum PKR · blank for no limit','number','min="1"'],['enabled','Enabled','check']]],
  Suppliers:['af_suppliers','id',[['name','Supplier','text','required'],['balance','Current balance · manual','number','step="0.01"'],['currency','Currency','text','required maxlength="8"'],['notes','Notes']]],
- Design:['af_design','id',[['logo','Store logo','image'],['banner','Welcome banner','image'],['slides','Extra slides · up to 5','slides'],['announcement','Announcement'],['accent','Theme accent','color'],['helpline','WhatsApp · country code + digits','tel','required pattern="[0-9]{8,16}"'],...['facebook','instagram','youtube','tiktok'].map(k=>[k,k+' link','url','pattern="https://.+"']),['maintenance','Pause all new orders','check']]]
+ Design:['af_design','id',[['logo','Store logo','image'],['banner','Welcome banner','image'],['slides','Extra slides · up to 5','slides'],['announcement','Announcement'],['accent','Theme accent','color'],['helpline','WhatsApp Number · country code + digits','tel','required pattern="[0-9]{8,16}"'],['whatsapp_title','WhatsApp Title','text','required maxlength="60"'],...['facebook','instagram','youtube','tiktok'].map(k=>[k,k+' link','url','pattern="https://.+"']),['maintenance','Pause all new orders','check']]]
 };
 let collRows=[];
 async function showCollection(t){
@@ -1009,6 +1009,7 @@ function esc(v){
 function money(v){return 'Rs. '+Number(v||0).toLocaleString('en-PK')}
 function statusClass(s){return s==='approved'?'approved':s==='rejected'?'rejected':s==='delivered'?'delivered':'pending'}
 function statusText(s){return s==='approved'?'PAYMENT APPROVED':s==='rejected'?'REJECTED':s==='delivered'?'TOP-UP DELIVERED':'PENDING PAYMENT'}
+function togglePaymentScreenshot(btn){const box=btn.closest('.screenshotWrap')?.querySelector('.paymentShotView');if(!box)return;const hidden=box.classList.toggle('hidden');btn.textContent=hidden?'🖼️ View Payment Screenshot':'🙈 Hide Payment Screenshot';}
 
 async function isAdmin(){
   const {data:{user}}=await supabaseClient.auth.getUser();
@@ -1330,12 +1331,15 @@ function orderCard(o){
     ${['Friend Reward','Reward Balance'].includes(o.payment_method)?`<div class="box"><b>🎁 ${esc(o.payment_method)} · Rs. 0</b><p>${esc(o.payment_details)} · Payment screenshot required nahi hai. Game ID check karke delivery karein.</p></div>`:o.screenshot_path ? `
       <div class="screenshotWrap">
         <b>Payment Screenshot</b>
-        <div style="margin-top:10px">
-          <img src="${esc(o.screenshot_path)}" alt="Payment Screenshot" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="meta" style="display:none;margin-top:8px;color:var(--negative,#ff9b9b)">Screenshot load nahi ho saka. View Full Screenshot button try karein.</div>
-        </div>
         <div class="screenshotActions">
-          <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener">🖼️ View Full Screenshot</a>
-          <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener" download>⬇ Download</a>
+          <button type="button" class="btn" onclick="togglePaymentScreenshot(this)">🖼️ View Payment Screenshot</button>
+        </div>
+        <div class="paymentShotView hidden" style="margin-top:10px">
+          <img src="${esc(o.screenshot_path)}" alt="Payment Screenshot" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="meta" style="display:none;margin-top:8px;color:var(--negative,#ff9b9b)">Screenshot load nahi ho saka. Refresh karein.</div>
+          <div class="screenshotActions">
+            <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener">🖼️ View Full Screenshot</a>
+            <a class="btn" href="${esc(o.screenshot_path)}" target="_blank" rel="noopener" download>⬇ Download</a>
+          </div>
         </div>
       </div>` : `
       <div class="screenshotWrap">
