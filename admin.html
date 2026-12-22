@@ -402,9 +402,11 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2.105.0/dist/umd/supabase.js"></script>
 <script>
 const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
+if(!window.supabase){const m=document.getElementById('loginMsg');if(m){m.className='error';m.textContent='Supabase library load nahi hui. Internet connection check karke page refresh karein.'}throw new Error('Supabase library failed to load');}
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
 let orders=[];
 let reviews=[];
@@ -1110,11 +1112,18 @@ async function isAdmin(){
 }
 
 async function start(){
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  if(!session){showLogin();return}
   try{
+    const result=await Promise.race([
+      supabaseClient.auth.getSession(),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Session check timeout. Page refresh karke dobara try karein.')),12000))
+    ]);
+    const session=result?.data?.session;
+    if(!session){showLogin();return}
     await launchPanel();
-  }catch(e){showLogin(e.message)}
+  }catch(e){
+    console.error('Admin startup:',e);
+    showLogin(e?.message||'Admin panel start nahi ho saka.');
+  }
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const {data:{user}}=await supabaseClient.auth.getUser();const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);await loadOrders();subscribeRealtime()}
@@ -1714,6 +1723,7 @@ start().catch(e=>{
   loginBusy=false;
   const btn=$a('loginForm')?.querySelector('button[type=submit]');
   if(btn)btn.disabled=false;
+  const pass=$a('afPasskeyLogin');if(pass)pass.disabled=false;
   showLogin(e?.message||'Admin panel start nahi ho saka. Page refresh karke dobara try karein.');
 });
 </script>
