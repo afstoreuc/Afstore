@@ -438,23 +438,26 @@ async function mfaGate(){
 const afTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timeout.')),ms))]);
 async function launchPanel(){
  try{
- document.getElementById('loginMsg').textContent='Checking security...';
- await afTimeout(mfaGate(),15000,'Security check');
- document.getElementById('loginMsg').textContent='Checking admin access...';
- access=await afTimeout(checked(db.rpc('af_session_info')),15000,'Admin access check');
- if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
- document.body.classList.toggle('staffOnly',!access.admin);
- if(access.admin){
-   document.getElementById('loginMsg').textContent='Loading admin panel...';
-   await afTimeout(refreshDirectory(),20000,'Admin data load');
-   await afTimeout(refreshGames(),15000,'Game data load');
-   await showApp();
- }else{
-   stopOrderFeed();$a('adminProfile').hidden=true;$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'
- }
- opMenu();const linked=new URLSearchParams(location.search).get('order');
- if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
- await afTimeout(opsTab(access.report?'Overview':'Tickets'),20000,'Panel section load');
+  document.getElementById('loginMsg').textContent='Checking security...';
+  await afTimeout(mfaGate(),15000,'Security check');
+  document.getElementById('loginMsg').textContent='Checking admin access...';
+  access=await afTimeout(checked(db.rpc('af_session_info')),15000,'Admin access check');
+  if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
+  document.body.classList.toggle('staffOnly',!access.admin);
+  if(access.admin){
+    document.getElementById('loginMsg').textContent='Opening admin dashboard...';
+    await showApp();
+    // Open the dashboard first; heavy secondary data must not block login.
+    Promise.allSettled([
+      afTimeout(refreshDirectory(),20000,'Admin data load'),
+      afTimeout(refreshGames(),15000,'Game data load')
+    ]).then(results=>results.forEach(r=>{if(r.status==='rejected')console.warn('Admin background load:',r.reason)}));
+  }else{
+    stopOrderFeed();$a('adminProfile').hidden=true;$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'
+  }
+  opMenu();const linked=new URLSearchParams(location.search).get('order');
+  if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
+  opsTab(access.report?'Overview':'Tickets').catch(e=>console.warn('Panel section load:',e));
  }catch(e){console.error('Admin panel launch:',e);showLogin(e?.message||'Admin panel load nahi ho saka.')}
 }
 async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
