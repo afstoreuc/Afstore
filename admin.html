@@ -651,7 +651,7 @@ document.addEventListener('visibilitychange',()=>{if(access.admin&&!document.hid
 function ledgerInfo(o){
  const l=ledger.find(x=>x.order_id===o.id)||{},flag=flags.find(x=>x.user_id===o.user_id);
  const dup=ledger.filter(x=>x.order_id!==o.id&&((l.reference&&x.reference===l.reference)||(l.image_hash&&x.image_hash===l.image_hash)));
- return '<div class="meta">'+esc(gameTitle(l.game)||'')+' · Txn '+esc(l.reference||'—')+' · '+esc(l.reason||'')+' · '+(l.cost==null?'Cost missing':'Cost '+money(l.cost)+' · '+(o.status==='delivered'?'Profit ':'Expected margin ')+money(o.total-l.cost))+' '+button('Edit cost',"editOrderCost('"+o.id+"')")+'</div>'+(dup.length?'<div class="opsWarn">⚠ Same transaction ID or identical screenshot · '+dup.map(x=>esc(orders.find(r=>r.id===x.order_id)?.order_number||'previous order')).join(', ')+' · Manually check payment</div>':'')+(flag?.warning||flag?.blocked?'<div class="opsWarn">⚠ '+esc(flag.warning||'Blocked account')+'</div>':'')
+ return '<div class="meta">'+esc(gameTitle(l.game)||'')+' · Txn '+esc(l.reference||'—')+' · '+esc(l.reason||'')+' · '+(l.cost==null?'Cost missing':'Cost '+money(l.cost)+(o.status==='delivered'?' · Profit '+money(o.total-l.cost):''))+' '+button('Edit cost',"editOrderCost('"+o.id+"')")+'</div>'+(dup.length?'<div class="opsWarn">⚠ Same transaction ID or identical screenshot · '+dup.map(x=>esc(orders.find(r=>r.id===x.order_id)?.order_number||'previous order')).join(', ')+' · Manually check payment</div>':'')+(flag?.warning||flag?.blocked?'<div class="opsWarn">⚠ '+esc(flag.warning||'Blocked account')+'</div>':'')
 }
 async function editOrderCost(id){
  const val=await prompt('Is order ki total purchase cost PKR mein likhein.');if(val==null||!val.trim())return;
