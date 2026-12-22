@@ -2184,7 +2184,7 @@ let afSavedPubgIds=[];
 let checkoutVerifyTimer=null;
 function openAccount(){document.getElementById('afAccountModal').classList.add('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','false');if(afCurrentUser)showCustomerDashboard();else showAuthMode('login')}
 function closeAccount(){document.getElementById('afAccountModal').classList.remove('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','true')}
-function accountMessage(t,isError=false){const el=document.getElementById('accountAuthMsg');el.textContent=t;el.style.color=isError?'#ff8585':'#8ee7a3'}
+function accountMessage(t,isError=false){const m=afCustomerMessage(t);const el=document.getElementById('accountAuthMsg');el.textContent=m.visible?m.text:'';el.style.color=isError?'#ff8585':'#8ee7a3'}
 function showAuthMode(mode){const login=document.getElementById('loginAuthView'),signup=document.getElementById('signupAuthView'),loginTab=document.getElementById('loginTabBtn'),signupTab=document.getElementById('signupTabBtn');if(!login||!signup)return;const isLogin=mode==='login';Q('accountAuthView').style.display='block';Q('accountDashboardView').style.display='none';document.querySelector('.afAuthTabs').style.display='grid';Q('afBackToGuest').style.display=afDeviceGuest()?'block':'none';login.style.display=isLogin?'block':'none';signup.style.display=isLogin?'none':'block';loginTab.classList.toggle('active',isLogin);signupTab.classList.toggle('active',!isLogin);document.getElementById('accountTitle').textContent=isLogin?'CUSTOMER LOGIN':'CREATE ACCOUNT';document.getElementById('accountSubtitle').textContent=isLogin?'Apna Gmail aur password enter karke login karein.':'Naam, email aur password lazmi enter karein. Email baad mein verify karein.';accountMessage('')}
 
 function afDeviceGuest(user=afCurrentUser){return !!user&&user.is_anonymous===true&&user.user_metadata?.af_device_guest===true}
@@ -2486,7 +2486,24 @@ supabaseClient.auth.getSession().then(async({data})=>{
 function afResumeGuestNotices(){if(document.hidden)return;if(!afCurrentUser)ensureDeviceGuest();else refreshDeviceOrderNotices()}
 document.addEventListener('visibilitychange',afResumeGuestNotices);window.addEventListener('focus',afResumeGuestNotices);
 setInterval(afResumeGuestNotices,30000);
-function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
+
+// AF TOP-UPS CUSTOMER MESSAGE CONTROLS
+let afCustomerMessages={};
+function afCustomerMessage(original){
+  const key=String(original??'');
+  const cfg=afCustomerMessages[key];
+  if(!cfg)return {visible:true,text:key};
+  return {visible:cfg.visible!==false,text:cfg.text==null?key:String(cfg.text)};
+}
+async function loadAfCustomerMessages(){
+  try{
+    const {data,error}=await supabaseClient.from('af_design').select('customer_messages').eq('id',1).maybeSingle();
+    if(!error&&data?.customer_messages&&typeof data.customer_messages==='object')afCustomerMessages=data.customer_messages;
+  }catch(e){console.warn('Customer messages load failed',e)}
+}
+
+function toast(t){const m=afCustomerMessage(t);if(!m.visible)return;const el=document.getElementById('toast');el.textContent=m.text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
+loadAfCustomerMessages();
 document.getElementById('year').textContent=new Date().getFullYear();themeToggle(false);languageToggle(false);renderProducts();getPacks();loadOffer();updateCart();loadGuestReviews();setInterval(tickSales,1000);
 </script>
 
