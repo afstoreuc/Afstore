@@ -232,7 +232,7 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 #ops .field select{max-width:100%}#ops [hidden]{display:none!important}.staffOnly #ordersSection,.staffOnly #reviewsSection{display:none!important}
 #ops table{border-collapse:collapse;width:100%;font-size:13px}#ops td,#ops th{text-align:left;padding:10px;border-bottom:1px solid var(--edge,#42351e)}
 </style>
-<div id="ops" class="hidden"><div id="opPanel"></div></div>
+<div id="ops" class="hidden"><div id="opPanel"></div></div><div id="refundsSection" class="hidden" style="margin-bottom:20px"><div id="refundPanel"></div></div>
 
 <details id="fieldManager" class="box hidden" style="margin-bottom:20px" ontoggle="if(this.open)loadFields()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">CUSTOM ORDER FIELDS · Checkout</summary>
@@ -463,13 +463,13 @@ function afThemeGameSelect(select){
  };
  select.addEventListener('change',sync);new MutationObserver(sync).observe(select,{childList:true,attributes:true,attributeFilter:['disabled']});afGameControls.set(select,sync);sync();
 }
-const sectionMap={Orders:'ordersSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection'};
+const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection'};
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Login & Activity':'activityLog'};
 function opMenu(){
  const groups=[
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
  ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Suppliers','Costs']],
- ['Support',['Tickets','Reviews','Email Delivery']],
+ ['Support',['Tickets','Refunds','Reviews','Email Delivery']],
  ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Login & Activity']]
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
@@ -555,6 +555,7 @@ async function opsTab(t,focusId=""){
  pl().innerHTML='<small>Loading…</small>';
  try{
  if(t==='Overview'||t==='Reports'){await showReport(t);return}
+ if(t==='Refunds'){await showRefunds();return}
  if(t==='Invites & Rewards')return showFriendReport(focusId);
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
  if(t==='Tickets')return await showTickets();
@@ -724,7 +725,15 @@ function winner(rows,key){
  const counts=new Map();for(const r of rows)for(const x of r.items||[]){const k=key==='game'?gameTitle(r.game):x.name;counts.set(k,(counts.get(k)||0)+Number(x.qty||1))}
  return [...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—'
 }
-async function showReport(t){
+async async function showRefunds(){
+ if(!access.admin)return;const box=$a('refundPanel');if(!box)return;
+ box.innerHTML='<div class="box"><h2>💰 Refund Requests</h2><small>Manual refunds only. Complete only after the payment has actually been refunded.</small><div class="toolbar"><button class="btn" type="button" onclick="showRefunds()">↻ Refresh</button></div><div id="refundList" class="orders"><div class="empty">Loading refund requests...</div></div></div>';
+ try{const {data,error}=await db.functions.invoke('af-refund',{body:{action:'list'}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Refund list load nahi hui.');const rows=data.requests||[],list=$a('refundList');list.innerHTML=rows.length?rows.map(r=>'<div class="order"><div class="orderHead"><div><div class="orderNo">'+esc(r.order_number)+'</div><div class="meta">'+esc(stamp(r.requested_at))+' · '+esc(r.status)+'</div></div><span class="badge '+(r.status==='completed'?'delivered':r.status==='rejected'?'rejected':'pending')+'">'+esc(r.status)+'</span></div><div class="grid"><div class="box"><b>Customer</b><div style="margin-top:6px;overflow-wrap:anywhere">'+esc(r.customer_email||'Guest order')+'</div><small>Refund: '+money(r.refund_amount||0)+'</small><small>Issue: '+esc(r.issue_reason||'Top-up issue reported')+'</small></div><div class="box"><b>Refund account</b><div style="margin-top:6px">'+esc(r.account_title)+'</div><div style="overflow-wrap:anywhere">'+esc(r.account_number_iban)+'</div></div></div>'+(r.admin_note?'<div class="reason">Admin note: '+esc(r.admin_note)+'</div>':'')+(r.status==='pending'?'<div class="actions">'+button('💰 Complete Refund',"completeRefund('"+r.id+"')",'green')+button('Reject Refund',"rejectRefund('"+r.id+"')",'red')+'</div>':'')+'</div>').join(''):'<div class="empty">No refund requests yet.</div>';}catch(e){$a('refundList').innerHTML='<div class="empty" style="color:#ff9b9b">'+esc(e.message)+'</div>'}
+}
+async function completeRefund(id){if(!access.admin)return;if(!await confirm('Actual payment refund ho chuki hai? Complete Refund karne ke baad customer ko email/notification milegi.'))return;try{const {data,error}=await db.functions.invoke('af-refund',{body:{action:'complete',request_id:id}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Refund complete nahi hui.');await alert('Refund marked completed. Customer email notification sent if available.');await showRefunds()}catch(e){await alert(e.message)}}
+async function rejectRefund(id){if(!access.admin)return;const note=prompt('Reject reason / admin note (optional):');if(note===null)return;try{const {data,error}=await db.functions.invoke('af-refund',{body:{action:'reject',request_id:id,admin_note:note}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Refund reject nahi hui.');await alert('Refund request rejected.');await showRefunds()}catch(e){await alert(e.message)}}
+
+function showReport(t){
  const rows=await pageAll(()=>db.rpc('af_report'));if(panelKey!==t)return;reportRows=rows;
  const now=Date.now(),today=localDate(now),done=rows.filter(r=>r.state==='delivered'),date=r=>localDate(r.delivered||r.placed),day=done.filter(r=>date(r)===today),month=done.filter(r=>date(r).slice(0,7)===today.slice(0,7));
  const kpi=[['Today · Sales',money(sum(day,x=>x.amount))],['Today · Profit',margin(day)],['Month · Sales',money(sum(month,x=>x.amount))],['Month · Profit',margin(month)],['Orders',rows.length],['Delivered',done.length],['Pending',rows.filter(x=>x.state==='pending').length],['Rejected',rows.filter(x=>x.state==='rejected').length],['Top game',winner(done,'game')],['Top pack',winner(done,'pack')]];
