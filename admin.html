@@ -1709,7 +1709,13 @@ function subscribeRealtime(){
   }
 }
 setInterval(()=>{if(access.admin&&!document.hidden){loadOrders().catch(console.error);subscribeRealtime()}},30000);
-runLogin(start);
+start().catch(e=>{
+  console.error('Admin startup:',e);
+  loginBusy=false;
+  const btn=$a('loginForm')?.querySelector('button[type=submit]');
+  if(btn)btn.disabled=false;
+  showLogin(e?.message||'Admin panel start nahi ho saka. Page refresh karke dobara try karein.');
+});
 </script>
 </body>
 </html>
