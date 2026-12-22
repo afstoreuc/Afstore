@@ -170,7 +170,7 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
     <div class="brand">AF <span>TOP-UPS</span></div>
     <h1 style="margin:12px 0 6px">Admin Panel</h1>
     <p class="sub">Secure login karke customer orders manage karein.</p>
-    <form id="loginForm">
+    <form id="loginForm" onsubmit="event.preventDefault();runLogin(signInAdmin)">
       <div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div>
       <div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div>
       <button class="btn primary" style="width:100%" type="submit">LOGIN</button>
@@ -402,12 +402,11 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
-<script src="https://unpkg.com/@supabase/supabase-js@2.105.0/dist/umd/supabase.js"></script>
 <script>
 const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
 if(!window.supabase){const m=document.getElementById('loginMsg');if(m){m.className='error';m.textContent='Supabase library load nahi hui. Internet connection check karke page refresh karein.'}throw new Error('Supabase library failed to load');}
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{experimental:{passkey:true}}});
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let orders=[];
 let reviews=[];
 const $a=id=>document.getElementById(id),db=supabaseClient;
@@ -1147,10 +1146,7 @@ async function runLogin(task){
   try{await task()}catch(e){showLogin(e.message||'Login failed')}
   finally{loginBusy=false;button.disabled=false}
 }
-$a('loginForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  runLogin(signInAdmin);
-});
+// Login is handled inline on the form as a fallback-safe path for mobile browsers.
 function afPasskeyAvailable(){return !!(window.isSecureContext&&window.PublicKeyCredential&&typeof db.auth.signInWithPasskey==='function'&&typeof db.auth.registerPasskey==='function')}
 function afPasskeyError(e){return e?.code==='passkey_disabled'?'Passkeys need to be enabled in Supabase Authentication → Passkeys.':(e?.message||'Passkey could not be used. Try again or use password.')}
 async function signInAdminPasskey(){
