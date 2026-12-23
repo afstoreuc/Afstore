@@ -1924,7 +1924,7 @@ async function saveRejectReasonPic(){
 }
 
 function receiptRows(items){
-  return (items||[]).map(i=>`<tr><td><b>${escapeHtml(i.label||i.name||'Item')}</b><br><span style="font-size:11px;color:#999">Qty: ${escapeHtml(i.qty||1)}</span></td><td>${money(i.line_total||0)}</td></tr>`).join('');
+  return (items||[]).map(i=>`<tr><td><b>${escapeHtml(i.label||i.name||'Item')}</b><br><span style="font-size:11px;color:#999">Quantity: ${escapeHtml(i.qty||1)}</span></td><td>${money(i.line_total||0)}</td></tr>`).join('');
 }
 function receiptHtml(o){
   const info=purchaseInfo(o);
@@ -2599,7 +2599,7 @@ document.getElementById('year').textContent=new Date().getFullYear();themeToggle
   <div class="af-reject-details" id="afRejectDetails"></div>
   <div class="af-reject-reason"><small>REJECTION REASON</small><span id="afRejectReason"></span></div>
   <div class="af-reject-note">Your order has been rejected due to the above reason.<br>Please check your details and contact AF TOP-UPS support if needed.</div>
-  <div class="af-reject-actions"><button type="button" onclick="saveRejectReasonPic()">⬇ SAVE REASON (PIC)</button><button type="button" onclick="closeRejectPopup()">✕ CLOSE</button></div>
+  <div class="af-reject-actions"><button type="button" onclick="saveRejectReasonPic()">⬇ SAVE REASON (PICTURE)</button><button type="button" onclick="closeRejectPopup()">✕ CLOSE</button></div>
   <div class="af-reject-footer">Thank You For Choosing AF TOP-UPS!<br>Your Trust, Our Priority.</div>
  </div>
 </div>
