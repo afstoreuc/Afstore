@@ -188,7 +188,8 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 #paymentInfo .paySelectedHead{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--pickerLine);color:var(--pickerInk)}
 #paymentInfo .paySelectedHead b{font-size:16px}
 #paymentInfo .payAccounts{display:grid;gap:10px;padding:4px 0}
-#paymentInfo .payAccounts div{display:grid;gap:4px}
+#paymentInfo .qrPayment .payAccounts{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:10px;padding:4px 0}
+#paymentInfo .qrPayment .payAccounts div{display:grid;gap:4px}
 #paymentInfo .payAccounts small{color:var(--muted);font-size:12px}
 #paymentInfo .payAccounts strong{font-size:18px;letter-spacing:.3px;font-variant-numeric:tabular-nums;user-select:all;overflow-wrap:anywhere}
 #paymentInfo{border:1px solid var(--pickerLine);border-radius:14px;padding:13px;background:var(--picker)}
@@ -998,9 +999,10 @@ function showPaymentDetails(){
  if(!m){box.textContent='Payment temporarily unavailable';return}
  const till=m.qr&&m.name.trim().toLowerCase()==='jazzcash till id';
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
- const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':'';
+ const accountPanel='<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>';
+ const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
  const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'';
- box.innerHTML=(till?'':'<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>')+(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':'')+help;
+ box.innerHTML=m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>'+help:accountPanel+help;
  // A visible branded picker already identifies the selected payment method. Only the native fallback needs the heading and logo.
  if(Q('paymentChoiceTrigger').hidden){
   const header=document.createElement('div');header.className='paySelectedHead';
