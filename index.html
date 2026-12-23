@@ -622,18 +622,18 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
     </div>
     <div class="trackCard">
       <form class="trackForm" onsubmit="trackOrder(event)">
-        <input id="trackOrderInput" placeholder="Enter Order No. AF-000000" autocomplete="off" maxlength="12" required>
+        <input id="trackOrderInput" placeholder="Enter Order Number AF-000000" autocomplete="off" maxlength="12" required>
         <button class="btn primary" type="submit">🔎 TRACK ORDER</button>
       </form>
       <div id="trackResult" class="trackResult">
-        <div class="trackEmpty">Order status check karne ke liye apna Order No enter karein.</div>
+        <div class="trackEmpty">Order status check karne ke liye apna Order Number enter karein.</div>
       </div>
     </div>
   </div>
 </section>
 <style>
 #games,#otherPacks,#packs{scroll-margin-top:90px}#games{padding:42px 0 12px}.afGames{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.afGame{padding:0 0 16px;background:linear-gradient(#201b11,#0b0b0b);border:1px solid #443821;color:white;border-radius:15px;overflow:hidden;cursor:pointer;font:inherit}.afGame img{width:100%;display:block;aspect-ratio:1.4;object-fit:cover;object-position:center 24%;margin-bottom:14px}.afGame b{display:block;font-size:clamp(15px,2vw,20px);margin-bottom:4px}.afGame small{color:var(--gold2)}.afGame:hover,.afGame[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 15px #f7bd2529}#otherPacks[hidden],#packs[hidden],#afCheckoutForm[hidden]{display:none!important}@media(max-width:640px){.afGames{grid-template-columns:1fr 1fr;gap:10px}}
-</style><section id="games"><div class="wrap"><div class="sectionHead"><div class="eyebrow">AF TOP-UPS · TOP-UPS</div><h2>SELECT YOUR <span style="color:var(--gold)">GAME</span></h2></div><div class="gameTools afGameSearchLink"><button type="button" onclick="openGlobalSearch()">🔎 <span>Search games, packs &amp; services</span></button></div><div class="balanceNotice" id="gameCredit" hidden></div><div id="welcomeOffer" hidden></div><div class="afGames"></div><p id="gameEmpty" hidden>No matching games</p></div><section class="afRefundBanner" id="afRefundBanner"><div class="wrap afRefundInner"><div class="afRefundCopy"><strong>💰 REFUND GUARANTEE</strong><span>Agar 30 Mint se zyada time ho jaye aur aapka order complete na ho, ya hamari taraf se kisi technical issue ki wajah se order complete na ho paye, to aap apni payment wapis (Refund) lai sakte hain.</span></div><button type="button" class="btn secondary afRefundBtn" onclick="openRefundForm()">REFUND PAYMENT</button></div></section></section>
+</style><section id="games"><div class="wrap"><div class="sectionHead"><div class="eyebrow">AF TOP-UPS · TOP-UPS</div><h2>SELECT YOUR <span style="color:var(--gold)">GAME</span></h2></div><div class="gameTools afGameSearchLink"><button type="button" onclick="openGlobalSearch()">🔎 <span>Search games, packs &amp; services</span></button></div><div class="balanceNotice" id="gameCredit" hidden></div><div id="welcomeOffer" hidden></div><div class="afGames"></div><p id="gameEmpty" hidden>No matching games</p></div><section class="afRefundBanner" id="afRefundBanner"><div class="wrap afRefundInner"><div class="afRefundCopy"><strong>💰 REFUND GUARANTEE</strong><span>Agar 30 Minutes se zyada time ho jaye aur aapka order complete na ho, ya hamari taraf se kisi technical issue ki wajah se order complete na ho paye, to aap apni payment wapis (Refund) lai sakte hain.</span></div><button type="button" class="btn secondary afRefundBtn" onclick="openRefundForm()">REFUND PAYMENT</button></div></section></section>
 <section id="otherPacks" hidden><div class="wrap"><div class="sectionHead"><div class="eyebrow">Game top-up</div><h2 id="gameTitle"></h2><p id="gameNote" aria-live="polite"></p></div><div class="filters" id="otherFilters" style="display:none"><button class="filter active" onclick="filterGame(false)">All Packs</button><button class="filter" onclick="filterGame(true)">Popular</button></div><div class="grid" id="otherGrid"></div></div></section><section id="packs"><div class="wrap"><div class="sectionHead"><div class="eyebrow">Choose your package</div><h2><span id="pubgTitle">PUBG MOBILE</span> <span style="color:var(--gold)">TOP-UPS</span></h2><p>Choose a pack, membership or item.</p></div><div class="filters" role="group" aria-label="PUBG categories"><button class="filter" data-pack="uc" onclick="renderProducts('uc')">UC Pack</button><button class="filter" data-pack="popular" onclick="renderProducts('popular')">Popular</button><button class="filter" data-pack="prime" onclick="renderProducts('prime')">Prime</button><button class="filter" data-pack="items" onclick="renderProducts('items')">Items</button></div><div class="grid" id="productGrid"></div></div></section>
 <section id="why"><div class="wrap"><div class="sectionHead"><div class="eyebrow">The AF TOP-UPS standard</div><h2>WHY CHOOSE <span style="color:var(--gold)">AF TOP-UPS?</span></h2><p>A premium buying experience built around clarity, support and trust.</p></div><div class="whyGrid"><div class="why"><strong>01</strong><h3>Clear Pricing</h3><p>Package prices displayed upfront, with no hidden calculations.</p></div><div class="why"><strong>02</strong><h3>Personal Support</h3><p>Reach our team directly through WhatsApp for order assistance.</p></div><div class="why"><strong>03</strong><h3>Easy Ordering</h3><p>Select your package, enter your game ID and submit your order.</p></div><div class="why"><strong>04</strong><h3>Premium Gaming</h3><p>Explore PUBG Mobile UC, Free Fire Diamonds, Yalla Ludo Gold and Ludo King Coins.</p></div></div></div></section>
 
@@ -775,9 +775,9 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
     <div class="successCheck">✓</div>
     <div class="successTitle" id="successTitle">ORDER PLACED <span>SUCCESSFULLY!</span></div>
     <div class="successSub">Your order has been received successfully.</div>
-    <div class="successOrder"><small>ORDER NO.</small><strong id="successOrderNo">AF-000050</strong></div>
+    <div class="successOrder"><small>ORDER NUMBER</small><strong id="successOrderNo">AF-000050</strong></div>
     <div class="successInfo">
-      <div class="infoRow"><b>🔎 Track Your Order</b><span>Isi Order No. se website par apna order track karein.</span></div>
+      <div class="infoRow"><b>🔎 Track Your Order</b><span>Isi Order Number se website par apna order track karein.</span></div>
       <div class="infoRow"><b>🧾 Receipt</b><span>Payment approve hone par receipt yahin milegi. Order complete hone par final receipt dekhein.</span></div>
     </div>
     <div class="successThanks">Thank You For Shopping With <span style="color:var(--gold2)">AF TOP-UPS</span> ❤️</div>
@@ -793,7 +793,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
     <div class="receiptPoster" id="receiptPoster">
       <div class="receiptTop">
         <div><div class="receiptBrand">AF TOP-UPS</div><div class="receiptTag">PREMIUM GAME TOP-UPS</div></div>
-        <div class="receiptNoBox"><div class="receiptNoLabel">RECEIPT NO.</div><div class="receiptNo" id="receiptNo">AF-000000</div></div>
+        <div class="receiptNoBox"><div class="receiptNoLabel">RECEIPT NUMBER</div><div class="receiptNo" id="receiptNo">AF-000000</div></div>
       </div>
       <div class="receiptBody" id="receiptBody"></div>
     </div>
@@ -1681,7 +1681,7 @@ async function submitOrder(e){
     }
     if(btn)btn.textContent='PLACING ORDER...';
 
-    // Database generates the official sequential Order No:
+    // Database generates the official sequential Order Number:
     // AF-000050, AF-000051, AF-000052...
 
     const {data,error}=await supabaseClient.rpc('af_place_order',{p_hash:fileHash,p_reference:free?'':Q('transactionRef').value.trim(),p_values:values,p_code:orderCode,p_cart:orderCart,
@@ -1842,7 +1842,7 @@ function renderTrackResult(o){
       ${o.approved_at?`<div class="metaBox"><b>PAYMENT APPROVED</b><span>${fmtDate(o.approved_at)}</span></div>`:''}
       ${o.delivered_at?`<div class="metaBox"><b>${escapeHtml(info.done)}</b><span>${fmtDate(o.delivered_at)}</span></div>`:''}
     </div>
-    ${approved?`<div class="receiptActions"><button class="btn primary" onclick='openReceipt(${escapeHtml(JSON.stringify(o))})'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='printReceipt(${escapeHtml(JSON.stringify(o))})'>⬇ DOWNLOAD PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order No. par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
+    ${approved?`<div class="receiptActions"><button class="btn primary" onclick='openReceipt(${escapeHtml(JSON.stringify(o))})'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='printReceipt(${escapeHtml(JSON.stringify(o))})'>⬇ DOWNLOAD PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order Number par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
   </div>`;
 }
 function escapeHtml(v){
@@ -1889,11 +1889,11 @@ async function trackOrder(e){
   const input=document.getElementById('trackOrderInput');
   const result=document.getElementById('trackResult');
   const orderNo=input.value.trim().toUpperCase();
-  if(!orderNo){result.innerHTML='<div class="trackEmpty">Order No enter karein.</div>';return}
+  if(!orderNo){result.innerHTML='<div class="trackEmpty">Order Number enter karein.</div>';return}
   await requestRefundNotifications();
   result.innerHTML='<div class="trackEmpty">Order status check ho raha hai...</div>';
   const o=await checkTrackedRefundStatus(orderNo,true);
-  if(!o){result.innerHTML='<div class="trackEmpty" style="color:#ff9b9b">Order No nahi mila ya tracking error aaya. Example: AF-000050</div>';return}
+  if(!o){result.innerHTML='<div class="trackEmpty" style="color:#ff9b9b">Order Number nahi mila ya tracking error aaya. Example: AF-000050</div>';return}
   result.innerHTML=renderTrackResult(o);
   if(o.status==='rejected')showRejectPopupOnce(o);
   startRefundStatusWatcher(orderNo);
@@ -1901,7 +1901,7 @@ async function trackOrder(e){
 
 function showRejectPopup(o){
  const info=purchaseInfo(o);
- document.getElementById('afRejectDetails').innerHTML=[['Order No.',o.order_number],['Game',info.game],['Pack / Service',info.summary],[info.name,o.pubg_name],[info.id,o.player_id]].map(([k,v])=>`<div class="af-reject-row"><b>${escapeHtml(k)}</b><span>${escapeHtml(v||'—')}</span></div>`).join('');
+ document.getElementById('afRejectDetails').innerHTML=[['Order Number',o.order_number],['Game',info.game],['Pack / Service',info.summary],[info.name,o.pubg_name],[info.id,o.player_id]].map(([k,v])=>`<div class="af-reject-row"><b>${escapeHtml(k)}</b><span>${escapeHtml(v||'—')}</span></div>`).join('');
  document.getElementById('afRejectReason').textContent=o.rejection_reason||'Please contact AF TOP-UPS support.';
  document.getElementById('afRejectOverlay').classList.add('show');
 }
@@ -1939,7 +1939,7 @@ function receiptHtml(o){
       <span class="receiptDelivered">${paid?'✓ PAYMENT VERIFIED':'✓ '+escapeHtml(info.done)+' Successfully'}</span>
     </div>
     <div class="receiptInfoGrid">
-      <div class="receiptInfoBox"><label>Order / Receipt No.</label><strong>${escapeHtml(o.order_number)}</strong></div>
+      <div class="receiptInfoBox"><label>Order / Receipt Number</label><strong>${escapeHtml(o.order_number)}</strong></div>
       <div class="receiptInfoBox"><label>Order Date</label><strong>${fmtDate(o.created_at)}</strong></div>
       <div class="receiptInfoBox"><label>${escapeHtml(info.name)}</label><strong>${escapeHtml(o.pubg_name||'—')}</strong></div>
       <div class="receiptInfoBox"><label>${escapeHtml(info.id)}</label><strong>${escapeHtml(o.player_id||'—')}</strong></div>
@@ -2610,7 +2610,7 @@ if(/^AF-[0-9]{6,12}$/.test(trackLink||'')){
  document.getElementById('trackOrderInput').value=trackLink;
  trackOrder();
 }
-</script><div class="afRefundModal" id="afRefundModal" aria-hidden="true" onclick="if(event.target===this)closeRefundForm()"><div class="afRefundBox"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>💰 Refund Payment</h2><button type="button" class="close" onclick="closeRefundForm()">×</button></div><p>Agar 30 Mint se zyada time ho jaye aapka order complete na hone ki surat mein ya hamari taraf se koi technical issue ki wajah se order complete na ho paye to aap apni payment wapis (Refund) lai sakte hain.<br><br><b>Refund Ke Liye Apna:</b><br>Order No, Name Aur Account No dein.</p><div class="afRefundNote"><b>Note:</b> Refund Sirf Topup Unsuccessful Order Ka Hoga | Jo Order Successful Delivered Ho Jaye Unka Refund Nahi Hota.</div><form id="afRefundForm" onsubmit="submitRefundRequest(event)"><div class="field"><label>Order No</label><input name="order_ref" required maxlength="80" placeholder="AF-000000"></div><div class="field"><label>Name</label><input name="account_title" required maxlength="120" placeholder="Account holder name"></div><div class="field"><label>Account No</label><input name="account_number_iban" required maxlength="120" placeholder="Account / IBAN number"></div><div id="afRefundStatus" class="afRefundStatus"></div><div class="afRefundActions"><button type="button" class="btn secondary" onclick="closeRefundForm()">CANCEL</button><button type="submit" class="btn primary">SUBMIT REFUND</button></div></form></div></div><script>
+</script><div class="afRefundModal" id="afRefundModal" aria-hidden="true" onclick="if(event.target===this)closeRefundForm()"><div class="afRefundBox"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>💰 Refund Payment</h2><button type="button" class="close" onclick="closeRefundForm()">×</button></div><p>Agar 30 Minutes se zyada time ho jaye aapka order complete na hone ki surat mein ya hamari taraf se koi technical issue ki wajah se order complete na ho paye to aap apni payment wapis (Refund) lai sakte hain.<br><br><b>Refund Ke Liye Apna:</b><br>Order Number, Name Aur Account Number dein.</p><div class="afRefundNote"><b>Note:</b> Refund Sirf Topup Unsuccessful Order Ka Hoga | Jo Order Successful Delivered Ho Jaye Unka Refund Nahi Hota.</div><form id="afRefundForm" onsubmit="submitRefundRequest(event)"><div class="field"><label>Order Number</label><input name="order_ref" required maxlength="80" placeholder="AF-000000"></div><div class="field"><label>Name</label><input name="account_title" required maxlength="120" placeholder="Account holder name"></div><div class="field"><label>Account Number</label><input name="account_number_iban" required maxlength="120" placeholder="Account / IBAN number"></div><div id="afRefundStatus" class="afRefundStatus"></div><div class="afRefundActions"><button type="button" class="btn secondary" onclick="closeRefundForm()">CANCEL</button><button type="submit" class="btn primary">SUBMIT REFUND</button></div></form></div></div><script>
 const AF_REFUND_FUNCTION='af-refund';
 function openRefundForm(){const m=Q('afRefundModal');if(!m)return;m.classList.add('show');m.setAttribute('aria-hidden','false');const s=Q('afRefundStatus');if(s){s.className='afRefundStatus';s.textContent=''}setTimeout(()=>Q('afRefundForm')?.elements?.order_ref?.focus(),50)}
 function closeRefundForm(){const m=Q('afRefundModal');if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true')}}
