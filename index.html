@@ -1024,7 +1024,7 @@ function showPaymentDetails(){
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
  const accountPanel='<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>';
  const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
- const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'';
+ const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'<div class="tillHelp">'+(urdu?'QR scan karein ya phir Account Number likh kar payment karein.':'Scan the QR or enter the Account Number to make payment.')+'</div>';
  box.innerHTML=m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>'+help:accountPanel+help;
  // A visible branded picker already identifies the selected payment method. Only the native fallback needs the heading and logo.
  if(Q('paymentChoiceTrigger').hidden){
