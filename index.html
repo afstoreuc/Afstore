@@ -1260,10 +1260,38 @@ async function otherPlayerMenu(){
  const request=fieldRequest;
  const {data,error}=await storeDB.from('af_saved_games').select('*').eq('user_id',uid).eq('game',game);
  if(error||uid!==afCurrentUser?.id||request!==fieldRequest)return;
- Q('afOtherSavedIDs')?.remove();const wrap=document.createElement('div');wrap.id='afOtherSavedIDs';wrap.className='field';const sel=document.createElement('select');sel.setAttribute('aria-label','Saved IDs');sel.add(new Option('Saved '+titleOf(game)+' IDs · optional',''));
- data.forEach((r,i)=>sel.add(new Option(r.player_name+' · '+r.player_id,i)));
- sel.onchange=()=>{const row=data[sel.value];for(const d of checkoutSchema.filter(x=>x.role!=='custom'))Q('answer-'+d.id).value=row?.[d.role==='player'?'player_id':'player_name']||''};
- const currentId=afCheckoutPairInput('player')?.value.trim(),currentName=afCheckoutPairInput('name')?.value.trim();const matched=data.findIndex(r=>r.player_id===currentId&&r.player_name===currentName);if(matched>=0)sel.value=String(matched);
+ Q('afOtherSavedIDs')?.remove();
+ const rows=Array.isArray(data)?data:[];
+ const wrap=document.createElement('div');
+ wrap.id='afOtherSavedIDs';wrap.className='field';
+ const sel=document.createElement('select');sel.setAttribute('aria-label','Saved IDs');
+ sel.add(new Option(rows.length?'Saved '+titleOf(game)+' IDs · optional':'Add Player ID',rows.length?'':'new'));
+ rows.forEach((r,i)=>sel.add(new Option(r.player_name+' · '+r.player_id,String(i))));
+ if(rows.length)sel.add(new Option('➕ Add New Player ID','new'));
+ const pairFields=checkoutSchema.filter(x=>x.role==='player'||x.role==='name').map(d=>Q('answer-'+d.id)).filter(Boolean);
+ const setPairVisible=show=>{
+   pairFields.forEach(input=>{
+     const field=input.closest('.field');
+     if(field)field.style.display=show?'':'none';
+   });
+ };
+ const clearPair=()=>pairFields.forEach(input=>input.value='');
+ sel.onchange=()=>{
+   if(sel.value==='new'){
+     clearPair();setPairVisible(true);return;
+   }
+   const row=rows[Number(sel.value)];
+   for(const d of checkoutSchema.filter(x=>x.role==='player'||x.role==='name')){
+     const input=Q('answer-'+d.id);
+     if(input)input.value=row?.[d.role==='player'?'player_id':'player_name']||'';
+   }
+   setPairVisible(false);
+ };
+ const currentId=afCheckoutPairInput('player')?.value.trim(),currentName=afCheckoutPairInput('name')?.value.trim();
+ const matched=rows.findIndex(r=>r.player_id===currentId&&r.player_name===currentName);
+ if(matched>=0){sel.value=String(matched);setPairVisible(false)}
+ else if(rows.length){sel.value='new';setPairVisible(false)}
+ else{sel.value='new';setPairVisible(true)}
  wrap.append(sel);Q('orderFields').prepend(wrap);themeSavedIDs(sel)
 }
 function afTicketNo(id){return 'AF-TKT-'+String(id).replace(/-/g,'').toUpperCase()}
