@@ -1454,8 +1454,12 @@ function changeCheckoutQty(id,n){
  resetPromo(true);
  x.qty+=n;
  if(x.qty<=0)cart=cart.filter(x=>String(x.id)!==String(id));
+ refreshCheckoutTotals();
  updateCart();
- if(cart.length)loadOrderFields();else closeCheckout();
+ if(!cart.length){closeCheckout();return}
+ // Quantity changes do not change the required order fields, so keep the form in place
+ // instead of rebuilding it and showing the loading state.
+ if(!cart.some(x=>String(x.id)===String(id)))loadOrderFields();
 }
 function updateCart(){creditLine('cart');renderCheckoutPackSummary();document.getElementById('cartCount').textContent=(directCartBackup!==null?directCartBackup:cart).reduce((a,x)=>a+x.qty,0);const box=document.getElementById('cartItems');box.innerHTML='';if(!cart.length)box.innerHTML='<p class="note">Your cart is empty. Choose a package to get started.</p>';cart.forEach(x=>{const d=document.createElement('div');d.className='cartItem';d.innerHTML=`<div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} each${promoEligible.includes(x.id)?' · ✓ Discount':''}</small></div><div class="qty"><button onclick="changeQty('${x.id}',-1)" aria-label="Decrease quantity">−</button>${x.qty}<button onclick="changeQty('${x.id}',1)" aria-label="Increase quantity">+</button><button onclick="removeItem('${x.id}')" title="Remove">×</button></div>`;box.appendChild(d)});document.getElementById('cartSubtotal').textContent=money(cartSubtotal());document.getElementById('discountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('discountAmount').textContent='- '+money(cartBaseDiscount());document.getElementById('cartTotal').textContent=money(cartGrandTotal())}
 function changeQty(id,n){resetPromo(true);const x=cart.find(x=>x.id===id);if(!x)return;x.qty+=n;if(x.qty<=0)cart=cart.filter(x=>x.id!==id);updateCart()}
