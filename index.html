@@ -187,11 +187,10 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 #paymentChoiceTrigger:focus-visible,#paymentChoiceDialog button:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
 #paymentInfo .paySelectedHead{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--pickerLine);color:var(--pickerInk)}
 #paymentInfo .paySelectedHead b{font-size:16px}
-#paymentInfo .payAccounts{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:10px;padding:4px 0}
+#paymentInfo .payAccounts{display:grid;gap:10px;padding:4px 0}
 #paymentInfo .payAccounts div{display:grid;gap:4px}
 #paymentInfo .payAccounts small{color:var(--muted);font-size:12px}
-#paymentInfo .payAccounts b,#paymentInfo .payAccounts strong{font-size:18px;letter-spacing:.3px;font-variant-numeric:tabular-nums;user-select:all;overflow-wrap:anywhere}
-@media(max-width:520px){#paymentInfo .qrPayment{align-items:center}#paymentInfo .qrPayment img{width:112px;height:112px;flex:0 0 112px}#paymentInfo .payAccounts strong{font-size:16px}}
+#paymentInfo .payAccounts strong{font-size:18px;letter-spacing:.3px;font-variant-numeric:tabular-nums;user-select:all;overflow-wrap:anywhere}
 #paymentInfo{border:1px solid var(--pickerLine);border-radius:14px;padding:13px;background:var(--picker)}
 #paymentInfo .qrPayment:first-child{margin-top:0}
 @media(max-width:360px){.payChoiceInner{padding:12px}.payChoiceRow{gap:9px;padding:9px}.payLogo{flex-basis:72px;width:72px;height:58px}}
@@ -999,10 +998,9 @@ function showPaymentDetails(){
  if(!m){box.textContent='Payment temporarily unavailable';return}
  const till=m.qr&&m.name.trim().toLowerCase()==='jazzcash till id';
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
- const accountPanel='<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>';
- const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
+ const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':'';
  const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'';
- box.innerHTML=m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':accountPanel+help;
+ box.innerHTML=(till?'':'<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>')+(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':'')+help;
  // A visible branded picker already identifies the selected payment method. Only the native fallback needs the heading and logo.
  if(Q('paymentChoiceTrigger').hidden){
   const header=document.createElement('div');header.className='paySelectedHead';
@@ -2056,3 +2054,565 @@ function paintReviewLike(button,liked,count){button.setAttribute('aria-pressed',
 async function toggleReviewLike(id,button){
  if(!afVerificationPrompt())return
  if(!button||button.disabled)return;
+ const uid=afCurrentUser.id,old=button.getAttribute('aria-pressed')==='true',oldCount=Number(button.dataset.count)||0;
+ button.disabled=true;paintReviewLike(button,!old,oldCount+(old?-1:1));
+ try{
+ const {data,error}=await supabaseClient.from('review_likes').select('id').eq('review_id',id).eq('user_id',uid).maybeSingle();if(error)throw error;
+ let result;if(data)result=await supabaseClient.from('review_likes').delete().eq('id',data.id).eq('user_id',uid);else result=await supabaseClient.from('review_likes').insert({review_id:id,user_id:uid});
+ if(result.error)throw result.error;
+ const {count,error:countError}=await supabaseClient.from('review_likes').select('id',{head:true,count:'exact'}).eq('review_id',id);
+ paintReviewLike(button,!data,countError?oldCount+(data?-1:1):count??oldCount)
+ }catch(e){paintReviewLike(button,old,oldCount);toast('Like update nahi ho saka.');console.warn('Review like failed')}
+ finally{button.disabled=false}
+}
+function toggleReplyBox(id){if(!afVerificationPrompt())return;const box=document.getElementById('replyBox-'+id);if(box)box.style.display=box.style.display==='none'?'block':'none'}
+async function refreshCommentBonus(){
+ const uid=afCurrentUser?.id,old=firstRate();
+ await loadExtras();
+ if(uid&&afCurrentUser?.id===uid&&firstRate()!==old){
+ resetPromo(false);
+ if(Q('checkoutModal').classList.contains('open'))applyCheckoutPromo();
+ if(Q('inviteBox').open)loadFriendLink()
+ }
+}
+async function sendReviewReply(id){if(!afVerificationPrompt())return;const field=document.getElementById('replyText-'+id),reply=(field?.value||'').trim();if(!reply){toast('Reply likhein.');return}const {error}=await supabaseClient.from('review_replies').insert({review_id:id,user_id:afCurrentUser.id,reply_text:reply});if(error){toast('Reply post nahi hui: '+error.message);return}toast('Reply post ho gayi.');refreshCommentBonus();await loadGuestReviews()}
+function customerDisplayName(user){if(user?.email?.toLowerCase()==="afstoreuc@gmail.com")return "AF TOP-UPS";const meta=user?.user_metadata||{};return String(meta.full_name||meta.name||meta.display_name||user?.email?.split('@')[0]||'Customer').trim().slice(0,50)}
+function syncReviewFormForUser(){const form=document.getElementById('guestReviewForm'),prompt=document.getElementById('reviewLoginPrompt'),loggedAs=document.getElementById('reviewLoggedAs');if(!form||!prompt)return;prompt.querySelector('strong').textContent=afIsProvisional()?'Email verification required':'Login Required';prompt.querySelector('p').textContent=afIsProvisional()?'Review aur reactions ke liye pehle apni email verify karein.':'Review dene ke liye pehle apne AF TOP-UPS account mein login karein.';prompt.querySelector('button').textContent=afIsProvisional()?'VERIFY EMAIL':'LOGIN / SIGN UP';if(afVerifiedIdentity()){form.style.display='block';prompt.style.display='none';const name=customerDisplayName(afCurrentUser);if(loggedAs)loggedAs.innerHTML='Posting as <b>'+afEsc(name)+'</b> · Logged in customer';}else{form.style.display='none';prompt.style.display='block';if(loggedAs)loggedAs.textContent=''}}
+async function submitGuestReview(e){e.preventDefault();const {data:{user:authUser}}=await supabaseClient.auth.getUser();const user=afCurrentUser||authUser;if(!afVerifiedIdentity(user)){afVerificationPrompt();return}const review=document.getElementById('guestReviewText').value.trim();const name=customerDisplayName(user);if(!review){toast('Apna review likhein.');return}if(!guestReviewRating){toast('Please select a star rating');return}const file=document.getElementById('guestReviewImage')?.files?.[0];if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)){toast('JPG, PNG ya WEBP image 5 MB se kam honi chahiye.');return}const btn=e.submitter;if(btn){btn.disabled=true;btn.textContent='SUBMITTING...'}try{let imageUrl=null,imagePath=null;if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';imagePath=`${user.id}/review-${crypto.randomUUID()}.${ext}`;const {error:upErr}=await supabaseClient.storage.from('af-community-media').upload(imagePath,file,{contentType:file.type,upsert:false});if(upErr)throw upErr;imageUrl=supabaseClient.storage.from('af-community-media').getPublicUrl(imagePath).data.publicUrl}const {error}=await supabaseClient.from('customer_reviews').insert({customer_name:name,user_id:user.id,rating:guestReviewRating,review_text:review,review_image_url:imageUrl,review_image_path:imagePath,is_approved:true});if(error)throw error;document.getElementById('guestReviewForm').reset();setGuestRating(0);syncReviewFormForUser();toast('Thank you! Aapka review publish ho gaya.');refreshCommentBonus();await loadGuestReviews();loadMyReviews()}catch(err){console.error(err);toast('Review submit nahi hua: '+(err.message||'Database setup check karein.'))}finally{if(btn){btn.disabled=false;btn.textContent='SUBMIT REVIEW'}}}
+
+function quickEnquiry(e){e.preventDefault();const msg=document.getElementById('qMessage').value.trim();if(!msg)return;const quickWA=String(design.quick_whatsapp||WA).trim()||WA;window.open(`https://wa.me/${quickWA}?text=${encodeURIComponent(msg)}`,'_blank')}
+
+let afCurrentUser=null;
+const inviteParam=new URL(location.href).searchParams.get('invite');
+let friendToken=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(inviteParam)?inviteParam:null;
+if(friendToken)Q('inviteNotice').hidden=false;
+function clearInvite(){
+ friendToken=null;Q('inviteNotice').hidden=true;
+ const url=new URL(location.href);url.searchParams.delete('invite');history.replaceState(null,'',url)
+}
+let inviteSession='',inviteSeq=0,openingClaim=false;
+async function copyReferral(){
+ try{await navigator.clipboard.writeText(Q('myRefCode').textContent);toast('Referral code copied')}
+ catch{const range=document.createRange();range.selectNodeContents(Q('myRefCode'));getSelection().removeAllRanges();getSelection().addRange(range);toast('Code select ho gaya. Copy karein.')}
+}
+function openRewardBox(){
+ openingClaim=!Q('inviteBox').open;Q('inviteBox').open=true;Q('openClaims')?.click();
+ Q('giftChoices').scrollIntoView({block:'center'})
+}
+async function applyFriendCode(e){
+ e.preventDefault();
+ const form=e.target,btn=form.querySelector('button'),uid=afCurrentUser?.id,notice=Q('refStatus');
+ if(!uid||btn.disabled)return;
+ let code=Q('refInput').value.trim();
+ if(/^https?:/i.test(code)){
+ try{const link=new URL(code);code=[location.origin,'https://afstoreuc.store','https://aftopups.com'].includes(link.origin)?link.searchParams.get('invite')||'':''}catch{code=''}
+ }
+ if(!/^(?:[a-f0-9]{12}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(code)){notice.textContent='Valid code ya AF TOP-UPS invite link paste karein.';return}
+ if(!confirm('Code sirf ek baar link hoga. Continue karein?'))return;
+ btn.disabled=true;notice.textContent='Checking…';++inviteSeq;
+ try{
+ const result=await expectData(storeDB.rpc('af_add_friend_code',{p_code:code}));
+ if(uid!==afCurrentUser?.id)return;
+ clearInvite();form.reset();renderInvite(result,uid);
+ member={...member,welcome:result.welcome,comment_bonus:result.comment_bonus??member?.comment_bonus};paintRates();resetPromo(true);loadExtras();
+ if(Q('checkoutModal').classList.contains('open'))refreshSavings();
+ }catch(err){if(uid===afCurrentUser?.id)notice.textContent=err.message}
+ finally{btn.disabled=false}
+}
+async function loadFriendLink(){
+ const uid=afCurrentUser?.id;if(!uid||afIsProvisional())return;
+ const seq=++inviteSeq;
+ Q('joinCount').textContent='Loading…';
+ try{
+ const result=await expectData(storeDB.rpc('af_friend_invite'));
+ if(afCurrentUser?.id!==uid||seq!==inviteSeq)return;
+ renderInvite(result,uid)
+ }catch(e){if(seq===inviteSeq)Q('joinCount').textContent=e.message}
+}
+function renderInvite(result,uid){
+ if(result.balance!=null&&afCurrentUser?.id===uid){
+ member={...member,welcome:result.welcome??member?.welcome,comment_bonus:result.comment_bonus??member?.comment_bonus,balance:result.balance,reward_adjustment:result.reward_adjustment};paintRates();updateCart()
+ }
+ Q('myRefCode').textContent=result.short_code;
+ Q('refEntry').hidden=result.linked;
+ if(!result.linked&&friendToken&&!Q('refInput').value)Q('refInput').value=friendToken;
+ Q('refStatus').textContent=(result.linked?'✓ Referral linked. ':'')+(result.purchased?'Pehli purchase ka discount available nahi hai.':(firstRate(result)?'Pehli purchase par '+firstRate(result)+'% off. ':'')+(result.linked?'':'Code ek baar add kar sakte hain.'));
+ Q('claimShortcut').hidden=result.ready<5||!result.choices?.some(p=>p.minimum<=result.ready);
+ Q('claimShortcut').textContent='Claim Reward · '+result.ready+' qualified friends';
+ const url=new URL('/',location.origin);url.searchParams.set('invite',result.code);
+ Q('friendURL').value=url.href;
+ Q('friendWhatsApp').href='https://wa.me/?text='+encodeURIComponent('AF TOP-UPS par pehli purchase ke liye 5% off. Referral code '+result.short_code+' ya link use karein. '+url.href);
+ Q('joinCount').textContent='Verified '+result.joined+' · Qualified & available '+result.ready+' · Used '+result.used;
+ drawGifts(result,uid);
+ Q('inviteActions').hidden=false;
+}
+function drawGifts(result,uid){
+ const box=Q('giftChoices');box.replaceChildren();
+ const choices=(result.choices||[]).filter(p=>p.minimum<=result.ready);
+ if(!choices.length){box.textContent=result.ready<5?(5-result.ready)+' dost aur chahiye, phir Rs. 200 tak ki ek service free!':'Abhi koi service available nahi hai.';return}
+ box.innerHTML='<button type="button" class="btn primary" id="openClaims">Claim Reward</button><div id="claimList" hidden></div><form id="giftForm" hidden><div id="giftFields"></div><small id="giftMessage" role="status"></small><button class="btn primary" disabled>Confirm Free Order · Rs. 0</button></form>';
+ const form=Q('giftForm'),list=Q('claimList'),fields=Q('giftFields'),msg=Q('giftMessage'),btn=form.querySelector('button');
+ Q('openClaims').onclick=()=>{list.hidden=false;Q('openClaims').hidden=true};
+ let generation=0,selected=null;
+ for(const gift of choices){
+ const pick=document.createElement('button');pick.type='button';pick.className='giftPick';pick.setAttribute('aria-pressed','false');
+ pick.innerHTML='<small>'+gift.minimum+' friends · '+escapeHtml(gift.game)+'</small><strong>'+escapeHtml(gift.label)+'</strong><span><del>'+money(gift.price)+'</del><b>Rs. 0</b></span>';
+ pick.onclick=()=>selectGift(gift,pick);list.append(pick)
+ }
+ async function selectGift(gift,pick){
+ const n=++generation;selected=null;fields.replaceChildren();btn.disabled=true;form.hidden=false;msg.textContent='Loading…';
+ for(const item of list.children)item.setAttribute('aria-pressed',String(item===pick));
+ try{
+ const schema=await expectData(storeDB.rpc('af_store_fields',{p_cart:[{id:gift.id,qty:1}]}));
+ if(n!==generation||!form.isConnected)return;
+ if(!schema.length)throw Error('Game details unavailable');
+ for(const d of schema){
+ const label=document.createElement('label'),input=document.createElement(d.type==='select'?'select':'input');
+ label.textContent=d.label+(d.required?' *':'');input.name=d.id;input.required=d.required;
+ if(d.type==='select'){input.add(new Option('Select…',''));for(const v of d.options)input.add(new Option(v,v))}
+ else{input.maxLength=d.role==='player'?24:80;if(d.type==='digits'){input.inputMode='numeric';input.pattern=d.role==='player'?'[0-9]{3,24}':'[0-9]+'}}
+ label.append(input);fields.append(label)
+ }
+ msg.textContent=gift.minimum+' friends · Rs. 0 payable · Bachat '+money(carry(gift))+' · Claim ke baad balance '+money(Math.max(0,rewardCash()+carry(gift)-Number(member?.reward_adjustment||0)));
+ selected=gift;btn.disabled=false;
+ }catch(e){msg.textContent=e.message}
+ };
+ form.onsubmit=async e=>{
+ e.preventDefault();const gift=selected;if(!gift||btn.disabled||afCurrentUser?.id!==uid)return;
+ const values=Object.fromEntries([...fields.querySelectorAll('input,select')].map(el=>[el.name,el.value.trim()]));
+ if(!confirm(gift.game+' · '+gift.label+' · '+Object.values(values).join(' / ')+' — '+gift.minimum+' friends use karein?'))return;
+ btn.disabled=true;list.inert=true;
+ try{
+ const no=await expectData(storeDB.rpc('af_claim_gift',{p_pack:gift.id,p_answers:values,p_expected:gift.price,p_label:gift.label,p_game:gift.game,p_available:result.ready}));
+ if(afCurrentUser?.id!==uid)return;
+ box.replaceChildren();closeAccount();showSuccessModal(no,[{game:gift.game,label:gift.label,name:gift.label,qty:1}]);
+ Q('trackOrderInput').value=no;Q('successModal').querySelector('.infoRow:last-child span').textContent='Free reward · Rs. 0. Delivery ke baad receipt milegi.';
+ Q('successModal').querySelector('.infoRow:last-child span').textContent+=' Bachi hui raqam '+money(carry(gift))+' · Naya balance '+money(Math.max(0,rewardCash()+carry(gift)-Number(member?.reward_adjustment||0)));
+ resetPromo(true);loadFriendLink();loadMyOrders();loadExtras();
+ }catch(err){msg.textContent=err.message;btn.disabled=false;list.inert=false}
+ }
+}
+async function copyFriendLink(){
+ const field=Q('friendURL');if(!field.value)return;
+ try{await navigator.clipboard.writeText(field.value);toast('Invite link copied')}
+ catch{field.focus();field.select();toast('Link select ho gaya. Copy karein.')}
+}
+let afOrderRealtimeChannel=null;
+
+function receiptSeenKey(orderId){return `afstore_receipt_seen_${orderId}`}
+function hasSeenReceipt(orderId){try{return localStorage.getItem(receiptSeenKey(orderId))==='1'}catch(_){return false}}
+function markReceiptSeen(orderId){try{localStorage.setItem(receiptSeenKey(orderId),'1')}catch(_){}
+}
+function maybeAutoShowDeliveredReceipt(orders){
+  if(!afCurrentUser || afDeviceGuest() || !Array.isArray(orders) || !orders.length)return;
+  const delivered=orders
+    .filter(o=>['approved','delivered'].includes(o.status) && o.id && !hasSeenReceipt(o.id+'_'+o.status))
+    .sort((a,b)=>new Date(b.delivered_at||b.created_at||0)-new Date(a.delivered_at||a.created_at||0));
+  if(!delivered.length)return;
+  const order=delivered[0];
+  // Mark first so realtime/auth refreshes cannot open the same receipt twice.
+  markReceiptSeen(order.id+"_"+order.status);
+  setTimeout(()=>{
+    if(afCurrentUser)openReceipt(order);
+  },350);
+}
+let afRealtimeUID='';
+function startCustomerOrderRealtime(){
+ const uid=afCurrentUser?.id;if(!uid)return;
+ if(afRealtimeUID===uid&&afOrderRealtimeChannel)return;
+ stopCustomerOrderRealtime();afRealtimeUID=uid;
+ afOrderRealtimeChannel=supabaseClient.channel('afstore-customer-orders-'+uid).on('postgres_changes',{event:'UPDATE',schema:'public',table:'orders',filter:`user_id=eq.${uid}`},payload=>{
+  const next=payload?.new;if(!next||afCurrentUser?.id!==uid||next.user_id!==uid)return;
+  refreshDeviceOrderNotices();
+  if(afVerifiedIdentity()){maybeAutoShowDeliveredReceipt([next]);loadExtras();if(Q('inviteBox').open)loadFriendLink()}
+  if(Q('afAccountModal').classList.contains('open')&&Q('accountDashboardView').style.display!=='none')loadMyOrders();
+ }).subscribe();
+}
+function stopCustomerOrderRealtime(){
+ afRealtimeUID='';if(afOrderRealtimeChannel){supabaseClient.removeChannel(afOrderRealtimeChannel);afOrderRealtimeChannel=null}
+}
+let afAccountProfile=null;
+
+let afSavedPubgIds=[];
+let checkoutVerifyTimer=null;
+function openAccount(){document.getElementById('afAccountModal').classList.add('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','false');if(afCurrentUser)showCustomerDashboard();else showAuthMode('login')}
+function closeAccount(){document.getElementById('afAccountModal').classList.remove('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','true')}
+function accountMessage(t,isError=false){const m=afCustomerMessage(t);const el=document.getElementById('accountAuthMsg');el.textContent=m.visible?m.text:'';el.style.color=isError?'#ff8585':'#8ee7a3'}
+function showAuthMode(mode){const login=document.getElementById('loginAuthView'),signup=document.getElementById('signupAuthView'),loginTab=document.getElementById('loginTabBtn'),signupTab=document.getElementById('signupTabBtn');if(!login||!signup)return;const isLogin=mode==='login';Q('accountAuthView').style.display='block';Q('accountDashboardView').style.display='none';document.querySelector('.afAuthTabs').style.display='grid';Q('afBackToGuest').style.display=afDeviceGuest()?'block':'none';login.style.display=isLogin?'block':'none';signup.style.display=isLogin?'none':'block';loginTab.classList.toggle('active',isLogin);signupTab.classList.toggle('active',!isLogin);document.getElementById('accountTitle').textContent=isLogin?'CUSTOMER LOGIN':'CREATE ACCOUNT';document.getElementById('accountSubtitle').textContent=isLogin?'Apna Gmail aur password enter karke login karein.':'Naam, email aur password lazmi enter karein. Email baad mein verify karein.';accountMessage('')}
+
+function afDeviceGuest(user=afCurrentUser){return !!user&&user.is_anonymous===true&&user.user_metadata?.af_device_guest===true}
+function afReadLocal(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
+function afWriteLocal(key,value){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+function afPendingRegistration(){const p=afReadLocal('af_pending_registration');return p?.guestId===afCurrentUser?.id?p:null}
+function afGuestLink(){return afReadLocal('af_guest_link_v1')}
+let guestInit=null,guestRetryAt=0,registrationClient=null,guestClaimBusy=false;
+function afRegistrationClient(){return registrationClient||(registrationClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'af-registration-only'}}))}
+async function ensureDeviceGuest(){
+ if(afCurrentUser)return afCurrentUser;
+ if(guestInit)return guestInit;
+ if(Date.now()<guestRetryAt)return null;
+ const run=async()=>{
+  const {data:existing}=await supabaseClient.auth.getSession();if(existing?.session?.user)return existing.session.user;
+  const {data,error}=await supabaseClient.auth.signInAnonymously({options:{data:{full_name:'Guest',af_device_guest:true}}});
+  if(error||!data?.user){guestRetryAt=Date.now()+600000;return null}if(afCurrentUser?.id!==data.user.id)afApplySession(data.user);return data.user;
+ };
+ guestInit=(navigator.locks?.request?navigator.locks.request('af-device-guest-init',run):run()).catch(()=>{guestRetryAt=Date.now()+600000;return null}).finally(()=>{guestInit=null});
+ return guestInit;
+}
+async function saveGuestClaim(target=null,auto=false){
+ if(!afDeviceGuest())return false;
+ const guestId=afCurrentUser.id,link=afGuestLink();
+ if(link?.guestId===guestId&&link.target===target&&link.token)return true;
+ const {data,error}=await supabaseClient.rpc('af_issue_guest_order_claim',{p_target:target});
+ return !error&&typeof data==='string'&&afWriteLocal('af_guest_link_v1',{token:data,guestId,target,auto});
+}
+async function claimGuestOrders(auto=false){
+ const link=afGuestLink(),uid=afCurrentUser?.id;
+ if(guestClaimBusy||!afVerifiedIdentity()||!link?.token||(link.target&&link.target!==uid)||(auto&&(!link.auto||link.target!==uid)))return;
+ if(!auto&&!link.target&&!confirm('Link the guest orders and saved Player IDs belonging to you on this browser to your verified account?'))return;
+ guestClaimBusy=true;Q('afClaimGuestBtn').disabled=true;
+ try{
+  const {error}=await supabaseClient.rpc('af_claim_guest_orders',{p_token:link.token});
+  if(error){Q('afClaimGuestStatus').textContent='Guest orders could not be linked. Try again or contact support.';return}
+  afWriteLocal('af_guest_link_v1',null);afWriteLocal('af_pending_registration',null);Q('afGuestClaimCard').style.display='none';toast('Guest orders and Player IDs linked');loadMyOrders();loadMyPubgIds();refreshGameIDs();refreshDeviceOrderNotices();
+ }catch{Q('afClaimGuestStatus').textContent='Could not link orders. Please retry.'}finally{guestClaimBusy=false;Q('afClaimGuestBtn').disabled=false}
+}
+function afIsProvisional(user=afCurrentUser){return !!user&&(user.is_anonymous===true||!user.email_confirmed_at)}
+function afNeedsPassword(user=afCurrentUser){return !!user&&!afIsProvisional(user)&&user.user_metadata?.af_provisional_signup===true}
+function afVerifiedIdentity(user=afCurrentUser){return !!user&&!afIsProvisional(user)}
+function afVerificationPrompt(){
+ if(!afCurrentUser){openAccount();showAuthMode('login');return false}
+ if(afIsProvisional()){openAccount();Q('afVerificationCard').scrollIntoView({block:'center'});toast('Pehle apni email verify karein.');return false}
+ return true
+}
+function renderProvisionalAccount(){
+ const u=afCurrentUser,provisional=afIsProvisional(u),firstPass=afNeedsPassword(u);
+ Q('afVerificationCard').style.display=provisional||firstPass?'block':'none';
+ Q('afPermanentProfile').style.display=provisional||firstPass?'none':'block';
+ Q('afPermanentReviews').style.display=provisional?'none':'block';
+ Q('inviteBox').style.display=provisional?'none':'block';
+ Q('ticketPanel').style.display=provisional?'none':'block';
+ if(provisional){Q('inviteBox').open=false;Q('ticketPanel').open=false;Q('claimShortcut').hidden=true}
+ const link=afGuestLink(),pendingRegistration=afPendingRegistration();
+ Q('afGuestClaimCard').style.display=afVerifiedIdentity()&&link?.token&&(!link.target||link.target===u.id)?'block':'none';
+ Q('afDeviceGuestActions').style.display=afDeviceGuest()?'block':'none';
+ Q('afLogoutBtn').style.display=afDeviceGuest()?'none':'block';
+ if(afDeviceGuest()){
+  Q('afVerificationTitle').textContent=pendingRegistration?'Email verification pending':'Guest account · Ready';
+  Q('afVerificationHelp').textContent=pendingRegistration?'Account signup requested for '+pendingRegistration.email+'. Password set hai. Email verify hone tak isi browser mein guest orders track karein.':'Is browser mein aapka secure guest account ready hai. Orders aur notifications yahin milenge. Email aur password ke saath permanent account banayein; rewards sirf verified account ko milenge. Browser data clear na karein.';
+  Q('afVerifyEmailFields').style.display='none';Q('afSetPasswordFields').style.display='none';Q('afResendRegistration').style.display=pendingRegistration?'inline-flex':'none';return;
+ }
+ if(!provisional&&!firstPass)return;
+ Q('afVerificationTitle').textContent=provisional?'Email verification pending':'✓ Email verified · Set your password';
+ Q('afVerificationHelp').textContent=provisional?'Aapka temporary account ready hai. Orders place aur track kar sakte hain. Email verify karke password set karein taake logout, browser data clear ya device change ke baad account na kho jaye. Reviews, support tickets aur account rewards verification ke baad unlock honge.':'Email verify ho gayi! Ab password set karein taake kisi bhi device par isi account mein login kar sakein.';
+ Q('afVerifyEmailFields').style.display=provisional?'block':'none';
+ Q('afSetPasswordFields').style.display=firstPass?'block':'none';
+ const pending=u?.new_email||u?.email||'';
+ if(provisional&&pending&&!Q('afVerifyEmail').value)Q('afVerifyEmail').value=pending;
+}
+let afInstantBusy=false,afVerifyBusy=false;
+async function customerInstantSignup(){
+ if(afInstantBusy||(afCurrentUser&&!afDeviceGuest()))return;
+ const name=Q('accountDisplayName').value.trim(),email=Q('accountSignupEmail').value.trim().toLowerCase(),password=Q('accountSignupPassword').value,again=Q('accountConfirmPassword').value;
+ if(!name){accountMessage('Apna naam enter karein.',true);return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accountMessage('Valid Gmail / email enter karein.',true);return}
+ if(password.length<8){accountMessage('Password lazmi hai · kam az kam 8 characters.',true);Q('accountSignupPassword').focus();return}
+ if(password!==again){accountMessage('Password aur Confirm Password same honay chahiye.',true);Q('accountConfirmPassword').focus();return}
+ afInstantBusy=true;const btn=Q('instantSignupBtn');btn.disabled=true;btn.textContent='CREATING ACCOUNT...';
+ try{
+  if(!afCurrentUser)await ensureDeviceGuest();
+  const guestId=afDeviceGuest()?afCurrentUser.id:null;
+  const {data,error}=await afRegistrationClient().auth.signUp({email,password,options:{data:{full_name:name,...(friendToken?{af_invite:friendToken}:{})},emailRedirectTo:location.origin}});
+  if(error){accountMessage(error.message,true);return}
+  Q('accountSignupPassword').value='';Q('accountConfirmPassword').value='';
+  if(friendToken)clearInvite();
+  if(guestId&&data?.user?.id){
+   afWriteLocal('af_pending_registration',{guestId,target:data.user.id,name,email});
+   let linked=false;try{linked=await saveGuestClaim(data.user.id,true)}catch{}
+   showCustomerDashboard();Q('afVerificationStatus').textContent='Signup requested. Verification link email mein check karein. Agar email pehle registered hai to existing account login karein. '+(linked?'Verified login par guest orders aur saved Player IDs link ho sakte hain.':'Guest orders isi browser mein available hain; link karne ke liye support se rabta karein.');
+   toast('Signup requested · Verify email later');
+  }else accountMessage('Signup requested. Email verification baad mein kar sakte hain. Email already registered ho to login use karein. Order number zaroor save karein.');
+ }catch{accountMessage('Signup abhi complete nahi hua. Please retry.',true)}
+ finally{afInstantBusy=false;btn.disabled=false;btn.textContent='CREATE ACCOUNT'}
+}
+async function resendGuestRegistration(){
+ const p=afPendingRegistration();if(!p||afVerifyBusy)return;afVerifyBusy=true;Q('afResendRegistration').disabled=true;
+ try{const {error}=await afRegistrationClient().auth.resend({type:'signup',email:p.email,options:{emailRedirectTo:location.origin}});Q('afVerificationStatus').textContent=error?'Email abhi resend nahi ho saki. Thori dair baad try karein.':'Verification email check karein.'}
+ catch{Q('afVerificationStatus').textContent='Please retry.'}finally{afVerifyBusy=false;Q('afResendRegistration').disabled=false}
+}
+async function sendProvisionalVerification(){
+ if(afVerifyBusy||!afIsProvisional()||afDeviceGuest())return;
+ const email=Q('afVerifyEmail').value.trim().toLowerCase(),status=Q('afVerificationStatus'),btn=Q('afVerifySend');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent='Valid email enter karein.';return}
+ afVerifyBusy=true;btn.disabled=true;
+ try{const {error}=await supabaseClient.auth.updateUser({email},{emailRedirectTo:location.origin});
+ status.textContent=error?'Account usable hai, lekin verification email send nahi hui. Email check karke dobara try karein; agar address pehle registered hai to existing account login karein.':'Verification link send kar diya. Aap verification ke baghair bhi abhi apna temporary account use kar sakte hain.'}
+ catch(_){status.textContent='Email abhi send nahi hui. Account ready hai; dobara try karein.'}
+ finally{afVerifyBusy=false;btn.disabled=false}
+}
+async function finishProvisionalPassword(){
+ if(!afNeedsPassword())return;
+ const password=Q('afFirstPassword').value,confirm=Q('afFirstPasswordAgain').value,status=Q('afVerificationStatus'),btn=Q('afSetPasswordBtn');
+ if(password.length<8||password!==confirm){status.textContent='Kam az kam 8 characters aur matching passwords enter karein.';return}
+ btn.disabled=true;
+ try{const {data,error}=await supabaseClient.auth.updateUser({password,data:{af_provisional_signup:false}});
+ if(error){status.textContent=error.message;return}
+ Q('afFirstPassword').value='';Q('afFirstPasswordAgain').value='';if(data?.user)afCurrentUser=data.user;showCustomerDashboard();toast('Password saved · Account verified')}
+ catch(e){status.textContent=e?.message||'Password save nahi hua.'}
+ finally{btn.disabled=false}
+}
+
+async function customerSignup(){return customerInstantSignup()}
+async function customerLogin(){const email=document.getElementById('accountEmail').value.trim().toLowerCase(),password=document.getElementById('accountPassword').value;if(!email||!password){accountMessage('Gmail / email aur password enter karein.',true);return}accountMessage('Login ho raha hai...');if(afDeviceGuest()){const link=afGuestLink();if(!(link?.guestId===afCurrentUser.id&&link.target)){try{const guestId=afCurrentUser.id;const counts=await Promise.all(['orders','pubg_player_ids','af_saved_games'].map(table=>storeDB.from(table).select('id',{head:true,count:'exact'}).eq('user_id',guestId)));if(counts.some(r=>r.error||r.count>0)){if(!await saveGuestClaim(null,false)){accountMessage('Could not secure guest orders. Try again before logging in.',true);return}}}catch{accountMessage('Could not secure guest orders. Try again.',true);return}}}const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){const msg=String(error.message||'').toLowerCase();if(msg.includes('invalid login credentials')||msg.includes('invalid credentials'))accountMessage('Password ghalat hai ya account mojood nahi. Agar account nahi banaya to SIGN UP par click karein.',true);else if(msg.includes('email not confirmed'))accountMessage('Account bana hua hai, lekin Gmail verify nahi hui. Pehle confirmation email se verify karein.',true);else accountMessage(error.message,true);return}accountMessage('Login successful!');}
+
+async function customerResetPassword(){const email=document.getElementById('accountEmail').value.trim().toLowerCase();if(!email){accountMessage('Pehle apni email enter karein.',true);return}const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});accountMessage(error?error.message:'Password reset email bhej di gayi hai.',!!error)}
+async function removeAccountDP(){
+ if(!afCurrentUser)return;
+ if(!afAccountProfile?.avatar_url){resetPhotoInput();return}
+ const dialog=Q('dpConfirm'),uid=afCurrentUser.id,url=afAccountProfile.avatar_url;
+ if(dialog.open)return;
+ Q('dpPreview').src=url;dialog.returnValue='cancel';
+ const closed=new Promise(done=>dialog.addEventListener('close',()=>done(dialog.returnValue),{once:true}));
+ dialog.showModal();
+ const choice=await closed;Q('dpPreview').removeAttribute('src');
+ if(choice==='remove'&&uid===afCurrentUser?.id&&url===afAccountProfile?.avatar_url)await saveAccountPhoto(null);
+}
+async function uploadAccountAvatar(){
+ const input=Q('accountAvatarFile');
+ if(!input.files.length){input.click();return}
+ await saveAccountPhoto(input.files[0]);
+}
+function photoProgress(sent,total){
+ const unit=total>=1048576?1048576:total>=1024?1024:1;
+ const suffix=unit===1?'B':unit===1024?'KB':'MB';
+ const size=n=>(n/unit).toFixed(unit===1?0:2)+' '+suffix;
+ const percent=Math.floor(sent*100/total);
+ Q('uploadMeter').value=percent;
+ Q('dpBytes').textContent=(sent===total?'Saving DP…':'Uploading DP…')+' '+size(sent)+' / '+size(total)+' · '+percent+'%';
+}
+async function sendPhoto(path,file,uid){
+ const {data:{session},error}=await supabaseClient.auth.getSession();
+ if(error||!session||session.user.id!==uid)throw Error('Dobara login karein.');
+ await new Promise((resolve,reject)=>{
+ const xhr=new XMLHttpRequest();
+ xhr.open('POST',SUPABASE_URL+'/storage/v1/object/af-community-media/'+path);
+ xhr.timeout=120000;
+ xhr.setRequestHeader('apikey',SUPABASE_PUBLISHABLE_KEY);
+ xhr.setRequestHeader('Authorization','Bearer '+session.access_token);
+ xhr.setRequestHeader('Content-Type',file.type);
+ xhr.upload.onprogress=e=>photoProgress(Math.min(e.loaded,file.size),file.size);
+ xhr.onload=()=>{
+ if(xhr.status>=200&&xhr.status<300){photoProgress(file.size,file.size);resolve()}
+ else reject(Error('Upload failed ('+xhr.status+'). Dobara try karein.'))
+ };
+ xhr.onerror=xhr.ontimeout=xhr.onabort=()=>reject(Error('Connection check karke dobara try karein.'));
+ xhr.send(file)
+ })
+}
+async function saveAccountPhoto(file){
+ const user=afCurrentUser,bar=Q('customerUpload'),controls=document.querySelectorAll('.afProfilePhotoEditor button,.afProfilePhotoEditor input');
+ if(!user||Q('accountAvatarFile').disabled)return;
+ if(file&&(!file.size||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880))return toast('JPG, PNG ya WebP · Max 5 MB');
+ if(file)photoProgress(0,file.size);controls.forEach(c=>c.disabled=true);bar.hidden=!file;
+ try{
+ let path=null,url=null;
+ if(file){
+ const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
+ path=user.id+'/avatar-'+Date.now()+'.'+ext;
+ const bucket=supabaseClient.storage.from('af-community-media');
+ await sendPhoto(path,file,user.id);
+ url=bucket.getPublicUrl(path).data.publicUrl;
+ }
+ const display_name=afAccountProfile?.display_name||customerDisplayName(user);
+ const profile=await expectData(supabaseClient.from('af_profiles').upsert({user_id:user.id,display_name,avatar_url:url,avatar_path:path,updated_at:new Date().toISOString()}).select('display_name,avatar_url').single());
+ if(user.id!==afCurrentUser?.id)return;
+ afAccountProfile=profile;resetPhotoInput();renderAccountNav();
+ toast(file?'DP update ho gayi.':'DP remove ho gayi.');
+ loadGuestReviews();loadExtras();
+ }catch(e){toast('DP save nahi hui. '+e.message)}
+ finally{bar.hidden=true;controls.forEach(c=>c.disabled=false)}
+}
+async function changeAccountPassword(){if(!afCurrentUser){toast('Pehle login karein.');return}const oldPassword=document.getElementById('oldAccountPassword').value,newPassword=document.getElementById('newAccountPassword').value,confirmPassword=document.getElementById('confirmAccountPassword').value;if(!oldPassword){toast('Old Password enter karein.');return}if(newPassword.length<6){toast('New Password kam az kam 6 characters ka hona chahiye.');return}if(newPassword!==confirmPassword){toast('New Password aur Confirm Password match nahi karte.');return}const email=(afCurrentUser.email||'').toLowerCase();const {error:verifyError}=await supabaseClient.auth.signInWithPassword({email,password:oldPassword});if(verifyError){toast('Old Password ghalat hai.');return}const {error}=await supabaseClient.auth.updateUser({password:newPassword});if(error){toast('Password update nahi hua: '+error.message);return}['oldAccountPassword','newAccountPassword','confirmAccountPassword'].forEach(id=>document.getElementById(id).value='');toast('✓ Password successfully update ho gaya!')}
+async function customerAccountForgotPassword(){if(!afCurrentUser?.email){toast('Account email available nahi.');return}const {error}=await supabaseClient.auth.resetPasswordForEmail(afCurrentUser.email,{redirectTo:location.origin});toast(error?'Password reset email nahi bheji ja saki: '+error.message:'✉ Password reset link aapki email par bhej di gayi hai.')}
+async function customerLogout(){if(afIsProvisional()&&!confirm('Email abhi verified nahi hai. Logout karne se is temporary account aur iske order history ka access kho sakte hain. Kya logout karna hai?'))return;await supabaseClient.auth.signOut({scope:'local'});Q('afVerifyEmail').value='';Q('afVerificationStatus').textContent='';afCurrentUser=null;afAccountProfile=null;syncAccountNav();document.getElementById('accountDashboardView').style.display='none';document.getElementById('accountAuthView').style.display='block';const authTabs=document.querySelector('.afAuthTabs');if(authTabs)authTabs.style.display='grid';accountMessage('✓ Aap successfully logout ho gaye hain.');}
+async function loadAccountProfile(){
+  if(!afCurrentUser){afAccountProfile=null;renderAccountNav();return}
+  const {data,error}=await supabaseClient.from('af_profiles').select('display_name,avatar_url').eq('user_id',afCurrentUser.id).maybeSingle();
+  if(error)console.warn('Account profile load:',error.message);
+  afAccountProfile=data||null;
+  renderAccountNav();
+  renderAccountAvatarPreview();
+}
+function renderAccountNav(){
+  const b=document.getElementById('accountNavBtn');if(!b)return;
+  if(!afCurrentUser){b.textContent='LOGIN / ACCOUNT';return}
+  if(afDeviceGuest()){b.textContent=afPendingRegistration()?'ACCOUNT · UNVERIFIED':'GUEST / ACCOUNT';return}
+  const name=(afAccountProfile?.display_name||customerDisplayName(afCurrentUser)||'MY ACCOUNT').trim();
+  const avatar=afAccountProfile?.avatar_url;
+  b.innerHTML='';
+  if(avatar){const img=document.createElement('img');img.className='afAccountNavAvatar';img.src=avatar;img.alt='';b.appendChild(img)}
+  else{const fallback=document.createElement('span');fallback.className='afAccountNavFallback';fallback.textContent='👤';b.appendChild(fallback)}
+  const label=document.createElement('span');label.className='afAccountNavName';label.textContent=name;b.appendChild(label);
+}
+function renderAccountAvatarPreview(){
+  const img=document.getElementById('accountAvatarPreview'),fallback=document.getElementById('accountAvatarFallback');
+  if(!img||!fallback)return;
+  const url=afAccountProfile?.avatar_url;
+  if(url){img.src=url;img.style.display='block';fallback.style.display='none'}
+  else{img.removeAttribute('src');img.style.display='none';fallback.style.display='flex'}
+}
+function previewAccountAvatar(event){
+  const file=event?.target?.files?.[0];if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){toast('JPG, PNG ya WEBP image 5 MB se kam honi chahiye.');event.target.value='';return}
+  const img=document.getElementById('accountAvatarPreview'),fallback=document.getElementById('accountAvatarFallback');
+  const reader=new FileReader();reader.onload=()=>{img.src=reader.result;img.style.display='block';fallback.style.display='none'};reader.readAsDataURL(file);
+}
+function resetPhotoInput(){
+  const input=document.getElementById('accountAvatarFile');if(input)input.value='';
+  renderAccountAvatarPreview();
+}
+function syncAccountNav(){
+ const uid=afCurrentUser?.id||'';
+ if(inviteSession!==uid){
+ member=null;paintRates();resetPromo(true);inviteSession=uid;inviteSeq++;Q('giftChoices').replaceChildren();Q('inviteBox').open=false;Q('inviteActions').hidden=true;Q('friendURL').value='';Q('friendWhatsApp').removeAttribute('href');Q('joinCount').textContent='';
+ Q('refEntry').hidden=true;Q('refInput').value='';Q('myRefCode').textContent='';Q('refStatus').textContent='';Q('claimShortcut').hidden=true;
+ }
+  offerSessionReady=true;showPublicOffer();renderAccountNav();
+  if(afCurrentUser){if(afDeviceGuest()){afAccountProfile=null;loadExtras()}else{loadAccountProfile();loadExtras();scheduleAfWelcome(afCurrentUser)}}else{resetGameIDs();member=null;Q('supportCards').replaceChildren();Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
+  syncCheckoutAccount();syncReviewFormForUser();
+}
+function showCustomerDashboard(){if(afVerifiedIdentity()&&!Q('inviteBox').open)loadFriendLink();document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apni game IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent=afDeviceGuest()?(afPendingRegistration()?'Account signup · Email verification pending':'Guest device · Your orders'):afIsProvisional()?'Welcome, '+customerDisplayName(afCurrentUser)+' · Email unverified':'Logged in: '+(afCurrentUser?.email||'');renderProvisionalAccount();loadMyPubgIds();loadExtras();loadMyOrders();if(afVerifiedIdentity())loadMyReviews()}
+async function loadMyOrders(){const owner=afCurrentUser?.id;const box=document.getElementById('myOrdersList');box.textContent='Loading orders...';if(!afCurrentUser){box.textContent='Orders dekhne ke liye login karein.';return}const {data,error}=await supabaseClient.from('orders').select('id,order_number,status,total,subtotal,discount,created_at,delivered_at,track_id,pubg_name,player_id,payment_method,items,rejection_reason,pack_refs,field_answers').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(owner!==afCurrentUser?.id)return;if(error){box.textContent='Orders load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapka koi order nahi hai.';return}data.forEach(o=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent=purchaseInfo(o).game+' · '+purchaseInfo(o).summary+' · '+o.order_number+' · Rs. '+Number(o.total||0).toLocaleString('en-PK');const st=document.createElement('small');st.textContent='Status: '+String(o.status||'pending').toUpperCase()+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');d.append(h,st);addOrderTools(d,o);const status=String(o.status||'').toLowerCase();if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.style.color='#ffcf70';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF TOP-UPS support.');d.appendChild(reason)}box.appendChild(d)});maybeAutoShowDeliveredReceipt(data)} async function loadMyReviews(){const box=document.getElementById('myReviewsList');if(!box)return;box.textContent='Loading reviews...';const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,rating,review_text,is_approved,admin_reply,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Reviews load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapne koi review submit nahi kiya.';return}data.forEach(r=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent='★'.repeat(Number(r.rating)||0)+' · '+(r.is_approved?'Published':'Pending admin approval');const p=document.createElement('p');p.textContent=r.review_text;d.append(h,p);if(r.admin_reply){const reply=document.createElement('div');reply.className='reply';reply.textContent='AF TOP-UPS Reply: '+r.admin_reply;d.appendChild(reply)}box.appendChild(d)})}
+let resetUid=null;
+const resetBox=Q('resetDialog');
+function dismissReset(){
+ resetUid=null;
+ Q('resetForm').reset();
+ Q('resetNote').textContent='';
+ if(resetBox.open)resetBox.close();
+}
+Q('resetExit').onclick=dismissReset;
+resetBox.oncancel=e=>{e.preventDefault();if(!Q('resetSave').disabled)dismissReset()};
+Q('resetForm').onsubmit=async e=>{
+ e.preventDefault();
+ const uid=resetUid, note=Q('resetNote'), save=Q('resetSave'), password=Q('resetNew').value;
+ if(!uid||save.disabled)return;
+ if(password!==Q('resetAgain').value){note.textContent='Dono passwords ek jaise likhein.';return}
+ save.disabled=Q('resetExit').disabled=true;
+ note.textContent='Updating…';
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(uid!==resetUid)return;
+  if(error||data.session?.user?.id!==uid){note.textContent='Naya reset link mangwaein.';return}
+  const result=await supabaseClient.auth.updateUser({password});
+  if(uid!==resetUid)return;
+  if(result.error){note.textContent=result.error.message;return}
+  dismissReset();toast('Password update ho gaya hai.');
+ }catch{if(uid===resetUid)note.textContent='Connection check karke dobara try karein.'}
+ finally{save.disabled=Q('resetExit').disabled=false}
+};
+if(new URLSearchParams(location.hash.slice(1)).get('error_code')==='otp_expired')toast('Link expire ho gaya hai. Naya link mangwaein.');
+function afApplySession(user,event='INITIAL_SESSION'){
+ const previous=afCurrentUser?.id||'';afCurrentUser=user||null;
+ if(previous!==(afCurrentUser?.id||'')){afAccountProfile=null;resetGameIDs();Q('afOtherSavedIDs')?.remove();afResetPrivateNotices(afCurrentUser?.id||'');if(afCurrentUser&&schemaCart&&orderGame())otherPlayerMenu()}
+ syncAccountNav();
+ if(afCurrentUser){
+  startCustomerOrderRealtime();refreshDeviceOrderNotices();if(afVerifiedIdentity())claimGuestOrders(true);
+  if(afNeedsPassword()&&event!=='PASSWORD_RECOVERY')openAccount();
+  const modal=Q('afAccountModal');if(modal.classList.contains('open')&&(!afDeviceGuest()||Q('accountAuthView').style.display==='none'))showCustomerDashboard();
+ }else{
+  stopCustomerOrderRealtime();afSavedPubgIds=[];syncCheckoutAccount();
+  if(Q('afAccountModal').classList.contains('open'))showAuthMode('login');
+ }
+}
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+ if(resetUid&&session?.user?.id!==resetUid)dismissReset();
+ if(_event==='PASSWORD_RECOVERY'&&session?.user?.id){dismissReset();resetUid=session.user.id;resetBox.showModal()}
+ setTimeout(()=>{afApplySession(session?.user,_event);if(!session?.user&&_event==='SIGNED_OUT')ensureDeviceGuest()},0);
+});
+supabaseClient.auth.getSession().then(async({data})=>{
+ afApplySession(data.session?.user);
+ if(!afCurrentUser)await ensureDeviceGuest();
+ if(friendToken){openAccount();if(afVerifiedIdentity())Q('inviteBox').open=true;else showAuthMode('signup')}
+ if(new URLSearchParams(location.search).get('support')==='1')openWebsiteSupport();
+}).catch(()=>{});
+function afResumeGuestNotices(){if(document.hidden)return;if(!afCurrentUser)ensureDeviceGuest();else refreshDeviceOrderNotices()}
+document.addEventListener('visibilitychange',afResumeGuestNotices);window.addEventListener('focus',afResumeGuestNotices);
+setInterval(afResumeGuestNotices,30000);
+
+// AF TOP-UPS CUSTOMER MESSAGE CONTROLS
+let afCustomerMessages={};
+function afCustomerMessage(original){
+  const key=String(original??'');
+  const cfg=afCustomerMessages[key];
+  if(!cfg)return {visible:true,text:key};
+  return {visible:cfg.visible!==false,text:cfg.text==null?key:String(cfg.text)};
+}
+function applyAfCustomerMessage(el,original){
+  const m=afCustomerMessage(original);
+  if(el){el.textContent=m.text;el.hidden=!m.visible}
+  return m;
+}
+function applyAfCustomerMessageElements(){
+  document.querySelectorAll('[data-af-customer-message]').forEach(el=>{
+    applyAfCustomerMessage(el,el.getAttribute('data-af-customer-message')||'');
+  });
+}
+async function loadAfCustomerMessages(){
+  try{
+    const {data,error}=await supabaseClient.from('af_design').select('customer_messages').eq('id',1).maybeSingle();
+    if(!error&&data?.customer_messages&&typeof data.customer_messages==='object')afCustomerMessages=data.customer_messages;
+    applyAfCustomerMessageElements();
+  }catch(e){console.warn('Customer messages load failed',e)}
+}
+
+function toast(t){const m=afCustomerMessage(t);if(!m.visible)return;const el=document.getElementById('toast');el.textContent=m.text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
+loadAfCustomerMessages();
+document.getElementById('year').textContent=new Date().getFullYear();themeToggle(false);languageToggle(false);renderProducts();getPacks();loadOffer();updateCart();loadGuestReviews();setInterval(tickSales,1000);
+</script>
+
+  <div id="afPubgRemoveConfirm" class="af-pubg-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="afPubgRemoveTitle">
+    <div class="af-pubg-confirm-card">
+      <div class="af-pubg-confirm-crown">♛</div>
+      <h3 id="afPubgRemoveTitle">AF TOP-UPS</h3>
+      <p class="af-pubg-confirm-question">Kya aap ye game ID remove karna chahte hain?</p>
+      <div class="af-pubg-confirm-details" id="afPubgRemoveDetails"></div>
+      <div class="af-pubg-confirm-actions"><button type="button" id="afPubgRemoveCancel">CANCEL</button><button type="button" id="afPubgRemoveYes">YES, REMOVE</button></div>
+    </div>
+  </div>
+  <style>
+    .af-pubg-confirm-overlay{position:fixed;inset:0;z-index:10060;display:none;align-items:center;justify-content:center;padding:16px;background:#000d;backdrop-filter:blur(7px)}
+    .af-pubg-confirm-overlay.show{display:flex}.af-pubg-confirm-card{width:min(390px,100%);padding:22px 18px;text-align:center;color:#f8f2e4;background:radial-gradient(ellipse at 50% 0%,#3a2a0c 0,#111 48%,#070707 100%);border:2px solid #b88620;border-radius:16px;box-shadow:0 0 0 4px #4b3512,0 20px 70px #000}
+    .af-pubg-confirm-crown{font-size:32px;color:#ffdf75}.af-pubg-confirm-card h3{margin:4px 0 12px;color:#ffcf43;font-size:23px;letter-spacing:2px}.af-pubg-confirm-question{font-weight:800;line-height:1.55}.af-pubg-confirm-details{margin:12px 0;padding:10px;border:1px solid #76551d;border-radius:9px;background:#080808;color:#ffdf75;font-size:13px;overflow-wrap:anywhere}
+    .af-pubg-confirm-actions{display:flex;gap:9px;margin-top:16px}.af-pubg-confirm-actions button{flex:1;padding:9px 8px;border-radius:8px;border:1px solid #e6bd52;font-size:11px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#ffe18a,#c98b0b);color:#170f02}.af-pubg-confirm-actions button:first-child{background:linear-gradient(135deg,#333,#090909);border-color:#9b8b69;color:#fff}
+  </style>
+  <script>
+    function afConfirmRemovePubgId(item){return new Promise(resolve=>{const modal=document.getElementById('afPubgRemoveConfirm'),details=document.getElementById('afPubgRemoveDetails'),yes=document.getElementById('afPubgRemoveYes'),no=document.getElementById('afPubgRemoveCancel');details.textContent=item?`${titleOf(item.game)} · ${item.player_name} · ${item.player_id}`:'Selected game ID';modal.classList.add('show');const finish=value=>{modal.classList.remove('show');yes.removeEventListener('click',onYes);no.removeEventListener('click',onNo);modal.removeEventListener('click',onBackdrop);document.removeEventListener('keydown',onKey);resolve(value)};const onYes=()=>finish(true),onNo=()=>finish(false),onBackdrop=e=>{if(e.target===modal)onNo()},onKey=e=>{if(e.key==='Escape')onNo()};yes.addEventListener('click',onYes);no.addEventListener('click',onNo);modal.addEventListener('click',onBackdrop);document.addEventListener('keydown',onKey)})}
+  </script>
+<div id="afRejectOverlay" class="af-reject-overlay" role="dialog" aria-modal="true" aria-label="AF TOP-UPS Order Rejection Receipt">
+ <div class="af-reject-card" id="afRejectCard">
+  <button class="af-reject-closex" type="button" onclick="closeRejectPopup()" aria-label="Close">×</button>
+  <div class="af-reject-crown">♛</div><div class="af-reject-brand">AF TOP-UPS</div><div class="af-reject-tag">PREMIUM GAMING STORE</div><div class="af-reject-tag" style="margin-top:6px">Your Trust, Our Priority!</div>
+  <div class="af-reject-title">✕ ORDER REJECTED ✕</div>
+  <div class="af-reject-details" id="afRejectDetails"></div>
+  <div class="af-reject-reason"><small>REJECTION REASON</small><span id="afRejectReason"></span></div>
+  <div class="af-reject-note">Your order has been rejected due to the above reason.<br>Please check your details and contact AF TOP-UPS support if needed.</div>
+  <div class="af-reject-actions"><button type="button" onclick="saveRejectReasonPic()">⬇ SAVE REASON (PIC)</button><button type="button" onclick="closeRejectPopup()">✕ CLOSE</button></div>
+  <div class="af-reject-footer">Thank You For Choosing AF TOP-UPS!<br>Your Trust, Our Priority.</div>
+ </div>
+</div>
+
+<script>
+const trackLink=new URLSearchParams(location.search).get('track');
+if(/^AF-[0-9]{6,12}$/.test(trackLink||'')){
+ document.getElementById('trackOrderInput').value=trackLink;
+ trackOrder();
+}
+</script><div class="afRefundModal" id="afRefundModal" aria-hidden="true" onclick="if(event.target===this)closeRefundForm()"><div class="afRefundBox"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h2>💰 Refund Payment</h2><button type="button" class="close" onclick="closeRefundForm()">×</button></div><p>Agar 30 Mint se zyada time ho jaye aapka order complete na hone ki surat mein ya hamari taraf se koi technical issue ki wajah se order complete na ho paye to aap apni payment wapis (Refund) lai sakte hain.<br><br><b>Refund Ke Liye Apna:</b><br>Order No, Name Aur Account No dein.</p><div class="afRefundNote"><b>Note:</b> Refund Sirf Topup Unsuccessful Order Ka Hoga | Jo Order Successful Delivered Ho Jaye Unka Refund Nahi Hota.</div><form id="afRefundForm" onsubmit="submitRefundRequest(event)"><div class="field"><label>Order No</label><input name="order_ref" required maxlength="80" placeholder="AF-000000"></div><div class="field"><label>Name</label><input name="account_title" required maxlength="120" placeholder="Account holder name"></div><div class="field"><label>Account No</label><input name="account_number_iban" required maxlength="120" placeholder="Account / IBAN number"></div><div id="afRefundStatus" class="afRefundStatus"></div><div class="afRefundActions"><button type="button" class="btn secondary" onclick="closeRefundForm()">CANCEL</button><button type="submit" class="btn primary">SUBMIT REFUND</button></div></form></div></div><script>
+const AF_REFUND_FUNCTION='af-refund';
+function openRefundForm(){const m=Q('afRefundModal');if(!m)return;m.classList.add('show');m.setAttribute('aria-hidden','false');const s=Q('afRefundStatus');if(s){s.className='afRefundStatus';s.textContent=''}setTimeout(()=>Q('afRefundForm')?.elements?.order_ref?.focus(),50)}
+function closeRefundForm(){const m=Q('afRefundModal');if(m){m.classList.remove('show');m.setAttribute('aria-hidden','true')}}
+async function submitRefundRequest(e){e.preventDefault();const form=e.target,btn=form.querySelector('[type="submit"]'),status=Q('afRefundStatus');const order_ref=form.elements.order_ref.value.trim(),account_title=form.elements.account_title.value.trim(),account_number_iban=form.elements.account_number_iban.value.trim();if(!order_ref||!account_title||!account_number_iban)return;btn.disabled=true;status.className='afRefundStatus';status.textContent='Refund request submit ho rahi hai...';try{const {data,error}=await storeDB.functions.invoke(AF_REFUND_FUNCTION,{body:{action:'submit',order_or_tracking_id:order_ref,account_title,account_number_iban}});if(error){let msg='Refund request submit nahi hui.';try{const raw=error?.context;const parsed=raw?.json?await raw.json():raw;msg=parsed?.error||parsed?.message||error?.message||msg}catch(_){msg=error?.message||msg}throw Error(msg)}if(!data?.ok)throw Error(data?.error||'Refund request submit nahi hui.');status.className='afRefundStatus ok';status.textContent='✅ Refund request receive ho gayi. Admin manual verification ke baad refund process karega.';try{localStorage.setItem('af_refund_status_seen_'+order_ref,'pending')}catch(_){}form.reset();toast('💰 Refund request submitted successfully.');await requestRefundNotifications();startRefundStatusWatcher(order_ref)}catch(err){status.className='afRefundStatus err';status.textContent='❌ '+(err?.message||'Refund request submit nahi hui.')}finally{btn.disabled=false}}
+function showRefundCompletedPopup(o){const amount=o.refund_amount!=null?money(o.refund_amount):money(o.total);const text='Apka Refund Apko Pehly Se Mil Chuka Hai. Refund Amount: '+amount+(o.refund_completed_at?' · Refund Date & Time: '+fmtDate(o.refund_completed_at):'');toast('💰 Refund Completed · '+amount);const result=Q('trackResult');if(result&&!result.querySelector('.afRefundComplete')){const banner=document.createElement('div');banner.className='afRefundComplete';banner.innerHTML='<b>🟢 REFUND COMPLETED</b><br>'+text;result.prepend(banner)}let modal=document.getElementById('afRefundCompletePopup');if(!modal){modal=document.createElement('div');modal.id='afRefundCompletePopup';modal.className='afRefundCompletePopup';modal.innerHTML='<div class="afRefundCompleteBox"><button type="button" class="afRefundCompleteClose" aria-label="Close">×</button><div class="afRefundCompleteIcon">✓</div><h3>REFUND COMPLETED</h3><p>Apka Refund Apko Pehly Se Mil Chuka Hai.</p><div class="afRefundCompleteAmount"><small>REFUND AMOUNT</small><strong></strong></div><div class="afRefundCompleteDate"></div><button type="button" class="btn primary afRefundCompleteOk">OK</button></div>';document.body.appendChild(modal);modal.querySelector('.afRefundCompleteClose').onclick=()=>modal.classList.remove('show');modal.querySelector('.afRefundCompleteOk').onclick=()=>modal.classList.remove('show');modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')})}modal.querySelector('.afRefundCompleteAmount strong').textContent=amount;modal.querySelector('.afRefundCompleteDate').innerHTML=(o.refund_completed_at?'Refund Date & Time: '+escapeHtml(fmtDate(o.refund_completed_at)):'')+(o.refund_admin_note?'<div style="margin-top:8px;padding:10px;border:1px solid #72d99a;border-radius:10px;background:#d9ffe5;text-align:left"><b>Approval Note:</b> '+escapeHtml(o.refund_admin_note)+'</div>':'');modal.classList.add('show');if(window.Notification?.permission==='granted'){try{new Notification('AF TOP-UPS · Refund Completed',{body:text,icon:'/favicon.png'})}catch(_){} }}
+function showRefundRejectedPopup(o){const reason=o.refund_admin_note||'Refund request reject kar di gayi hai.';const amount=o.refund_amount!=null?money(o.refund_amount):money(o.total);const text='Aapki refund request approve nahi ki ja saki. Reject Reason: '+reason;toast('❌ Refund Rejected');const result=Q('trackResult');if(result&&!result.querySelector('.afRefundRejectedTrack')){const banner=document.createElement('div');banner.className='afRefundTrack afRefundRejectedTrack';banner.innerHTML='<b>🔴 REFUND REJECTED</b><br>Aapki refund request approve nahi ki ja saki.<br><b>Reject Reason:</b> '+escapeHtml(reason);result.prepend(banner)}let modal=document.getElementById('afRefundRejectPopup');if(!modal){modal=document.createElement('div');modal.id='afRefundRejectPopup';modal.className='afRefundRejectPopup';modal.innerHTML='<div class="afRefundRejectBox"><button type="button" class="afRefundRejectClose" aria-label="Close">×</button><div class="afRefundRejectIcon">!</div><h3>REFUND REJECTED</h3><p>Aapki refund request approve nahi ki ja saki.</p><div class="afRefundRejectReason"><small>REJECT REASON</small><strong></strong></div><div class="afRefundRejectDate"></div><button type="button" class="btn primary">OK</button></div>';document.body.appendChild(modal);modal.querySelector('.afRefundRejectClose').onclick=()=>modal.classList.remove('show');modal.querySelector('.btn.primary').onclick=()=>modal.classList.remove('show');modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')})}modal.querySelector('.afRefundRejectReason strong').textContent=reason;modal.querySelector('.afRefundRejectDate').textContent='Refund Amount: '+amount+(o.refund_completed_at?' · Date: '+fmtDate(o.refund_completed_at):'');modal.classList.add('show');if(window.Notification?.permission==='granted'){try{new Notification('AF TOP-UPS · Refund Rejected',{body:text,icon:'/favicon.png'})}catch(_){} }}
+</script></body></html>
