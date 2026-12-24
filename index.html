@@ -61,6 +61,8 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 .checkoutQty span{min-width:24px;text-align:center;font-weight:900;color:#fff}
 .checkoutPackTotal{margin-top:11px;padding-top:10px;border-top:1px solid #2f291e;display:flex;justify-content:space-between;color:#aaa}
 .checkoutPackTotal strong{color:var(--gold2);font-size:18px}
+.checkoutUcTotal{margin-top:8px;padding-top:8px;border-top:1px solid #2f291e;display:flex;justify-content:space-between;color:#aaa}
+.checkoutUcTotal strong{color:var(--gold2);font-size:16px}
 .light .checkoutPackSummary{background:linear-gradient(145deg,#fffdf7,#f5efe2);border-color:#c7b796;color:#2b2113}
 .light .checkoutPackRow{background:#fff;border-color:#d8ccb7}
 .light .checkoutPackInfo b{color:#2b2113}
@@ -69,6 +71,8 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 .light .checkoutQty span{color:#2b2113}
 .light .checkoutPackTotal{border-top-color:#d8ccb7;color:#6b5a3e}
 .light .checkoutPackTotal strong{color:#795308}
+.light .checkoutUcTotal{border-top-color:#d8ccb7;color:#6b5a3e}
+.light .checkoutUcTotal strong{color:#795308}
 @media(max-width:650px){.checkoutPackRow{align-items:flex-start}.checkoutPackRow img{width:52px;height:52px}.checkoutQty button{width:32px;height:32px}}
 
 
@@ -1486,6 +1490,16 @@ function renderCheckoutPackSummary(){
  const totalLabel=document.createElement('span');totalLabel.textContent='Package Total';
  const totalValue=document.createElement('strong');totalValue.textContent=money(cartSubtotal());
  total.append(totalLabel,totalValue);box.append(total);
+ const ucTotal=cart.reduce((sum,x)=>{
+   const match=String(x.label||x.name||'').match(/(\\d[\\d,]*)\\s*UC\\b/i);
+   return sum+(match?Number(String(match[1]).replace(/,/g,''))*Number(x.qty||1):0);
+ },0);
+ if(ucTotal){
+   const ucRow=document.createElement('div');ucRow.className='checkoutUcTotal';
+   const ucLabel=document.createElement('span');ucLabel.textContent='UC Total';
+   const ucValue=document.createElement('strong');ucValue.textContent=ucTotal.toLocaleString('en-PK')+' UC';
+   ucRow.append(ucLabel,ucValue);box.append(ucRow);
+ }
 }
 function changeCheckoutQty(id,n){
  const x=cart.find(x=>String(x.id)===String(id));if(!x)return;
