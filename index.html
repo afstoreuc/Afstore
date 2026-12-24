@@ -1807,7 +1807,7 @@ function describeCheckoutError(error){
  const upload=/screenshot upload failed/i.test(raw),network=/failed to fetch|network|timeout|timed out|load failed|connection|offline/i.test(raw);
  if(upload)return {title:'Payment screenshot upload failed',message:network?'Internet connection check karein aur dobara Place Order karein. Aapki entered details checkout mein hain.':'Payment screenshot upload nahi ho saka. JPG, PNG ya WEBP (maximum 5 MB) select karke dobara try karein.',reason:detail.replace(/^Screenshot upload failed:\s*/i,'')};
  if(network)return {title:'Order status confirm nahi hua',message:'Internet connection check karein. Dobara order karne se pehle My Orders mein check karein ke order save hua ya nahi.',reason:detail};
- return {title:'Order submit nahi ho saka',message:'Neeche di gayi wajah check karein. Checkout par wapas ja kar zaroori details theek karein.',reason:detail};
+ return {title:'Order submit nahi ho saka',message:'',reason:detail};
 }
 function showCheckoutError(error){
  const d=Q('afCheckoutError'),info=describeCheckoutError(error),reason=Q('afCheckoutErrorReason');
