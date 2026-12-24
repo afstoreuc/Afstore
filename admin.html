@@ -1561,9 +1561,11 @@ function orderCard(o){
   const actions=[];
   if(o.status==='pending'){
     actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ ${guest?'Guest Payment Approved':'Account Payment Approved'}</button>`);
+    actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
   }
   if(o.status==='approved'){
     actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 ${guest?'Guest Top-Up Delivered':'Account Top-Up Delivered'}</button>`);
+    actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">Reject</button>`);
   }
   if(o.status==='rejected'){
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','pending')">↺ Move to Pending</button>`);
