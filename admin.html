@@ -334,6 +334,8 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 <label>Pack Picture · JPG / PNG / WebP · Max 5 MB<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewPack()"></label>
 <label class="tick"><input type="checkbox" name="clearPic" onchange="if(this.checked)this.form.elements.photo.value='';previewPack()">Remove picture</label>
 <label class="tick"><input type="checkbox" name="popular"><span id="popularLabel">Popular</span></label>
+<label class="tick"><input type="checkbox" name="oneTimePerUid">One purchase per Player UID</label>
+<label class="tick"><input type="checkbox" name="manualUnavailable">Manual Unavailable · hide purchases</label>
 <label class="tick"><input type="checkbox" name="active">Live on store</label>
 <div class="toolbar"><button class="btn primary" type="submit">Save Changes</button><button class="btn" type="button" onclick="closePack()">Cancel</button></div></form>
 <div id="packList" aria-live="polite"></div></details>
@@ -1403,9 +1405,10 @@ function drawPacks(){
  const row=document.createElement('div');row.className='packRow';
  const pic=document.createElement(p.picture?'img':'span');if(p.picture){pic.src=pictureUrl(p.picture);pic.alt='';pic.loading='lazy'}else pic.textContent='No pic';
  const info=document.createElement('div');info.textContent=p.label;
- const meta=document.createElement('small');meta.textContent=(p.kind==='service'?'Service':'Pack')+' · '+money(p.price)+(p.active?' · LIVE':' · OFF');info.append(meta);
+ const meta=document.createElement('small');meta.textContent=(p.kind==='service'?'Service':'Pack')+' · '+money(p.price)+(p.active?' · LIVE':' · OFF')+(p.one_time_per_uid?' · 1× UID':'')+(p.manual_unavailable?' · UNAVAILABLE':'');info.append(meta);
  const edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.onclick=()=>editPack(p);
- row.append(pic,info,edit);if(p.picture)brandPack(pic,p.picture);box.append(row)
+ const unavailable=document.createElement('button');unavailable.className='btn';unavailable.textContent=p.manual_unavailable?'Set Available':'Set Unavailable';unavailable.onclick=()=>togglePackUnavailable(p);
+ row.append(pic,info,edit,unavailable);if(p.picture)brandPack(pic,p.picture);box.append(row)
  }
  if(!box.childElementCount)box.textContent='Abhi koi package save nahi hai.'
 }
@@ -1419,9 +1422,17 @@ function editPack(p=null){
  document.getElementById('popularLabel').textContent='Popular ('+gameTitle(gameFilter.value)+')';
  document.getElementById('packHeading').textContent=gameTitle(gameFilter.value)+(p?' · Edit':' · New');
  const f=packForm.elements;
- if(p){f.kind.value=p.kind;f.pack.value=p.label;f.price.value=p.price;f.info.value=p.description;f.active.checked=p.active;f.popular.checked=p.popular}
+ if(p){f.kind.value=p.kind;f.pack.value=p.label;f.price.value=p.price;f.info.value=p.description;f.active.checked=p.active;f.popular.checked=p.popular;f.oneTimePerUid.checked=!!p.one_time_per_uid;f.manualUnavailable.checked=!!p.manual_unavailable}
+ else {f.oneTimePerUid.checked=false;f.manualUnavailable.checked=false}
  f.sale.value=p?.sale_pct||0;f.until.value=pkTime(p?.sale_end);f.featured.value=p?.featured||0;
  previewPack();packForm.scrollIntoView({block:'start',behavior:'smooth'})
+}
+async function togglePackUnavailable(p){
+ const next=!p.manual_unavailable;
+ if(!await confirm(p.label+' ko '+(next?'UNAVAILABLE':'AVAILABLE')+' karna hai?'))return;
+ const {error}=await supabaseClient.from('af_game_packs').update({manual_unavailable:next}).eq('id',p.id);
+ if(error){await alert('Status update nahi hua: '+error.message);return}
+ p.manual_unavailable=next;drawPacks();
 }
 function toastPackBusy(){alert('Pehle open pack ko Save ya Cancel karein.')}
 function previewPack(){
@@ -1438,7 +1449,7 @@ function previewPack(){
 async function saveGamePack(e){
  e.preventDefault();const f=packForm.elements,old=editingPack,file=f.photo.files[0];
  if(+f.sale.value&&!f.until.value)return alert('Flash sale ki end date dein.');
- const row={sale_pct:+f.sale.value,sale_end:f.until.value?new Date(f.until.value+':00+05:00').toISOString():null,featured:+f.featured.value,game:gameFilter.value,label:f.pack.value.trim(),price:Number(f.price.value),kind:f.kind.value,active:f.active.checked,popular:f.popular.checked,description:f.info.value.trim(),picture:f.clearPic.checked?'':old?.picture||''};
+ const row={sale_pct:+f.sale.value,sale_end:f.until.value?new Date(f.until.value+':00+05:00').toISOString():null,featured:+f.featured.value,game:gameFilter.value,label:f.pack.value.trim(),price:Number(f.price.value),kind:f.kind.value,active:f.active.checked,popular:f.popular.checked,one_time_per_uid:f.oneTimePerUid.checked,manual_unavailable:f.manualUnavailable.checked,description:f.info.value.trim(),picture:f.clearPic.checked?'':old?.picture||''};
  if(!/^[A-Za-z0-9][A-Za-z0-9 +().-]{1,49}$/.test(row.label))return alert('Naam 2–50 characters ka ho. Letters, numbers, spaces aur + ( ) . - allowed hain.');
  if(adminPacks.some(p=>p.id!==old?.id&&p.game===row.game&&p.label.toLowerCase()===row.label.toLowerCase()))return alert('Ye naam pehle se hai. Existing pack Edit karein.');
  if(!await confirm(row.game+' · '+row.label+' · '+money(row.price)+(row.active?' — LIVE':' — OFF')+' save karein?'))return;
