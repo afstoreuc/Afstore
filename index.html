@@ -2472,24 +2472,30 @@ async function customerInstantSignup(){
  if(afInstantBusy||(afCurrentUser&&!afDeviceGuest()))return;
  const name=Q('accountDisplayName').value.trim(),email=Q('accountSignupEmail').value.trim().toLowerCase(),password=Q('accountSignupPassword').value,again=Q('accountConfirmPassword').value;
  if(!name){accountMessage('Apna naam enter karein.',true);return}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accountMessage('Valid Gmail / email enter karein.',true);return}
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){accountMessage('Valid Gmail / email enter karein.',true);return}
  if(password.length<8){accountMessage('Password lazmi hai · kam az kam 8 characters.',true);Q('accountSignupPassword').focus();return}
  if(password!==again){accountMessage('Password aur Confirm Password same honay chahiye.',true);Q('accountConfirmPassword').focus();return}
  afInstantBusy=true;const btn=Q('instantSignupBtn');btn.disabled=true;btn.textContent='CREATING ACCOUNT...';
  try{
   if(!afCurrentUser)await ensureDeviceGuest();
   const guestId=afDeviceGuest()?afCurrentUser.id:null;
-  const {data,error}=await afRegistrationClient().auth.signUp({email,password,options:{data:{full_name:name,...(friendToken?{af_invite:friendToken}:{})},emailRedirectTo:location.origin}});
-  if(error){accountMessage(error.message,true);return}
-  Q('accountSignupPassword').value='';Q('accountConfirmPassword').value='';
-  if(friendToken)clearInvite();
+  const {data,error}=await supabaseClient.functions.invoke('af-account-signup',{body:{name,email,password,af_invite:friendToken||''}});
+  if(error||!data?.ok){accountMessage(data?.error||error?.message||'Account abhi create nahi ho saka. Please retry.',true);return}
   if(guestId&&data?.user?.id){
    afWriteLocal('af_pending_registration',{guestId,target:data.user.id,name,email});
-   let linked=false;try{linked=await saveGuestClaim(data.user.id,true)}catch{}
-   showCustomerDashboard();Q('afVerificationStatus').textContent='Signup requested. Verification link email mein check karein. Agar email pehle registered hai to existing account login karein. '+(linked?'Verified login par guest orders aur saved Player IDs link ho sakte hain.':'Guest orders isi browser mein available hain; link karne ke liye support se rabta karein.');
-   toast('Signup requested · Verify email later');
-  }else accountMessage('Signup requested. Email verification baad mein kar sakte hain. Email already registered ho to login use karein. Order number zaroor save karein.');
- }catch{accountMessage('Signup abhi complete nahi hua. Please retry.',true)}
+   try{await saveGuestClaim(data.user.id,true)}catch{}
+  }
+  const {data:loginData,error:loginError}=await supabaseClient.auth.signInWithPassword({email,password});
+  Q('accountSignupPassword').value='';Q('accountConfirmPassword').value='';
+  if(friendToken)clearInvite();
+  if(loginError||!loginData?.user){
+   accountMessage('Account successfully create ho gaya. Ab LOGIN karke account open karein.');
+   return;
+  }
+  showCustomerDashboard();
+  Q('afVerificationStatus').textContent='Account successfully create ho gaya. Aap ab apna account use kar sakte hain.';
+  toast('Account created successfully');
+ }catch{accountMessage('Account abhi complete nahi hua. Please retry.',true)}
  finally{afInstantBusy=false;btn.disabled=false;btn.textContent='CREATE ACCOUNT'}
 }
 async function resendGuestRegistration(){
