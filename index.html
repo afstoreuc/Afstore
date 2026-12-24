@@ -1347,7 +1347,7 @@ async function imageDigest(file){
 }
 async function refreshSavings(code=''){
  const version=++promoVersion;
- const status=Q('checkoutPromoStatus');promoBusy=true;const applyButton=Q('applyCode');if(applyButton)applyButton.disabled=true;status.textContent='Checking…';
+ const status=Q('checkoutPromoStatus');promoBusy=true;const applyButton=Q('applyCode');if(applyButton)applyButton.disabled=true;status.textContent='';
  try{
  const data=await expectData(storeDB.rpc('af_cart_quote',{p_cart:promoCart(),p_code:code}));
  if(version!==promoVersion)return;
