@@ -1823,6 +1823,11 @@ async function submitOrder(e){
 
   if(!quoteValid){toast('Checkout dobara kholein ya discount refresh karein.');return}
   if(promoBusy||byId('checkoutPromo').value.trim().toUpperCase()!==promoCode){toast('Promo code Apply ya Clear karein.');return}
+  // Refresh the server quote immediately before payment/order submission.
+  // The database remains authoritative; this prevents a stale client-side
+  // discount/total snapshot from blocking a valid order.
+  await refreshSavings(promoCode);
+  if(!quoteValid)throw new Error('Latest price/discount load nahi ho saka. Checkout dobara kholein. Payment dobara na karein.');
   const orderCart=promoCart(),orderCode=promoCode,orderDiscount=cartDiscount(),orderSubtotal=cartSubtotal(),orderTotal=cartGrandTotal();
   const game=orderGame(),values=readOrderFields();if(!values)return;
   const playerId=values[checkoutSchema.find(d=>d.role==='player')?.id]||'—';
@@ -1877,14 +1882,9 @@ async function submitOrder(e){
   let uploadedPath='';
 
   try{
-    const [pricing,fields]=await Promise.all([supabaseClient.rpc('af_cart_quote',{p_cart:orderCart,p_code:orderCode}),supabaseClient.rpc('af_store_fields',{p_cart:orderCart})]);
-    if(fields.error)throw fields.error;
-    if(JSON.stringify(fields.data)!==JSON.stringify(checkoutSchema))throw new Error('Order form update hua hai. Checkout dobara kholein. Payment dobara na karein.');
-    const {data:quote,error:quoteError}=pricing;
-    if(quoteError)throw quoteError;
-    if(Number(quote.credit||0)!==creditUsed||quote.subtotal!==orderSubtotal||quote.discount!==orderDiscount||quote.total!==orderTotal||quote.items.some((p,i)=>p.name!==orderItems[i].name||p.unit_price!==orderItems[i].unit_price)){
-      throw new Error('Package ya discount change hua. Store refresh karein. Payment dobara na karein.');
-    }
+    const {data:fields,error:fieldsError}=await supabaseClient.rpc('af_store_fields',{p_cart:orderCart});
+    if(fieldsError)throw fieldsError;
+    if(JSON.stringify(fields)!==JSON.stringify(checkoutSchema))throw new Error('Order form update hua hai. Checkout dobara kholein. Payment dobara na karein.');
     let fileHash='';
     if(!free){
     const safeExt=screenshot.type==='image/png'?'png':(screenshot.type==='image/webp'?'webp':'jpg');
