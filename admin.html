@@ -1224,7 +1224,7 @@ async function saveAccountSettings(){
   finally{btn.disabled=false}
 }
 let loginBusy=false;
-async async function runLogin(task){
+async function runLogin(task){
   if(loginBusy)return;
   loginBusy=true;
   const button=$a('loginSubmitBtn')||$a('loginForm').querySelector('button[type=submit]');
