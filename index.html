@@ -1307,7 +1307,8 @@ async function otherPlayerMenu(){
  const clearPair=()=>pairFields.forEach(input=>input.value='');
  sel.onchange=()=>{
    if(sel.value==='new'){
-     clearPair();setPairVisible(true);return;
+     clearPair();setPairVisible(true);refreshUidUnavailableState('');
+     return;
    }
    const row=rows[Number(sel.value)];
    for(const d of checkoutSchema.filter(x=>x.role==='player'||x.role==='name')){
@@ -1315,6 +1316,7 @@ async function otherPlayerMenu(){
      if(input)input.value=row?.[d.role==='player'?'player_id':'player_name']||'';
    }
    setPairVisible(false);
+   refreshUidUnavailableState(row?.player_id||'');
  };
  const currentId=afCheckoutPairInput('player')?.value.trim(),currentName=afCheckoutPairInput('name')?.value.trim();
  const matched=rows.findIndex(r=>r.player_id===currentId&&r.player_name===currentName);
@@ -1391,6 +1393,39 @@ let catalog=[],selectedGame=0,packState='Loading packages…',packFilter='uc',lo
 const orderGame=()=>cart[0]?.game||'';
 function packPicture(p){
  return !p.picture?'':p.picture.startsWith('af-media/')?p.picture:supabaseClient.storage.from('af-community-media').getPublicUrl(p.picture).data.publicUrl}
+async function refreshUidUnavailableState(uid){
+ uid=String(uid||'').trim();
+ const oneTime=catalog.filter(p=>p.one_time_per_uid);
+ const unavailable=new Set();
+ if(uid){
+   for(const p of oneTime){
+     try{
+       const {data,error}=await supabaseClient.rpc('af_pack_uid_is_available',{p_pack_id:p.id,p_player_uid:uid});
+       if(!error&&data===false)unavailable.add(String(p.id));
+     }catch(_){}
+   }
+ }
+ document.querySelectorAll('[data-af-pack]').forEach(card=>{
+   const id=String(card.dataset.afPack),p=catalog.find(x=>String(x.id)===id);
+   if(!p)return;
+   const uidBlocked=unavailable.has(id),baseBlocked=!!p.manual_unavailable;
+   card.classList.toggle('afPackUnavailable',baseBlocked||uidBlocked);
+   const badge=card.querySelector('.afUnavailableBadge');
+   if(baseBlocked||uidBlocked){
+     if(!badge){
+       const b=document.createElement('div');b.className='afUnavailableBadge';b.textContent='UNAVAILABLE';
+       card.querySelector('.productBody,.service')?.prepend(b);
+     }
+     card.querySelector('.smallBtn')?.setAttribute('disabled','disabled');
+     card.querySelector('.buyBtn')?.setAttribute('disabled','disabled');
+   }else{
+     badge?.remove();
+     card.querySelector('.smallBtn')?.removeAttribute('disabled');
+     card.querySelector('.buyBtn')?.removeAttribute('disabled');
+   }
+ });
+ return unavailable;
+}
 function packCard(p,service=false){
  const card=document.createElement('article');card.className=service?'service':'product';card.dataset.afPack=String(p.id);
  const url=packPicture(p),label=escapeHtml(p.label);
@@ -1724,7 +1759,7 @@ function bindPubgVerification(){
  const canVerify=!!(name&&name.tagName!=='SELECT'&&id.tagName!=='SELECT'&&name.inputMode!=='numeric');
  const help=canVerify?'':'Order se pehle apni game details check karein.';
  let autoName='';
- const changed=()=>{const saved=byId('savedPubgPlayerSelect');if(saved){saved.value='new';}setCheckoutPlayerFieldsVisible(true);clearTimeout(checkoutVerifyTimer);checkVersion++;applyAfCustomerMessage(note,help)};
+ const changed=()=>{const saved=byId('savedPubgPlayerSelect');if(saved){saved.value='new';}setCheckoutPlayerFieldsVisible(true);clearTimeout(checkoutVerifyTimer);checkVersion++;applyAfCustomerMessage(note,help);refreshUidUnavailableState(id.value.trim())};
  if(name)name.addEventListener('input',()=>{changed();autoName=''});
  id.addEventListener('input',()=>{
  const wasSaved=byId('savedPubgPlayerSelect').value;
