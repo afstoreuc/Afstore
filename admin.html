@@ -240,6 +240,20 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 </style>
 <div id="ops" class="hidden"><div id="opPanel"></div></div><div id="refundsSection" class="hidden" style="margin-bottom:20px"><div id="refundPanel"></div></div>
 
+<section id="midasbuySection" class="hidden" style="margin-bottom:20px">
+  <div class="box" style="padding:12px">
+    <div class="orderHead" style="margin-bottom:10px">
+      <div>
+        <h2 style="margin-bottom:5px">Midasbuy · PUBG Mobile</h2>
+        <p class="sub">Official Midasbuy Pakistan top-up page. Customer/order details ko yahan dekh kar manually top-up complete karein.</p>
+      </div>
+      <a class="btn primary" href="https://www.midasbuy.com/midasbuy/pk/vip/pubgm?adtag=popup.homepage&from=__mds_buy_pubgm_web#/pages/shop/currency" target="_blank" rel="noopener noreferrer">Open in New Tab</a>
+    </div>
+    <iframe id="midasbuyFrame" title="Midasbuy PUBG Mobile Pakistan" src="https://www.midasbuy.com/midasbuy/pk/vip/pubgm?adtag=popup.homepage&from=__mds_buy_pubgm_web#/pages/shop/currency" style="display:block;width:100%;height:min(78vh,900px);min-height:620px;border:1px solid var(--edge,#3b3327);border-radius:12px;background:#fff" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <p class="sub" style="margin:10px 2px 0">Agar Midasbuy apni security policy ki wajah se iframe mein load na ho, upar <b>Open in New Tab</b> use karein. Is security ko bypass nahi kiya gaya hai.</p>
+  </div>
+</section>
+
 <details id="fieldManager" class="box hidden" style="margin-bottom:20px" ontoggle="if(this.open)loadFields()">
 <summary style="cursor:pointer;color:var(--gold2);font-weight:900;padding:8px 0">CUSTOM ORDER FIELDS · Checkout</summary>
 <style>
@@ -483,12 +497,12 @@ function afThemeGameSelect(select){
  };
  select.addEventListener('change',sync);new MutationObserver(sync).observe(select,{childList:true,attributes:true,attributeFilter:['disabled']});afGameControls.set(select,sync);sync();
 }
-const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection'};
+const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection',Midasbuy:'midasbuySection'};
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Login & Activity':'activityLog'};
 function opMenu(){
  const groups=[
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
- ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Suppliers','Costs']],
+ ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Suppliers','Costs','Midasbuy']],
  ['Support',['Tickets','Refunds','Reviews','Email Delivery']],
  ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Login & Activity']]
  ];
@@ -497,8 +511,7 @@ function opMenu(){
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
-}
-function ensureCustomerMessagesSection(){
+}function ensureCustomerMessagesSection(){
  let el=$a('customerMessagesSection');
  if(el)return el;
  const wrap=document.createElement('div');wrap.id='customerMessagesSection';wrap.className='hidden';
@@ -997,8 +1010,7 @@ async function showEmailDelivery(){
  mailRows=dispatch.map(d=>{const k=key(d.provider_id,d.recipient),g=d.provider_id?groups.get(k):null;if(g)groups.delete(k);return {...d,state:g?.delivery?.event_type||d.status,time:g?.delivery?.occurred_at||d.created_at,openedAt:g?.openedAt||null}});
  for(const g of groups.values()){const e=g.recent;mailRows.push({recipient:e.recipient,subject:e.subject,kind:mailKind(e.subject),state:g.delivery?.event_type||'accepted',time:g.delivery?.occurred_at||e.occurred_at,openedAt:g.openedAt})}
  mailRows.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));renderEmailDelivery();
-}
-async function showWebsiteNotifications(){
+}async function showWebsiteNotifications(){
  if(!access.admin)return;
  const rows=await checked(db.from('af_web_notices').select('id,category,title,message,published,created_at,expires_at').order('created_at',{ascending:false}).limit(100));if(panelKey!=='Website Notifications')return;
  const labels={announcement:'Announcement',promotion:'Promotion',event:'Event'};
@@ -1497,8 +1509,7 @@ function orderCard(o){
   if(o.status==='delivered'){
     if(orderEmailEligible(o))actions.push(`<button class="btn" onclick="resendDeliveryEmail('${o.id}')">📧 Resend Delivery Email</button>`);
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','approved')">↺ Re-open</button>`);
-  }
-  actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
+  }  actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
   return `<article class="order">${ledgerInfo(o)}
     <div class="orderHead">
       <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')} <span class="afOrigin ${guest?'guest':'account'}">${guest?'Guest Account':'Registered Account'}</span></div><div class="meta">${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
