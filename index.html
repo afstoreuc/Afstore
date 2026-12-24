@@ -1538,7 +1538,8 @@ function promoCart(){return cart.map(x=>({id:x.id,qty:x.qty}))}
 function resetPromo(clear=false){
  quotedCredit=0;quoteValid=false;promoVersion++;promoCode='';promoSaving=0;promoEligible=[];promoBusy=false;
  if(clear)byId('checkoutPromo').value='';
- byId('checkoutPromoStatus').textContent='';byId('applyCode').disabled=false;
+ byId('checkoutPromoStatus').textContent='';
+ const applyButton=byId('applyCode');if(applyButton)applyButton.disabled=false;
  refreshCheckoutTotals();updateCart()
 }
 let publicOffer=null,offerSessionReady=false;
