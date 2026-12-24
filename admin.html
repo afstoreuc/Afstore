@@ -483,12 +483,12 @@ function afThemeGameSelect(select){
  };
  select.addEventListener('change',sync);new MutationObserver(sync).observe(select,{childList:true,attributes:true,attributeFilter:['disabled']});afGameControls.set(select,sync);sync();
 }
-const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection'};
+const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection',Midasbuy:'midasbuySection'};
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Login & Activity':'activityLog'};
 function opMenu(){
  const groups=[
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
- ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Suppliers','Costs']],
+ ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Suppliers','Costs','Midasbuy']],
  ['Support',['Tickets','Refunds','Reviews','Email Delivery']],
  ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Login & Activity']]
  ];
@@ -497,6 +497,14 @@ function opMenu(){
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
+}
+function ensureMidasbuySection(){
+ let el=$a('midasbuySection');
+ if(el)return el;
+ const wrap=document.createElement('div');wrap.id='midasbuySection';wrap.className='hidden';
+ wrap.innerHTML='<div class="box"><div class="orderHead"><div><h2>Midasbuy</h2><p class="sub">Real official Midasbuy Pakistan PUBG Mobile top-up page. Payment aap khud Midasbuy par complete karein.</p></div></div><div class="toolbar"><button class="btn primary" type="button" onclick="window.open('https://www.midasbuy.com/midasbuy/pk/buy/pubgm','_blank','noopener')">OPEN REAL MIDASBUY</button></div><small>Ye demo nahi hai. Button official Midasbuy page kholta hai. Midasbuy ki private checkout fields ko AF TOP-UPS se automatically control nahi kiya ja sakta jab tak official integration/API available na ho.</small></div>';
+ document.querySelector('.dashboard')?.appendChild(wrap);
+ return wrap;
 }
 function ensureCustomerMessagesSection(){
  let el=$a('customerMessagesSection');
@@ -558,11 +566,13 @@ async function resetCustomerMessage(i){
 async function opsTab(t,focusId=""){
  closeAdminMenu();
  ensureCustomerMessagesSection();
+ ensureMidasbuySection();
  const jump=securityLinks[t];if(jump)t='Security';
  panelKey=t;opMenu();
  const target=sectionMap[t]||'ops';
  for(const id of ['ops',...Object.values(sectionMap)])$a(id).classList.toggle('hidden',id!==target);
  window.scrollTo(0,0);
+ if(t==='Midasbuy'){return}
  if(t==='Refunds'){await showRefunds();return}
  if(target!=='ops'){
   if(t==='Customer Messages'){await loadCustomerMessages();return}
