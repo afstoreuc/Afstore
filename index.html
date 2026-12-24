@@ -1491,7 +1491,7 @@ function renderCheckoutPackSummary(){
  const totalValue=document.createElement('strong');totalValue.textContent=money(cartSubtotal());
  total.append(totalLabel,totalValue);box.append(total);
  const ucTotal=cart.reduce((sum,x)=>{
-   const match=String(x.label||x.name||'').match(/(\\d[\\d,]*)\\s*UC\\b/i);
+   const match=String(x.label||x.name||'').match(/(\d[\d,]*)\s*UC\b/i);
    return sum+(match?Number(String(match[1]).replace(/,/g,''))*Number(x.qty||1):0);
  },0);
  if(ucTotal){
