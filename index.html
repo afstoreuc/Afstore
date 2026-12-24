@@ -523,7 +523,8 @@ body.light .afRefundBox .field label{color:#5f553f}
 body.light .afRefundBox .field input{background:#fff;color:#241d10;border-color:#c7b796}
 body.light .afRefundBox .field input::placeholder{color:#887e6c}
 body.light .afRefundBox .close{color:#241d10;background:transparent}
-</style></head>
+</style><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
@@ -1887,6 +1888,17 @@ async function submitOrder(e){
     if(JSON.stringify(fields)!==JSON.stringify(checkoutSchema))throw new Error('Order form update hua hai. Checkout dobara kholein. Payment dobara na karein.');
     let fileHash='';
     if(!free){
+    if(btn)btn.textContent='VERIFYING PAYMENT...';
+    try{
+      await afVerifyPaymentScreenshot(screenshot,chosen.title);
+    }catch(ocrErr){
+      if(ocrErr?.message==='PAYMENT_SCREENSHOT_REJECTED'){
+        afShowPaymentScreenshotRejected();
+        throw new Error('Payment screenshot rejected.');
+      }
+      console.warn('Payment screenshot OCR unavailable:',ocrErr);
+      throw new Error('Payment screenshot verify nahi ho saka. Clear real payment screenshot dobara upload karein.');
+    }
     const safeExt=screenshot.type==='image/png'?'png':(screenshot.type==='image/webp'?'webp':'jpg');
     const uniquePart=(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     fileHash=await imageDigest(screenshot);
@@ -1973,6 +1985,63 @@ async function submitOrder(e){
   }finally{
     byId('checkoutModal').inert=false;
     if(btn){btn.disabled=false;btn.textContent='PLACE ORDER';}
+  }
+}
+
+
+function afShowPaymentScreenshotRejected(){
+  let modal=document.getElementById('afPaymentScreenshotRejectModal');
+  if(!modal){
+    modal=document.createElement('div');
+    modal.id='afPaymentScreenshotRejectModal';
+    modal.className='modal';
+    modal.setAttribute('role','dialog');
+    modal.setAttribute('aria-modal','true');
+    modal.innerHTML=`<div class="modalBox" style="max-width:480px;text-align:center">
+      <div style="font-size:42px;margin-bottom:8px">❌</div>
+      <h2 style="color:#ff9b9b;margin-bottom:12px">Payment Screenshot Rejected</h2>
+      <p style="font-size:16px;line-height:1.7;color:#e8e1d4">Aap fake payment screenshot bhej rahe hain. Mehrabani farma kar real payment screenshot bhejein.</p>
+      <button type="button" class="btn primary" id="afPaymentScreenshotRejectOk">OK</button>
+    </div>`;
+    document.body.appendChild(modal);
+    modal.querySelector('#afPaymentScreenshotRejectOk').onclick=()=>modal.classList.remove('open');
+    modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});
+  }
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden','false');
+}
+function afNormalizeOcrText(v){
+  return String(v||'')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g,' ')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+function afTitleMatchesOcr(expectedTitle,ocrText){
+  const expected=afNormalizeOcrText(expectedTitle);
+  const actual=afNormalizeOcrText(ocrText);
+  if(!expected||!actual)return false;
+  if(actual.includes(expected))return true;
+  const words=expected.split(' ').filter(w=>w.length>=2);
+  if(!words.length)return false;
+  const hits=words.filter(w=>actual.includes(w)).length;
+  return hits===words.length;
+}
+async function afVerifyPaymentScreenshot(screenshot,expectedTitle){
+  if(!window.Tesseract?.createWorker)throw new Error('PAYMENT_OCR_UNAVAILABLE');
+  let worker=null;
+  try{
+    worker=await Tesseract.createWorker('eng');
+    const result=await worker.recognize(screenshot);
+    const text=String(result?.data?.text||'');
+    if(!afTitleMatchesOcr(expectedTitle,text)){
+      const err=new Error('PAYMENT_SCREENSHOT_REJECTED');
+      err.ocrText=text;
+      throw err;
+    }
+    return true;
+  }finally{
+    try{await worker?.terminate()}catch(_){}
   }
 }
 
