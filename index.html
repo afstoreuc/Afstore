@@ -1889,16 +1889,8 @@ async function submitOrder(e){
     let fileHash='';
     if(!free){
     if(btn)btn.textContent='VERIFYING PAYMENT...';
-    try{
-      await afVerifyPaymentScreenshot(screenshot,chosen.title);
-    }catch(ocrErr){
-      if(ocrErr?.message==='PAYMENT_SCREENSHOT_REJECTED'){
-        afShowPaymentScreenshotRejected();
-        throw new Error('Payment screenshot rejected.');
-      }
-      console.warn('Payment screenshot OCR unavailable:',ocrErr);
-      throw new Error('Payment screenshot verify nahi ho saka. Clear real payment screenshot dobara upload karein.');
-    }
+    // Payment screenshot OCR auto-rejection removed.
+    // Admin will manually verify the uploaded payment screenshot before approval.
     const safeExt=screenshot.type==='image/png'?'png':(screenshot.type==='image/webp'?'webp':'jpg');
     const uniquePart=(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     fileHash=await imageDigest(screenshot);
