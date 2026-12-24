@@ -2019,13 +2019,46 @@ function afNormalizeOcrText(v){
 }
 function afTitleMatchesOcr(expectedTitle,ocrText){
   const expected=afNormalizeOcrText(expectedTitle);
-  const actual=afNormalizeOcrText(ocrText);
-  if(!expected||!actual)return false;
-  if(actual.includes(expected))return true;
-  const words=expected.split(' ').filter(w=>w.length>=2);
-  if(!words.length)return false;
-  const hits=words.filter(w=>actual.includes(w)).length;
-  return hits===words.length;
+  if(!expected)return false;
+
+  const lines=String(ocrText||'')
+    .split(/\r?\n/)
+    .map(x=>String(x||'').trim())
+    .filter(Boolean);
+
+  /*
+   * IMPORTANT:
+   * Only the RECEIVER/RECIPIENT side is allowed to match the payment
+   * Account Title. A matching Sender/From name must never be accepted.
+   */
+  const receiverLabel=/^(?:receiver|recipient|beneficiary|paid\s+to|transferred\s+to|credited\s+to|to)(?:\s+(?:name|account|account\s+title))?\s*[:\-]?\s*/i;
+  const senderLabel=/^(?:sender|payer|from|customer|debited\s+from)(?:\s+(?:name|account|account\s+title))?\s*[:\-]?\s*/i;
+
+  for(let i=0;i<lines.length;i++){
+    if(!receiverLabel.test(lines[i]))continue;
+
+    // Check the receiver line plus the next few OCR lines.
+    // Stop before a clearly identified sender section.
+    const receiverWindow=[];
+    for(let j=i;j<Math.min(lines.length,i+5);j++){
+      if(j>i && senderLabel.test(lines[j]))break;
+      receiverWindow.push(lines[j]);
+    }
+
+    const actual=afNormalizeOcrText(receiverWindow.join(' '));
+    if(!actual)continue;
+
+    if(actual.includes(expected))return true;
+
+    // Allow OCR spacing/line-break differences while still requiring
+    // every meaningful word of the Account Title in the receiver area.
+    const words=expected.split(' ').filter(w=>w.length>=2);
+    if(words.length && words.every(w=>actual.includes(w)))return true;
+  }
+
+  // Do NOT fall back to searching the whole screenshot: the same title
+  // appearing under Sender/From must be rejected.
+  return false;
 }
 async function afVerifyPaymentScreenshot(screenshot,expectedTitle){
   if(!window.Tesseract?.createWorker)throw new Error('PAYMENT_OCR_UNAVAILABLE');
