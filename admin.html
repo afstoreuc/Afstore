@@ -1224,13 +1224,13 @@ async function saveAccountSettings(){
   finally{btn.disabled=false}
 }
 let loginBusy=false;
-async function runLogin(task){
+async async function runLogin(task){
   if(loginBusy)return;
   loginBusy=true;
-  const button=$a('loginForm').querySelector('button[type=submit]');
-  button.disabled=true;
+  const button=$a('loginSubmitBtn')||$a('loginForm').querySelector('button[type=submit]');
+  if(button)button.disabled=true;
   try{await task()}catch(e){showLogin(e.message||'Login failed')}
-  finally{loginBusy=false;button.disabled=false}
+  finally{loginBusy=false;if(button)button.disabled=false}
 }
 // Login is handled inline on the form as a fallback-safe path for mobile browsers.
 function afPasskeyAvailable(){return !!(window.isSecureContext&&window.PublicKeyCredential&&typeof db.auth.signInWithPasskey==='function'&&typeof db.auth.registerPasskey==='function')}
