@@ -225,12 +225,6 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 #adminMenu .red{margin-top:10px;text-align:center}
 #adminMenu .btn:focus-visible{outline:2px solid var(--gold2)}
 #opPanel .box{scroll-margin-top:92px}
-.afMidasDemo{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:14px}
-.afMidasFrame{min-height:650px;border:1px solid var(--edge,#3b3327);border-radius:14px;overflow:hidden;background:var(--surface,#080808)}
-.afMidasFrame iframe{width:100%;height:100%;min-height:650px;border:0;background:#fff}
-.afMidasPreview{display:grid;gap:10px}.afMidasPreview .box{margin:0}
-.afMidasSelected{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px;border:1px solid var(--gold,#f6bd25);border-radius:10px;background:var(--cream,#17130b)}
-@media(max-width:800px){.afMidasDemo{grid-template-columns:1fr}.afMidasFrame,.afMidasFrame iframe{min-height:560px}}
 #ops .stats{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}#ops .stat{overflow-wrap:anywhere;padding:14px}#ops .stat b{font-size:clamp(16px,2.2vw,24px)}
 #ops .box{margin:10px 0;min-width:0;overflow-wrap:anywhere}#ops summary{cursor:pointer;font-weight:bold;color:var(--gold2);padding:8px 0}
 #ops .miniRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--edge,#392e1c);padding:13px 0}
@@ -489,12 +483,12 @@ function afThemeGameSelect(select){
  };
  select.addEventListener('change',sync);new MutationObserver(sync).observe(select,{childList:true,attributes:true,attributeFilter:['disabled']});afGameControls.set(select,sync);sync();
 }
-const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection','Midasbuy Demo':'midasbuyDemoSection'};
+const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'reviewsSection','Game Packages':'packManager','Order Fields':'fieldManager','Promo Codes':'promoManager','Customer Messages':'customerMessagesSection'};
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup','Login & Activity':'activityLog'};
 function opMenu(){
  const groups=[
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
- ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Suppliers','Costs','Midasbuy Demo']],
+ ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Suppliers','Costs']],
  ['Support',['Tickets','Refunds','Reviews','Email Delivery']],
  ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Login & Activity']]
  ];
@@ -504,30 +498,6 @@ function opMenu(){
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }
-function ensureMidasbuyDemoSection(){
- let el=$a('midasbuyDemoSection');
- if(el)return el;
- const wrap=document.createElement('section');wrap.id='midasbuyDemoSection';wrap.className='hidden';
- wrap.innerHTML='<div class="orderHead"><div><h1>Midasbuy Top-Up · Demo</h1><p class="sub">Demo only — real customer orders ko change nahi karta. UID aur UC pack yahan example ke taur par select hote hain. Payment manually Midasbuy par hi karein.</p></div><button class="btn" type="button" onclick="openMidasbuyDemoOrder()">↻ Reset Demo</button></div><div class="afMidasDemo"><div class="afMidasPreview"><div class="box"><h3>Demo Order</h3><div class="field"><label>Order Number<input id="midasDemoOrder" value="AF-000101"></label></div><div class="field"><label>Player UID<input id="midasDemoUid" value="5123456789" inputmode="numeric"></label></div><div class="field"><label>Player Name<input id="midasDemoName" value="Demo Player"></label></div><div class="field"><label>UC Pack<select id="midasDemoPack"><option value="30">30 UC</option><option value="60">60 UC</option><option value="300" selected>300 UC</option><option value="600">600 UC</option><option value="1500">1500 UC</option><option value="1800">1800 UC</option><option value="3000">3000 UC</option></select></label></div><div class="afMidasSelected"><span>Selected for Midasbuy</span><strong id="midasDemoSummary">5123456789 · 300 UC</strong></div><div class="actions"><button class="btn primary" type="button" onclick="openMidasbuyDemoOrder()">OPEN / REFRESH DEMO</button><button class="btn" type="button" onclick="window.open('https://www.midasbuy.com/midasbuy/pk/buy/pubgm','_blank','noopener')">OPEN MIDASBUY</button></div><small>Note: Midasbuy is external. This demo does not inject or submit payment information.</small></div></div><div class="afMidasFrame"><iframe id="midasDemoFrame" title="Midasbuy Pakistan PUBG Mobile Top-Up" src="https://www.midasbuy.com/midasbuy/pk/buy/pubgm"></iframe></div></div>';
- document.querySelector('.dashboard')?.appendChild(wrap);
- for(const id of ['midasDemoUid','midasDemoPack'])$a(id)?.addEventListener('input',syncMidasbuyDemo);
- $a('midasDemoPack')?.addEventListener('change',syncMidasbuyDemo);
- syncMidasbuyDemo();
- return wrap;
-}
-function syncMidasbuyDemo(){
- const uid=$a('midasDemoUid')?.value.trim()||'—',pack=$a('midasDemoPack')?.value||'—';
- const out=$a('midasDemoSummary');if(out)out.textContent=uid+' · '+pack+' UC';
-}
-function openMidasbuyDemoOrder(){
- ensureMidasbuyDemoSection();
- const uid=$a('midasDemoUid').value.trim(),pack=$a('midasDemoPack').value;
- if(!uid){alert('Demo Player UID enter karein.');return}
- syncMidasbuyDemo();
- const frame=$a('midasDemoFrame');if(frame)frame.src='https://www.midasbuy.com/midasbuy/pk/buy/pubgm';
- const panel=$a('midasbuyDemoSection');if(panel){panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'})}
-}
-
 function ensureCustomerMessagesSection(){
  let el=$a('customerMessagesSection');
  if(el)return el;
@@ -600,7 +570,6 @@ async function opsTab(t,focusId=""){
   if(t==='Game Packages')await loadGamePacks();
   if(t==='Order Fields')await loadFields();
   if(t==='Promo Codes')await loadPromos();
-  if(t==='Midasbuy Demo')ensureMidasbuyDemoSection();
   if($a(target).tagName==='DETAILS')$a(target).open=true;
   return
  }
@@ -1227,10 +1196,10 @@ let loginBusy=false;
 async function runLogin(task){
   if(loginBusy)return;
   loginBusy=true;
-  const button=$a('loginSubmitBtn')||$a('loginForm').querySelector('button[type=submit]');
-  if(button)button.disabled=true;
+  const button=$a('loginForm').querySelector('button[type=submit]');
+  button.disabled=true;
   try{await task()}catch(e){showLogin(e.message||'Login failed')}
-  finally{loginBusy=false;if(button)button.disabled=false}
+  finally{loginBusy=false;button.disabled=false}
 }
 // Login is handled inline on the form as a fallback-safe path for mobile browsers.
 function afPasskeyAvailable(){return !!(window.isSecureContext&&window.PublicKeyCredential&&typeof db.auth.signInWithPasskey==='function'&&typeof db.auth.registerPasskey==='function')}
