@@ -1426,7 +1426,7 @@ let cart=[],promoCode='',directCartBackup=null;
 const money=n=>'Rs. '+Number(n).toLocaleString('en-PK');
 function addItem(id,name,price,game='',label=''){
  if(cart.length&&orderGame()!==game){toast('Har game ka alag order banayein. Pehle cart complete ya empty karein.');return false}
- resetPromo(true);if(!cart.length){byId('checkoutPromo').value='';byId('checkoutPromoStatus').textContent='';byId('paymentScreenshot').value='';Q('transactionRef').value='';schemaCart=''}
+ resetPromo(true);if(!cart.length){byId('checkoutPromo').value='';byId('checkoutPromoStatus').textContent='';byId('paymentScreenshot').value='';schemaCart=''}
  let found=cart.find(x=>x.id===id);if(found)found.qty++;else cart.push({id,name,price,qty:1,game,label});updateCart();toast(name+' added to cart');return true}
 function buyNow(id,name,price,game='',label=''){
  if(directCartBackup!==null)return;
