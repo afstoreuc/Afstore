@@ -63,6 +63,8 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 .checkoutPackTotal strong{color:var(--gold2);font-size:18px}
 .checkoutUcTotal{margin-top:8px;padding-top:8px;border-top:1px solid #2f291e;display:flex;justify-content:space-between;color:#aaa}
 .checkoutUcTotal strong{color:var(--gold2);font-size:16px}
+.checkoutDiamondTotal{margin-top:8px;padding-top:8px;border-top:1px solid #2f291e;display:flex;justify-content:space-between;color:#aaa}
+.checkoutDiamondTotal strong{color:var(--gold2);font-size:16px}
 .checkoutSummaryDiscount{display:flex;justify-content:space-between;padding-top:8px;margin-top:8px;border-top:1px solid #2f291e;color:#59df83}
 .checkoutSummaryDiscount strong{font-size:16px}
 .checkoutSummaryFinal{display:flex;justify-content:space-between;padding-top:10px;margin-top:8px;border-top:1px solid #2f291e;color:#aaa;font-weight:900}
@@ -77,6 +79,8 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 .light .checkoutPackTotal strong{color:#795308}
 .light .checkoutUcTotal{border-top-color:#d8ccb7;color:#6b5a3e}
 .light .checkoutUcTotal strong{color:#795308}
+.light .checkoutDiamondTotal{border-top-color:#d8ccb7;color:#6b5a3e}
+.light .checkoutDiamondTotal strong{color:#795308}
 .light .checkoutSummaryDiscount{border-top-color:#d8ccb7;color:#146139}
 .light .checkoutSummaryFinal{border-top-color:#d8ccb7;color:#6b5a3e}
 .light .checkoutSummaryFinal strong{color:#795308}
@@ -1506,6 +1510,16 @@ function renderCheckoutPackSummary(){
    const ucLabel=document.createElement('span');ucLabel.textContent='UC Total';
    const ucValue=document.createElement('strong');ucValue.textContent=ucTotal.toLocaleString('en-PK')+' UC';
    ucRow.append(ucLabel,ucValue);box.append(ucRow);
+ }
+ const diamondTotal=cart.reduce((sum,x)=>{
+   const match=String(x.label||x.name||'').match(/(\d[\d,]*)\s*Diamonds?\b/i);
+   return sum+(match?Number(String(match[1]).replace(/,/g,''))*Number(x.qty||1):0);
+ },0);
+ if(diamondTotal){
+   const diamondRow=document.createElement('div');diamondRow.className='checkoutDiamondTotal';
+   const diamondLabel=document.createElement('span');diamondLabel.textContent='Diamond Total';
+   const diamondValue=document.createElement('strong');diamondValue.textContent=diamondTotal.toLocaleString('en-PK')+' Diamonds';
+   diamondRow.append(diamondLabel,diamondValue);box.append(diamondRow);
  }
  const discount=cartBaseDiscount();
  const discountRow=document.createElement('div');discountRow.className='checkoutSummaryDiscount';
