@@ -65,6 +65,10 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 .checkoutUcTotal strong{color:var(--gold2);font-size:16px}
 .checkoutDiamondTotal{margin-top:8px;padding-top:8px;border-top:1px solid #2f291e;display:flex;justify-content:space-between;color:#aaa}
 .checkoutDiamondTotal strong{color:var(--gold2);font-size:16px}
+.afPackUnavailable{opacity:.72;filter:saturate(.7)}
+.afUnavailableBadge{display:inline-flex;align-items:center;justify-content:center;margin:0 0 8px;padding:6px 10px;border:1px solid #a44;border-radius:7px;background:#2a1111;color:#ff9a9a;font-size:11px;font-weight:950;letter-spacing:1px}
+.productActions button:disabled{cursor:not-allowed;opacity:.45;filter:grayscale(1)}
+
 .checkoutSummaryDiscount{display:flex;justify-content:space-between;padding-top:8px;margin-top:8px;border-top:1px solid #2f291e;color:#59df83}
 .checkoutSummaryDiscount strong{font-size:16px}
 .checkoutSummaryFinal{display:flex;justify-content:space-between;padding-top:10px;margin-top:8px;border-top:1px solid #2f291e;color:#aaa;font-weight:900}
@@ -1393,15 +1397,19 @@ function packCard(p,service=false){
  const image=url?'<img '+(service?'class="servicePoster" ':'')+'src="'+escapeHtml(url)+'" alt="'+label+'" loading="lazy">':'';
  const art=service?(image||'<div class="serviceIcon">🔥</div>'):'<div class="productImg">'+(image||'<div style="height:100%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold;text-align:center">'+label+'</div>')+'</div>';
  const sub=p.description||(p.kind==='service'?'Special Service':titleOf(p.game).toUpperCase()+' · DIGITAL PACKAGE');
- card.innerHTML=art+'<div class="'+(service?'':'productBody')+'">'+(p.popular?'<small style="color:var(--gold2);font-weight:800">★ POPULAR</small>':'')+'<h3>'+label+'</h3><div class="sub">'+escapeHtml(sub)+'</div><div class="price">'+money(p.price)+'</div><div class="productActions"><button class="smallBtn">ADD TO CART</button><button class="buyBtn">BUY NOW</button></div></div>';
+ const unavailable=!!p.manual_unavailable;
+ card.innerHTML=art+'<div class="'+(service?'':'productBody')+'">'+(p.popular?'<small style="color:var(--gold2);font-weight:800">★ POPULAR</small>':'')+(unavailable?'<div class="afUnavailableBadge">UNAVAILABLE</div>':'')+'<h3>'+label+'</h3><div class="sub">'+escapeHtml(sub)+'</div><div class="price">'+money(p.price)+'</div><div class="productActions"><button class="smallBtn" '+(unavailable?'disabled':'')+'>ADD TO CART</button><button class="buyBtn" '+(unavailable?'disabled':'')+'>BUY NOW</button></div></div>';
+ if(unavailable)card.classList.add('afPackUnavailable');
  if(url)brandPack(card.querySelector('img'),p.picture);
  const priceEl=card.querySelector('.price');priceEl.dataset.rateId=p.id;drawRate(priceEl,p);
  if(saleActive(p)){
  const promo=document.createElement('small');promo.className='sale';promo.dataset.saleEnd=p.sale_end;promo.innerHTML='⚡ Sale ends · <time></time>';card.querySelector('.price').after(promo)
  }
  const game=p.game===gameNames[0]?'':p.game;
- card.querySelector('.smallBtn').onclick=()=>addItem(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label);
- card.querySelector('.buyBtn').onclick=()=>buyNow(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label);
+ if(!unavailable){
+  card.querySelector('.smallBtn').onclick=()=>addItem(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label);
+  card.querySelector('.buyBtn').onclick=()=>buyNow(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label);
+ }
  return card
 }
 function renderProducts(filter=packFilter){
@@ -1784,6 +1792,19 @@ async function submitOrder(e){
   const game=orderGame(),values=readOrderFields();if(!values)return;
   const playerId=values[checkoutSchema.find(d=>d.role==='player')?.id]||'—';
   const pubgName=values[checkoutSchema.find(d=>d.role==='name')?.id]||'—';
+  const oneTimePacks=cart.filter(x=>catalog.some(p=>String(p.id)===String(x.id)&&p.one_time_per_uid));
+  if(oneTimePacks.length&&playerId&&playerId!=='—'){
+    for(const item of oneTimePacks){
+      const {data:available,error}=await supabaseClient.rpc('af_pack_uid_is_available',{p_pack_id:item.id,p_player_uid:playerId});
+      if(error)throw error;
+      if(available===false){
+        const card=document.querySelector('[data-af-pack="'+CSS.escape(String(item.id))+'"]');
+        if(card){card.classList.add('afPackUnavailable');card.querySelector('.smallBtn')?.setAttribute('disabled','disabled');card.querySelector('.buyBtn')?.setAttribute('disabled','disabled');if(!card.querySelector('.afUnavailableBadge')){const b=document.createElement('div');b.className='afUnavailableBadge';b.textContent='UNAVAILABLE';card.querySelector('.productBody,.service')?.prepend(b)}}
+        toast('Is Player UID par ye item pehle purchase ho chuki hai. Ab UNAVAILABLE hai.');
+        return;
+      }
+    }
+  }
   const customerEmail=afCurrentUser ? '' : document.getElementById('customerEmail').value.trim().toLowerCase();
   const creditUsed=cartCredit(),free=orderTotal===0&&creditUsed>0&&quoteValid;
   const method=free?'Reward Balance':document.getElementById('payment').value;
@@ -1808,7 +1829,7 @@ async function submitOrder(e){
   const details=chosen.title+' — '+chosen.account;
 
   const orderItems=cart.map(x=>({
-    ...(game?{game,label:x.label}:{}),name:x.name,
+    ...(game?{game,label:x.label}:{}),pack_id:x.id,name:x.name,
     qty:x.qty,
     unit_price:Number(x.price),
     line_total:Number(x.price*x.qty)
