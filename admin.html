@@ -202,6 +202,7 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
       </section>
       <button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
       <button type="button" class="btn" onclick="openAccountSettings()">🔐 Gmail / Password</button>
+      <button type="button" class="btn" onclick="location.href='./topup-bot.html'">🤖 Top-Up Bot</button>
       <nav id="opNav" aria-label="Admin navigation"></nav>
       <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAdminAvatar()">
       <button class="btn red" onclick="closeAdminMenu();logout()">Logout</button>
@@ -1622,6 +1623,12 @@ async function setStatus(id,status){
  const {data:updated,error}=await db.from('orders').update(patch).eq('id',id).eq('status',order.status).select('id,status,order_number,customer_email,order_origin,user_id').maybeSingle();
  if(error||!updated||updated.status!==status){await alert('Order status update nahi hua. '+(error?.message||'Order already changed; refresh karein.'));await loadOrders();return}
  const action=status==='approved'&&order.status==='pending'?'payment-approved':status==='delivered'?'delivery':null;
+ if(status==='approved'&&updated?.id){
+   try{
+     const {data:botData,error:botError}=await db.functions.invoke('af-topup-bot',{body:{action:'prepare',order_id:updated.id}});
+     if(botError||botData?.error)await alert('Payment approved. Top-Up Bot job auto-prepare nahi ho saka: '+(botError?.message||botData?.error||'Unknown error'));
+   }catch(botErr){console.warn('Top-Up Bot prepare:',botErr);await alert('Payment approved. Top-Up Bot job prepare nahi ho saka.')}
+ }
  if(action){
  const message=status==='approved'?'Payment approved.':'Top-up delivered.';
  if(isGuestOrder(updated)){await alert(message+' Guest order · Website status updated. Email required nahi hai.')}
