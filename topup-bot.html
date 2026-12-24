@@ -21,7 +21,7 @@ main{padding:22px 0 50px}.hero{padding:18px;background:linear-gradient(145deg,#1
 <main class="wrap">
 <section class="hero"><h1>🤖 Top-Up Bot</h1><div class="sub">Payment approve hone ke baad UID + Pack automatically yahan ready hotay hain. Final customer delivery manual rahegi.</div></section>
 <div class="stats"><div class="stat"><b id="all">0</b><small>Total Jobs</small></div><div class="stat"><b id="ready">0</b><small>Payment Ready</small></div><div class="stat"><b id="paid">0</b><small>Paid / Delivery Ready</small></div></div>
-<div id="msg" class="note"></div><section id="jobs" class="jobs"><div class="empty">Jobs load ho rahe hain...</div></section>
+<div class="actions" style="margin:12px 0"><button class="btn primary" onclick="syncApproved()">↻ Sync Approved Orders</button><button class="btn" onclick="load()">Refresh</button></div><div id="msg" class="note"></div><section id="jobs" class="jobs"><div class="empty">Jobs load ho rahe hain...</div></section>
 </main>
 <script>
 const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
@@ -50,6 +50,10 @@ function render(rows){
  <div class="actions">${j.payment_status==='payment_ready'?'<button class="btn primary" onclick="markPaid(\''+j.id+'\')">✓ Payment Complete</button>':''}${j.payment_status==='paid'&&j.delivery_status==='ready_for_manual_delivery'?'<button class="btn green" onclick="deliver(\''+j.id+'\')">🎮 Manual Delivery</button>':''}</div>
  <div class="note">Bot auto-selection done. Payment execution is not automated until an authorized supplier/payment API is connected.</div>
  </article>`).join('');
+}
+async function syncApproved(){
+ try{const r=await bot('sync_approved');await load();document.getElementById('msg').textContent='Sync complete: '+(r.created_count||0)+' new job(s) ready.';if(r.failed?.length)document.getElementById('msg').textContent+=' '+r.failed.length+' order(s) need checking.';}
+ catch(e){document.getElementById('msg').textContent=e.message}
 }
 async function load(){
  try{const r=await bot('list');render(r.jobs||[]);document.getElementById('msg').textContent='Last refresh: '+new Date().toLocaleTimeString('en-PK');}
