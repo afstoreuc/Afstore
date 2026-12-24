@@ -2472,7 +2472,7 @@ async function customerInstantSignup(){
  if(afInstantBusy||(afCurrentUser&&!afDeviceGuest()))return;
  const name=Q('accountDisplayName').value.trim(),email=Q('accountSignupEmail').value.trim().toLowerCase(),password=Q('accountSignupPassword').value,again=Q('accountConfirmPassword').value;
  if(!name){accountMessage('Apna naam enter karein.',true);return}
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){accountMessage('Valid Gmail / email enter karein.',true);return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){accountMessage('Valid Gmail / email enter karein.',true);return}
  if(password.length<8){accountMessage('Password lazmi hai · kam az kam 8 characters.',true);Q('accountSignupPassword').focus();return}
  if(password!==again){accountMessage('Password aur Confirm Password same honay chahiye.',true);Q('accountConfirmPassword').focus();return}
  afInstantBusy=true;const btn=Q('instantSignupBtn');btn.disabled=true;btn.textContent='CREATING ACCOUNT...';
