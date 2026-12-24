@@ -447,11 +447,10 @@ body .hero.crownHero .heroPoster{width:auto;height:100%;max-width:100%;inset:0 0
 </style>
 <script>
 function updateUcNoticeLanguage(){
- const lang=(typeof currentLanguage!=='undefined'?currentLanguage:'en');
  const roman=document.getElementById('ucNoticeRoman'),english=document.getElementById('ucNoticeEnglish');
  const titleRoman=document.getElementById('ucNoticeTitleRoman'),titleEnglish=document.getElementById('ucNoticeTitleEnglish');
  if(!roman||!english)return;
- const isRoman=String(lang).toLowerCase().startsWith('roman')||String(lang).toLowerCase().startsWith('ur')||String(lang).toLowerCase()==='urdu';
+ const isRoman=typeof urdu!=='undefined'&&urdu===true;
  roman.hidden=!isRoman;english.hidden=isRoman;
  if(titleRoman)titleRoman.hidden=!isRoman;
  if(titleEnglish)titleEnglish.hidden=isRoman;
@@ -904,7 +903,7 @@ function translateArea(node){
 }
 function languageToggle(change=true){
  if(change)urdu=!urdu;localStorage.setItem('af_lang',urdu?'ur':'en');document.documentElement.lang=urdu?'ur-Latn':'en';
- Q('langButton').textContent=urdu?'English':'Roman Urdu';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);showPublicOffer()
+ Q('langButton').textContent=urdu?'English':'Roman Urdu';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);updateUcNoticeLanguage();showPublicOffer()
 }
 new MutationObserver(ms=>{if(urdu)for(const m of ms)for(const n of m.addedNodes)translateArea(n.nodeType===1?n:n.parentElement)}).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
@@ -2695,7 +2694,7 @@ async function loadAfCustomerMessages(){
 
 function toast(t){const m=afCustomerMessage(t);if(!m.visible)return;const el=document.getElementById('toast');el.textContent=m.text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
 loadAfCustomerMessages();
-updateUcNoticeLanguage();
+setTimeout(updateUcNoticeLanguage,0);
 document.getElementById('year').textContent=new Date().getFullYear();themeToggle(false);languageToggle(false);renderProducts();getPacks();loadOffer();updateCart();loadGuestReviews();setInterval(tickSales,1000);
 </script>
 
