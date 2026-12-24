@@ -338,6 +338,19 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 <label class="tick"><input type="checkbox" name="manualUnavailable">Manual Unavailable · hide purchases</label>
 <label class="tick"><input type="checkbox" name="active">Live on store</label>
 <div class="toolbar"><button class="btn primary" type="submit">Save Changes</button><button class="btn" type="button" onclick="closePack()">Cancel</button></div></form>
+<div class="box" style="margin:14px 0;border-color:var(--edge,#644719)">
+  <div class="orderHead" style="margin-bottom:10px">
+    <div><h3 style="margin:0">Manual Player UID · Unavailable</h3><p class="sub" style="margin:5px 0 0">Kisi specific Player UID ko kisi bhi Pack / Service ke liye manually UNAVAILABLE karein.</p></div>
+    <button class="btn" type="button" onclick="loadManualUidBlocks()">↻ Refresh</button>
+  </div>
+  <div class="toolbar">
+    <select id="manualUidPack" aria-label="Pack or Service"></select>
+    <input id="manualUidValue" inputmode="numeric" autocomplete="off" placeholder="Player UID" maxlength="40" style="flex:1;min-width:180px">
+    <input id="manualUidNote" maxlength="200" placeholder="Note (optional)" style="flex:1;min-width:180px">
+    <button class="btn primary" type="button" onclick="addManualUidBlock()">Set Unavailable</button>
+  </div>
+  <div id="manualUidBlocks" aria-live="polite"><div class="empty">Loading...</div></div>
+</div>
 <div id="packList" aria-live="polite"></div></details>
 <section id="ordersSection" class="hidden">
 
@@ -1397,7 +1410,7 @@ async function loadGamePacks(){
  const box=document.getElementById('packList');box.textContent='Loading…';
  const {data,error}=await supabaseClient.from('af_game_packs').select('*').order('kind').order('price');
  if(error){box.textContent=error.message;return}
- adminPacks=data;drawPacks()
+ adminPacks=data;drawPacks();loadManualUidBlocks().catch(e=>console.warn('Manual UID list:',e))
 }
 function drawPacks(){
  const box=document.getElementById('packList');box.replaceChildren();
@@ -1433,6 +1446,42 @@ async function togglePackUnavailable(p){
  const {error}=await supabaseClient.from('af_game_packs').update({manual_unavailable:next}).eq('id',p.id);
  if(error){await alert('Status update nahi hua: '+error.message);return}
  p.manual_unavailable=next;drawPacks();
+}
+async function loadManualUidBlocks(){
+ const box=document.getElementById('manualUidBlocks');if(!box)return;
+ const packSelect=document.getElementById('manualUidPack');
+ packSelect.innerHTML=adminPacks.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.game+' · '+p.label)+'</option>').join('');
+ if(!adminPacks.length){box.innerHTML='<div class="empty">Pehle koi Pack / Service save karein.</div>';return}
+ box.innerHTML='<div class="empty">Loading...</div>';
+ const {data,error}=await supabaseClient.rpc('af_admin_uid_block_list',{p_pack_id:null});
+ if(error){box.innerHTML='<div class="empty">UID list load nahi hui: '+esc(error.message)+'</div>';return}
+ const rows=data||[];
+ if(!rows.length){box.innerHTML='<div class="empty">Abhi koi Player UID manually unavailable nahi hai.</div>';return}
+ box.innerHTML=rows.map(r=>{
+   const p=adminPacks.find(x=>String(x.id)===String(r.pack_id));
+   return '<div class="packRow" style="grid-template-columns:minmax(0,1fr) auto;padding:12px 0">'+
+     '<div><b>'+esc(r.player_uid)+'</b><small>'+esc(p?(p.game+' · '+p.label):'Pack unavailable')+(r.note?' · '+esc(r.note):'')+'</small></div>'+
+     '<button class="btn red" type="button" onclick="removeManualUidBlock(\''+esc(r.id)+'\')">Set Available</button></div>';
+ }).join('');
+}
+async function addManualUidBlock(){
+ const packId=document.getElementById('manualUidPack')?.value;
+ const uid=document.getElementById('manualUidValue')?.value.trim();
+ const note=document.getElementById('manualUidNote')?.value.trim()||'';
+ if(!packId)return alert('Pehle Pack / Service select karein.');
+ if(!/^[0-9]{3,40}$/.test(uid))return alert('Valid Player UID enter karein.');
+ const {error}=await supabaseClient.rpc('af_admin_uid_block_add',{p_pack_id:packId,p_player_uid:uid,p_note:note});
+ if(error){await alert('UID unavailable nahi hui: '+error.message);return}
+ document.getElementById('manualUidValue').value='';
+ document.getElementById('manualUidNote').value='';
+ await loadManualUidBlocks();
+ await alert('Player UID is Pack / Service ke liye UNAVAILABLE kar di gayi.');
+}
+async function removeManualUidBlock(id){
+ if(!await confirm('Is Player UID ko AVAILABLE karna hai?'))return;
+ const {error}=await supabaseClient.rpc('af_admin_uid_block_remove',{p_id:id});
+ if(error){await alert('UID available nahi hui: '+error.message);return}
+ await loadManualUidBlocks();
 }
 function toastPackBusy(){alert('Pehle open pack ko Save ya Cancel karein.')}
 function previewPack(){
