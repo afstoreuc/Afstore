@@ -17,7 +17,7 @@
 <h2 style="margin-top:0">Telegram Connection</h2>
 <p class="muted">Bot background mein chalega. Aap Telegram app khol kar orders manage nahi karenge; Admin Panel hi main control rahega.</p>
 <div class="row">
-<button class="btn primary" id="connectBtn">🔗 Connect / Set Webhook</button>
+<button class="btn primary" id="connectBtn">🔗 Connect / Set Webhook</button>\n<button class="btn green" id="menuBtn">📊 Add Admin Panel to Bot Menu</button>
 <button class="btn" id="refreshBtn">↻ Refresh</button>
 <button class="btn" id="testBtn">✈ Send Test</button>
 <a class="btn" href="./admin.html">← Admin Panel</a>
@@ -57,7 +57,7 @@ async function refresh(){
 async function toggleChat(chat_id,active){
  try{await call(active?'activate_chat':'deactivate_chat',{chat_id});await refresh()}catch(e){alert(e.message)}
 }
-$('connectBtn').onclick=async()=>{try{await call('set_webhook');await refresh();alert('Telegram webhook connect ho gaya. Ab @aftopups_bot par /start dobara bhej dein.')}catch(e){alert(e.message)}};
+$('menuBtn').onclick=async()=>{try{const d=await call('set_menu_button');alert('Telegram Bot ka Admin Panel Menu Button set ho gaya. Ab bot chat mein 📊 Admin Panel button dabayein.');}catch(e){alert(e.message)}};\n$('connectBtn').onclick=async()=>{try{await call('set_webhook');await refresh();alert('Telegram webhook connect ho gaya. Ab @aftopups_bot par /start dobara bhej dein.')}catch(e){alert(e.message)}};
 $('refreshBtn').onclick=refresh;
 $('testBtn').onclick=async()=>{try{await call('send_test');alert('Test notification bhej di gayi.')}catch(e){alert(e.message)}};
 (async()=>{const {data:{session}}=await db.auth.getSession();if(!session){$('status').innerHTML='<span class="bad">Admin login required.</span>';$('chats').innerHTML='';return}refresh()})();
