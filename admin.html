@@ -91,6 +91,7 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .afNoticeAdminForm label{display:grid;gap:6px}
 .afNoticeAdminForm textarea{min-height:110px;resize:vertical}
 .afNoticeAdminActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#afAiNotifyToast{font-family:Inter,system-ui,Arial,sans-serif;backdrop-filter:blur(12px)}
 </style>
 <script>
 try{if(localStorage.getItem('afAdminTheme')==='light')document.documentElement.classList.add('day')}catch{}
@@ -528,7 +529,7 @@ function opMenu(){
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
  $a('opNav').innerHTML=groups.map(([name,items])=>{
- const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
+ const links=items.filter(allowed).map(t=>button(t+(t==='AI Chats'&&aiChatUnread?' · 🔴 '+aiChatUnread:''),"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?button('🤖 Telegram Bot',"location.href='./topup-bot.html'")+(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }function ensureCustomerMessagesSection(){
@@ -1006,8 +1007,74 @@ async function saveMember(e,i){
  e.preventDefault();const f=e.target.elements,u=directory[i];if(!await confirm('Update '+u.email+'?'))return;
  try{await checked(db.from('af_customer_flags').upsert({user_id:u.uid,vip:f.vip.checked,blocked:f.blocked.checked,personal:+f.rate.value,warning:f.warning.value.trim()}));await opsTab('Customers');renderOrders()}catch(err){alert(err.message)}
 }
-let aiChatListTimer=null,aiChatMsgTimer=null,aiChatSelected=null,aiChatRows=[],aiChatLastSig='',aiChatRenderedId=null;
+let aiChatListTimer=null,aiChatMsgTimer=null,aiChatNotifyTimer=null,aiChatSelected=null,aiChatRows=[],aiChatLastSig='',aiChatRenderedId=null;
+let aiChatNotifyPrimed=false,aiChatNotifyBusy=false,aiChatNotifySeen=new Map(),aiChatNotifySupportSeen=new Map(),aiChatUnread=0;
+function aiChatNotificationToast(title,body){
+  aiChatUnread++;
+  try{opMenu()}catch(_){}
+  let toastBox=document.getElementById('afAiNotifyToast');
+  if(!toastBox){
+    toastBox=document.createElement('button');
+    toastBox.id='afAiNotifyToast';toastBox.type='button';
+    toastBox.style.cssText='position:fixed;right:18px;top:86px;z-index:10050;display:none;max-width:min(360px,calc(100vw - 28px));text-align:left;padding:13px 15px;border:1px solid #8d6a25;border-radius:14px;background:linear-gradient(145deg,#211a0c,#111);color:#fff;box-shadow:0 18px 55px #000b;cursor:pointer';
+    document.body.appendChild(toastBox);
+  }
+  toastBox.innerHTML='<b style="display:block;color:#ffdf75;margin-bottom:4px">🔔 '+esc(title)+'</b><span style="display:block;font-size:12px;line-height:1.45;color:#ddd">'+esc(body)+'</span>';
+  toastBox.style.display='block';
+  clearTimeout(aiChatNotificationToast.timer);
+  aiChatNotificationToast.timer=setTimeout(()=>{toastBox.style.display='none'},6000);
+  toastBox.onclick=()=>{toastBox.style.display='none';aiChatUnread=0;opMenu();opsTab('AI Chats')};
+  if(window.Notification?.permission==='granted'){
+    try{const n=new Notification('AF TOP-UPS · New Customer Chat',{body:title+' · '+body,icon:'/favicon.png'});n.onclick=()=>{window.focus();n.close();aiChatUnread=0;opMenu();opsTab('AI Chats')}}catch(_){}
+  }
+  if(soundOn){
+    try{unlockSound();if(sctx&&sctx.state!=='closed'){const now=sctx.currentTime,o=sctx.createOscillator(),g=sctx.createGain();o.frequency.value=880;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.07,now+.01);g.gain.exponentialRampToValueAtTime(.0001,now+.22);o.connect(g);g.connect(window.sctx.destination);o.start(now);o.stop(now+.24)}}catch(_){}
+  }
+}
+async function checkAiChatNotifications(conversations){
+  if(!access.admin||aiChatNotifyBusy)return;
+  const rows=Array.isArray(conversations)?conversations:[];
+  if(!aiChatNotifyPrimed){
+    if(!rows.length)return;
+    aiChatNotifySeen=new Map(rows.map(c=>[String(c.id),String(c.last_message_at||'')]));
+    aiChatNotifySupportSeen=new Map(rows.map(c=>[String(c.id),String(c.support_requested_at||'')]));
+    aiChatNotifyPrimed=true;
+    return;
+  }
+  const changed=rows.filter(c=>{
+    const id=String(c.id||''),last=String(c.last_message_at||'');
+    return id&&last&&aiChatNotifySeen.has(id)&&aiChatNotifySeen.get(id)!==last;
+  });
+  const fresh=rows.filter(c=>{
+    const id=String(c.id||'');return id&&!aiChatNotifySeen.has(id);
+  });
+  const supportRequests=rows.filter(c=>{const id=String(c.id||''),at=String(c.support_requested_at||'');return id&&c.support_requested&&at&&aiChatNotifySupportSeen.get(id)!==at;});
+  rows.forEach(c=>{aiChatNotifySeen.set(String(c.id),String(c.last_message_at||''));aiChatNotifySupportSeen.set(String(c.id),String(c.support_requested_at||''))});
+  if(!changed.length&&!fresh.length&&!supportRequests.length)return;
+  aiChatNotifyBusy=true;
+  try{
+    for(const c of [...supportRequests,...fresh,...changed]){
+      try{
+        const data=await aiChatCall({action:'messages',conversation_id:c.id});
+        const messages=Array.isArray(data?.messages)?data.messages:[];
+        const last=messages[messages.length-1];
+        if(c.support_requested && c.support_requested_at && supportRequests.some(x=>String(x.id)===String(c.id))){const who=c.customer_name||c.customer_email||'Guest Customer';aiChatNotificationToast('Human Support Request',who+' ne ADMIN se baat karne ki request ki hai.');}else if(last?.role==='user'){
+          const who=c.customer_name||c.customer_email||'Guest Customer';
+          const body=String(last.content||'New message').slice(0,140);
+          aiChatNotificationToast(who,body);
+        }
+      }catch(e){console.warn('AI chat notification check',e)}
+    }
+  }finally{aiChatNotifyBusy=false}
+}
+
 async function aiChatCall(body){const {data,error}=await db.functions.invoke('af-chat-admin',{body});if(error||!data)throw Error(data?.error||error?.message||'AI chat admin unavailable');return data}
+function startAiChatNotificationPolling(){
+ if(aiChatNotifyTimer)clearInterval(aiChatNotifyTimer);
+ aiChatNotifyTimer=setInterval(()=>{
+   if(access.admin)loadAiChatList().catch(e=>console.warn('AI chat notification polling',e));
+ },5000);
+}
 async function showAiChats(){
  if(!access.admin)return;
  if(aiChatListTimer)clearInterval(aiChatListTimer);
@@ -1015,8 +1082,10 @@ async function showAiChats(){
  aiChatListTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats')loadAiChatList().catch(console.warn)},5000);
 }
 async function loadAiChatList(){
- const data=await aiChatCall({action:'list'});if(panelKey!=='AI Chats')return;
+ const data=await aiChatCall({action:'list'});
  aiChatRows=data.conversations||[];
+ checkAiChatNotifications(aiChatRows).catch(console.warn);
+ if(panelKey!=='AI Chats')return;
  const selected=aiChatSelected&&aiChatRows.find(x=>x.id===aiChatSelected);
  const list=aiChatRows.map(c=>{
   const active=c.id===aiChatSelected?' primary':'';
@@ -1034,6 +1103,7 @@ async function loadAiChatList(){
  if(selected)await renderAiAdminChat(selected.id);
 }
 async function openAiChatAdmin(id){
+ aiChatUnread=0;try{opMenu()}catch(_){}
  aiChatSelected=id;aiChatLastSig='';aiChatRenderedId=null;
  if(aiChatMsgTimer)clearInterval(aiChatMsgTimer);
  await renderAiAdminChat(id);
@@ -1060,7 +1130,7 @@ async function renderAiAdminChat(id){
    oldMsgs.scrollTop=nearBottom?oldMsgs.scrollHeight:oldTop;
    return;
  }
- box.innerHTML='<div class="orderHead"><div><h2>Customer Chat</h2><small>'+esc(c.order_number||'No Order No')+' · '+esc(c.closed?'Closed':c.mode==='manual'?'Manual Reply':'AI Reply')+'</small></div><div class="actions">'+button(c.mode==='manual'?'Switch to AI':'Take Over Manually',"setAiChatMode('"+esc(c.id)+"','"+(c.mode==='manual'?'ai':'manual')+"')")+(c.closed?button('↻ Re-open Chat',"reopenAiChat('"+esc(c.id)+"')"):button('Close Chat',"closeAiChat('"+esc(c.id)+"')"))+'</div></div><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0"><label style="display:grid;gap:6px;flex:1;min-width:220px"><span style="font-size:12px;color:var(--soft,#cfc5b1)">Admin Chat Name</span><input id="afAiChatNameInput" maxlength="80" value="'+esc(c.admin_name||'')+'" placeholder="Example: Ali - PUBG Customer" style="width:100%;padding:11px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff);outline:none"></label><button class="btn" type="button" onclick="saveAiChatName(\''+esc(c.id)+'\')">Save Name</button></div><div style="max-height:430px;overflow:auto;padding:8px 2px" id="afAiAdminMessages">'+(rows||'<div class="empty">No messages.</div>')+'</div><form id="afAiAdminReplyForm" class="field"><label>Reply to customer<textarea id="afAiAdminReplyText" name="reply" maxlength="1500" rows="3" placeholder="Yahan reply likhein..."></textarea></label><button class="btn primary" type="submit">Send Reply</button></form>';
+ box.innerHTML='<div class="orderHead"><div><h2>Customer Chat</h2><small>'+esc(c.order_number||'No Order No')+' · '+esc(c.closed?'Closed':c.mode==='manual'?'Manual Reply':'AI Reply')+'</small></div><div class="actions">'+button(c.mode==='manual'?'Switch to AI':'Take Over Manually',"setAiChatMode('"+esc(c.id)+"','"+(c.mode==='manual'?'ai':'manual')+"')")+(c.closed?'':button('Close Chat',"closeAiChat('"+esc(c.id)+"')"))+'</div></div><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0"><label style="display:grid;gap:6px;flex:1;min-width:220px"><span style="font-size:12px;color:var(--soft,#cfc5b1)">Admin Chat Name</span><input id="afAiChatNameInput" maxlength="80" value="'+esc(c.admin_name||'')+'" placeholder="Example: Ali - PUBG Customer" style="width:100%;padding:11px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff);outline:none"></label><button class="btn" type="button" onclick="saveAiChatName(\''+esc(c.id)+'\')">Save Name</button></div><div style="max-height:430px;overflow:auto;padding:8px 2px" id="afAiAdminMessages">'+(rows||'<div class="empty">No messages.</div>')+'</div><form id="afAiAdminReplyForm" class="field"><label>Reply to customer<textarea id="afAiAdminReplyText" name="reply" maxlength="1500" rows="3" placeholder="Yahan reply likhein..."></textarea></label><button class="btn primary" type="submit">Send Reply</button></form>';
  aiChatRenderedId=id;
  const form=$a('afAiAdminReplyForm');form.onsubmit=async e=>{e.preventDefault();const f=form.elements,b=form.querySelector('button');const v=f.reply.value.trim();if(!v)return;if(b)b.disabled=true;try{await aiChatCall({action:'reply',conversation_id:id,content:v});f.reply.value='';aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(err){alert(err.message)}finally{if(b)b.disabled=false}};
  const boxMsgs=$a('afAiAdminMessages');if(boxMsgs)boxMsgs.scrollTop=boxMsgs.scrollHeight;
@@ -1079,7 +1149,7 @@ async function saveAiChatName(id){
  finally{if(b)b.disabled=false}
 }
 async function setAiChatMode(id,mode){try{await aiChatCall({action:'mode',conversation_id:id,mode});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
-async function closeAiChat(id){if(!await confirm('Kya ye customer chat close karni hai?'))return;try{await aiChatCall({action:'close',conversation_id:id});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}\nasync function reopenAiChat(id){if(!await confirm('Kya ye customer chat dobara re-open karni hai?'))return;try{await aiChatCall({action:'reopen',conversation_id:id});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
+async function closeAiChat(id){if(!await confirm('Kya ye customer chat close karni hai?'))return;try{await aiChatCall({action:'close',conversation_id:id});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
 
 async function showTickets(){
  const a=await checked(db.from('af_tickets').select('*').order('created_at',{ascending:false}));if(panelKey!=='Tickets')return;
@@ -1273,7 +1343,7 @@ async function start(){
   }
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime();startAiChatNotificationPolling()}
 async function logout(){if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 function openAccountSettings(){
   const modal=$a('accountSettingsModal'),note=$a('accountSettingsNote'),current=$a('accountCurrentEmail'),email=$a('accountNewEmail');
@@ -1320,7 +1390,7 @@ let loginBusy=false;
 async function runLogin(task){
   if(loginBusy)return;
   loginBusy=true;
-  const button=$a('loginSubmitBtn');
+  const button=$a('loginForm').querySelector('button[type=submit]');
   button.disabled=true;
   try{await task()}catch(e){showLogin(e.message||'Login failed')}
   finally{loginBusy=false;button.disabled=false}
@@ -2016,6 +2086,16 @@ function subscribeRealtime(){
   }
 }
 setInterval(()=>{if(access.admin&&!document.hidden){loadOrders().catch(console.error);subscribeRealtime()}},30000);
+let aiChatNotifyTimer=null;
+aiChatNotifyTimer=setInterval(()=>{if(access.admin&&!document.hidden){aiChatNotificationTick().catch(console.warn)}},5000);
+async function aiChatNotificationTick(){
+ if(!access.admin||aiChatNotifyBusy)return;
+ try{
+  const data=await aiChatCall({action:'list'});
+  checkAiChatNotifications(data?.conversations||[]).catch(console.warn);
+ }catch(e){console.warn('AI chat notification poll',e)}
+}
+
 start().catch(e=>{
   console.error('Admin startup:',e);
   loginBusy=false;
