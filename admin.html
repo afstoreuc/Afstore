@@ -1057,7 +1057,7 @@ async function checkAiChatNotifications(conversations){
         const data=await aiChatCall({action:'messages',conversation_id:c.id});
         const messages=Array.isArray(data?.messages)?data.messages:[];
         const last=messages[messages.length-1];
-        if(c.support_requested && c.support_requested_at && supportRequests.some(x=>String(x.id)===String(c.id))){const who=c.customer_name||c.customer_email||'Guest Customer';aiChatNotificationToast('Human Support Request',who+' ne ADMIN / Owner / Staff se baat karne ki request ki hai.');}else if(last?.role==='user'){
+        if(c.support_requested && c.support_requested_at && supportRequests.some(x=>String(x.id)===String(c.id))){const who=c.customer_name||c.customer_email||'Guest Customer';aiChatNotificationToast('Human Support Request',who+' ne ADMIN se baat karne ki request ki hai.');}else if(last?.role==='user'){
           const who=c.customer_name||c.customer_email||'Guest Customer';
           const body=String(last.content||'New message').slice(0,140);
           aiChatNotificationToast(who,body);
