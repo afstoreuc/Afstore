@@ -1008,7 +1008,7 @@ async function saveMember(e,i){
  try{await checked(db.from('af_customer_flags').upsert({user_id:u.uid,vip:f.vip.checked,blocked:f.blocked.checked,personal:+f.rate.value,warning:f.warning.value.trim()}));await opsTab('Customers');renderOrders()}catch(err){alert(err.message)}
 }
 let aiChatListTimer=null,aiChatMsgTimer=null,aiChatSelected=null,aiChatRows=[],aiChatLastSig='',aiChatRenderedId=null;
-let aiChatNotifyPrimed=false,aiChatNotifyBusy=false,aiChatNotifySeen=new Map(),aiChatUnread=0;
+let aiChatNotifyPrimed=false,aiChatNotifyBusy=false,aiChatNotifySeen=new Map(),aiChatNotifySupportSeen=new Map(),aiChatUnread=0;
 function aiChatNotificationToast(title,body){
   aiChatUnread++;
   try{opMenu()}catch(_){}
@@ -1036,6 +1036,7 @@ async function checkAiChatNotifications(conversations){
   const rows=Array.isArray(conversations)?conversations:[];
   if(!aiChatNotifyPrimed){
     aiChatNotifySeen=new Map(rows.map(c=>[String(c.id),String(c.last_message_at||'')]));
+    aiChatNotifySupportSeen=new Map(rows.map(c=>[String(c.id),String(c.support_requested_at||'')]));
     aiChatNotifyPrimed=true;
     return;
   }
@@ -1046,16 +1047,17 @@ async function checkAiChatNotifications(conversations){
   const fresh=rows.filter(c=>{
     const id=String(c.id||'');return id&&!aiChatNotifySeen.has(id);
   });
-  rows.forEach(c=>aiChatNotifySeen.set(String(c.id),String(c.last_message_at||'')));
-  if(!changed.length&&!fresh.length)return;
+  const supportRequests=rows.filter(c=>{const id=String(c.id||''),at=String(c.support_requested_at||'');return id&&c.support_requested&&at&&aiChatNotifySupportSeen.get(id)!==at;});
+  rows.forEach(c=>{aiChatNotifySeen.set(String(c.id),String(c.last_message_at||''));aiChatNotifySupportSeen.set(String(c.id),String(c.support_requested_at||''))});
+  if(!changed.length&&!fresh.length&&!supportRequests.length)return;
   aiChatNotifyBusy=true;
   try{
-    for(const c of [...fresh,...changed]){
+    for(const c of [...supportRequests,...fresh,...changed]){
       try{
         const data=await aiChatCall({action:'messages',conversation_id:c.id});
         const messages=Array.isArray(data?.messages)?data.messages:[];
         const last=messages[messages.length-1];
-        if(last?.role==='user'){
+        if(c.support_requested && c.support_requested_at && supportRequests.some(x=>String(x.id)===String(c.id))){const who=c.customer_name||c.customer_email||'Guest Customer';aiChatNotificationToast('Human Support Request',who+' ne ADMIN / Owner / Staff se baat karne ki request ki hai.');}else if(last?.role==='user'){
           const who=c.customer_name||c.customer_email||'Guest Customer';
           const body=String(last.content||'New message').slice(0,140);
           aiChatNotificationToast(who,body);
