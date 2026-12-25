@@ -176,10 +176,10 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
     <div class="brand">AF <span>TOP-UPS</span></div>
     <h1 style="margin:12px 0 6px">Admin Panel</h1>
     <p class="sub">Secure login karke customer orders manage karein.</p>
-    <form id="loginForm" onsubmit="return false;">
+    <form id="loginForm" onsubmit="event.preventDefault(); return false;">
       <div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div>
       <div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div>
-      <button class="btn primary" style="width:100%" type="button" id="loginSubmitBtn" onclick="return signInAdmin(event);">LOGIN</button>
+      <button class="btn primary" style="width:100%" type="button" id="loginSubmitBtn" onclick="return signInAdmin(event)">LOGIN</button>
       <button id="afPasskeyLogin" type="button" class="btn" style="width:100%;margin-top:10px" onclick="runLogin(signInAdminPasskey)">🔑 Passkey · Fingerprint / Face ID</button><div id="loginMsg"></div>
     </form>
   </div>
@@ -441,7 +441,7 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script>
 const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
@@ -1414,8 +1414,7 @@ async function afRegisterPasskey(){
  catch(e){await alert(afPasskeyError(e))}finally{if(b)b.disabled=false}
 }
 async function signInAdmin(event){
-  try{event?.preventDefault();}catch{}
-  if(!window.supabase||!supabaseClient){const m=document.getElementById('loginMsg');if(m){m.className='error';m.textContent='Login system load nahi hua. Page ko hard refresh karein.'}return false;}
+  event?.preventDefault();
   const msg=document.getElementById('loginMsg'),button=document.getElementById('loginSubmitBtn');
   if(loginBusy)return false;
   loginBusy=true;
