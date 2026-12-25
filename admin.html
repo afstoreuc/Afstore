@@ -1613,9 +1613,16 @@ const orderStatusBusy=new Set();
 async function setStatus(id,status){
  const order=orders.find(o=>o.id===id);
  if(!order||orderStatusBusy.has(id))return;
+ let midasbuyTab=null;
+ if(status==='approved'&&order.status==='pending'){
+   try{midasbuyTab=window.open('about:blank','_blank');}catch(e){console.warn('Midasbuy tab open blocked:',e)}
+ }
  orderStatusBusy.add(id);
  try{
- if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
+ if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.'))){
+   try{if(midasbuyTab&&!midasbuyTab.closed)midasbuyTab.close()}catch(e){}
+   return;
+ }
  const patch={status};
  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
@@ -1637,6 +1644,12 @@ async function setStatus(id,status){
      console.error('AF TOP-UPS bot prepare exception:',e);
      await alert('Payment approved ho gaya, lekin Telegram Bot connect nahi ho saka. Bot status check karein.');
    }
+   if(midasbuyTab&&!midasbuyTab.closed){
+     try{midasbuyTab.location.href='https://www.midasbuy.com/payermax/pk/buy/pubgm'}catch(e){console.warn('Midasbuy navigation failed:',e)}
+   }else{
+     try{window.open('https://www.midasbuy.com/payermax/pk/buy/pubgm','_blank')}catch(e){}
+   }
+   await alert('Midasbuy open ho gaya.\n\nOrder: '+(updated.order_number||order.order_number||'—')+'\nUID: '+(order.player_uid||order.player_id||order.uid||'—')+'\nPack: '+(order.pack_label||order.product_name||'—')+'\n\nUID aur Pack Midasbuy par manually confirm/select karein, phir manual payment karein.');
  }
  if(action){
  const message=status==='approved'?'Payment approved.':'Top-up delivered.';
