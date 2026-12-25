@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AF TOP-UPS | Top-Up Bot</title>
-<link rel="manifest" href="./topup-bot.webmanifest">
+<link rel="manifest" href="./topup-bot.webmanifest?v=2">
 <meta name="theme-color" content="#080808">
 <style>
 :root{--bg:#080808;--panel:#111;--line:#332a19;--gold:#f6bd25;--gold2:#ffdf75;--muted:#aaa;--white:#f7f4ec;--green:#51dc82;--red:#ff7474}
@@ -17,9 +17,9 @@ main{padding:22px 0 50px}.hero{padding:18px;background:linear-gradient(145deg,#1
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 </head>
 <body>
-<header class="top"><div class="wrap nav"><div class="brand">AF <span>TOP-UPS</span> · BOT</div><button class="btn" onclick="location.href='./admin.html'">← Admin</button></div></header>
+<header class="top"><div class="wrap nav"><div class="brand">AF <span>TOP-UPS</span> · BOT <small style="font-size:10px;color:#8f8a7d">v2</small></div><button class="btn" onclick="location.href='./admin.html'">← Admin</button></div></header>
 <main class="wrap">
-<section class="hero"><h1>🤖 Top-Up Bot</h1><div class="sub">Payment approve hone ke baad UID + Pack automatically yahan ready hotay hain. Final customer delivery manual rahegi.</div></section>
+<section class="hero"><h1>🤖 Top-Up Bot</h1><div class="sub">Payment approve hone ke baad UID + Pack automatically yahan ready hotay hain. Final customer delivery manual rahegi. <b style="color:#f6bd25">Bot v2</b></div></section>
 <div class="stats"><div class="stat"><b id="all">0</b><small>Total Jobs</small></div><div class="stat"><b id="ready">0</b><small>Payment Ready</small></div><div class="stat"><b id="paid">0</b><small>Paid / Delivery Ready</small></div></div>
 <div class="actions" style="margin:12px 0"><button class="btn primary" onclick="syncApproved()">↻ Sync Approved Orders</button><button class="btn" onclick="load()">Refresh</button></div><div id="msg" class="note"></div><section id="jobs" class="jobs"><div class="empty">Jobs load ho rahe hain...</div></section>
 </main>
