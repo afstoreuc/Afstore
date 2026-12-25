@@ -2980,7 +2980,6 @@ function showRefundRejectedPopup(o){const reason=o.refund_admin_note||'Refund re
 #afAiChatBtn:hover{transform:translateY(-2px) scale(1.03)}
 #afAiChatPanel{position:fixed;right:18px;bottom:88px;z-index:10020;width:min(390px,calc(100vw - 24px));height:min(610px,76vh);display:none;flex-direction:column;overflow:hidden;border:1px solid #76591e;border-radius:24px;background:#0d0d0d;color:#fff;box-shadow:0 24px 80px #000c}
 #afAiChatPanel.open{display:flex}.afAiChatHead{display:flex;align-items:center;gap:11px;padding:14px 15px;border-bottom:1px solid #332a19;background:linear-gradient(135deg,#1b170e,#0d0d0d)}
-.afAiChatAvatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#ffe79a,#d99b13);font-size:22px;box-shadow:0 5px 16px #0007}
 .afAiChatHeadText{min-width:0;flex:1}.afAiChatHeadText strong{display:block;color:#ffdf75;font-size:14px}.afAiChatHeadText small{display:block;margin-top:2px;color:#aaa;font-size:11px}
 .afAiChatOnline{display:inline-flex;align-items:center;gap:5px;color:#8ee7a3;font-size:10px}.afAiChatOnline i{width:6px;height:6px;border-radius:50%;background:#5fe37a;display:inline-block}
 .afAiChatClose{background:none;border:0;color:#ddd;font-size:25px;cursor:pointer;width:34px;height:34px;border-radius:10px}.afAiChatClose:hover{background:#ffffff10}
@@ -2997,7 +2996,7 @@ function showRefundRejectedPopup(o){const reason=o.refund_admin_note||'Refund re
 <!-- AF TOP-UPS AI CHATBOT -->
 <button id="afAiChatBtn" type="button" aria-label="Open AF TOP-UPS AI Support">🤖</button>
 <section id="afAiChatPanel" aria-label="AF TOP-UPS AI Support" aria-hidden="true">
- <div class="afAiChatHead"><div class="afAiChatAvatar">🤖</div><div class="afAiChatHeadText"><strong>AF TOP-UPS Support</strong><small><span class="afAiChatOnline"><i></i> Online</span> · Website Help</small></div><button class="afAiChatClose" type="button" aria-label="Close">×</button></div>
+ <div class="afAiChatHead"><div class="afAiChatHeadText"><strong>AF TOP-UPS Support</strong><small><span class="afAiChatOnline"><i></i> Online</span> · Website Help</small></div><button class="afAiChatClose" type="button" aria-label="Close">×</button></div>
  <div class="afAiChatMsgs" id="afAiChatMsgs"><div class="afAiWelcome"><b>Assalam O Alaikum 👋</b><br>Main AF TOP-UPS ka AI Support hoon. Website par order, payment, tracking, refund ya game ID ke maslay mein help kar sakta hoon.<div class="afAiQuick"><button type="button" data-q="Mera Order kaise track karun?">🔎 Track Order</button><button type="button" data-q="Payment screenshot kahan upload karun?">💳 Payment Help</button><button type="button" data-q="Refund kaise request karun?">↩️ Refund</button><button type="button" data-q="Game ID kaise add karun?">🎮 Game ID</button></div></div></div>
  <form class="afAiChatForm" id="afAiChatForm"><textarea id="afAiChatInput" maxlength="800" rows="1" placeholder="AF TOP-UPS website ke bare mein poochein..."></textarea><button id="afAiChatSend" type="submit" aria-label="Send">➤</button></form>
  <div class="afAiChatFoot">AI support · Private passwords, PINs aur OTP kabhi share na karein.</div>
