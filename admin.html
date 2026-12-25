@@ -1028,7 +1028,7 @@ function aiChatNotificationToast(title,body){
     try{const n=new Notification('AF TOP-UPS · New Customer Chat',{body:title+' · '+body,icon:'/favicon.png'});n.onclick=()=>{window.focus();n.close();aiChatUnread=0;opMenu();opsTab('AI Chats')}}catch(_){}
   }
   if(soundOn){
-    try{unlockSound();if(window.sctx&&window.sctx.state!=='closed'){const now=window.sctx.currentTime,o=window.sctx.createOscillator(),g=window.sctx.createGain();o.frequency.value=880;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.07,now+.01);g.gain.exponentialRampToValueAtTime(.0001,now+.22);o.connect(g);g.connect(window.sctx.destination);o.start(now);o.stop(now+.24)}}catch(_){}
+    try{unlockSound();if(sctx&&sctx.state!=='closed'){const now=sctx.currentTime,o=sctx.createOscillator(),g=sctx.createGain();o.frequency.value=880;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.07,now+.01);g.gain.exponentialRampToValueAtTime(.0001,now+.22);o.connect(g);g.connect(window.sctx.destination);o.start(now);o.stop(now+.24)}}catch(_){}
   }
 }
 async function checkAiChatNotifications(conversations){
@@ -1073,9 +1073,10 @@ async function showAiChats(){
  aiChatListTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats')loadAiChatList().catch(console.warn)},5000);
 }
 async function loadAiChatList(){
- const data=await aiChatCall({action:'list'});if(panelKey!=='AI Chats')return;
+ const data=await aiChatCall({action:'list'});
  aiChatRows=data.conversations||[];
  checkAiChatNotifications(aiChatRows).catch(console.warn);
+ if(panelKey!=='AI Chats')return;
  const selected=aiChatSelected&&aiChatRows.find(x=>x.id===aiChatSelected);
  const list=aiChatRows.map(c=>{
   const active=c.id===aiChatSelected?' primary':'';
@@ -2076,6 +2077,16 @@ function subscribeRealtime(){
   }
 }
 setInterval(()=>{if(access.admin&&!document.hidden){loadOrders().catch(console.error);subscribeRealtime()}},30000);
+let aiChatNotifyTimer=null;
+aiChatNotifyTimer=setInterval(()=>{if(access.admin&&!document.hidden){aiChatNotificationTick().catch(console.warn)}},5000);
+async function aiChatNotificationTick(){
+ if(!access.admin||aiChatNotifyBusy)return;
+ try{
+  const data=await aiChatCall({action:'list'});
+  checkAiChatNotifications(data?.conversations||[]).catch(console.warn);
+ }catch(e){console.warn('AI chat notification poll',e)}
+}
+
 start().catch(e=>{
   console.error('Admin startup:',e);
   loginBusy=false;
