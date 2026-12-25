@@ -497,7 +497,7 @@ async function launchPanel(){
   document.body.classList.toggle('staffOnly',!access.admin);
   if(access.admin){
     document.getElementById('loginMsg').textContent='Opening admin dashboard...';
-    await showApp();
+    const signedInUser=(await afTimeout(db.auth.getUser(),8000,'User session check')).data?.user;if(!signedInUser)throw Error('User session nahi mila.');await showApp(signedInUser);
     // Open the dashboard first; heavy secondary data must not block login.
     Promise.allSettled([
       afTimeout(refreshDirectory(),20000,'Admin data load'),
@@ -1200,7 +1200,7 @@ async function start(){
   }
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
+async function showApp(user){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');if(!user){const userResult=await afTimeout(supabaseClient.auth.getUser(),8000,'User session load');user=userResult?.data?.user}if(!user)throw Error('User session nahi mila.');const label=user.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
 async function logout(){if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 function openAccountSettings(){
   const modal=$a('accountSettingsModal'),note=$a('accountSettingsNote'),current=$a('accountCurrentEmail'),email=$a('accountNewEmail');
