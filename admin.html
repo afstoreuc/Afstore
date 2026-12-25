@@ -1006,7 +1006,7 @@ async function saveMember(e,i){
  e.preventDefault();const f=e.target.elements,u=directory[i];if(!await confirm('Update '+u.email+'?'))return;
  try{await checked(db.from('af_customer_flags').upsert({user_id:u.uid,vip:f.vip.checked,blocked:f.blocked.checked,personal:+f.rate.value,warning:f.warning.value.trim()}));await opsTab('Customers');renderOrders()}catch(err){alert(err.message)}
 }
-let aiChatListTimer=null,aiChatMsgTimer=null,aiChatSelected=null,aiChatRows=[],aiChatLastSig='';
+let aiChatListTimer=null,aiChatMsgTimer=null,aiChatSelected=null,aiChatRows=[],aiChatLastSig='',aiChatRenderedId=null;
 async function aiChatCall(body){const {data,error}=await db.functions.invoke('af-chat-admin',{body});if(error||!data)throw Error(data?.error||error?.message||'AI chat admin unavailable');return data}
 async function showAiChats(){
  if(!access.admin)return;
@@ -1034,7 +1034,7 @@ async function loadAiChatList(){
  if(selected)await renderAiAdminChat(selected.id);
 }
 async function openAiChatAdmin(id){
- aiChatSelected=id;
+ aiChatSelected=id;aiChatLastSig='';aiChatRenderedId=null;
  if(aiChatMsgTimer)clearInterval(aiChatMsgTimer);
  await renderAiAdminChat(id);
  aiChatMsgTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats'&&aiChatSelected===id)renderAiAdminChat(id).catch(console.warn)},2500);
@@ -1048,10 +1048,10 @@ async function renderAiAdminChat(id){
  const data=await aiChatCall({action:'messages',conversation_id:id});if(panelKey!=='AI Chats'||aiChatSelected!==id)return;
  const c=data.conversation,m=data.messages||[];
  const sig=m.map(x=>String(x.id)+'|'+String(x.created_at)+'|'+String(x.content)).join('¦');
- if(oldMsgs&&sig===aiChatLastSig)return;
+ if(oldMsgs&&aiChatRenderedId===id&&sig===aiChatLastSig)return;
  aiChatLastSig=sig;
  const rows=m.map(x=>{const customer=x.role==='user';return '<div style="display:flex;justify-content:'+(customer?'flex-start':'flex-end')+';margin:9px 0;width:100%"><div style="max-width:82%;text-align:'+(customer?'left':'right')+'"><small style="display:block;margin:0 5px 4px;opacity:.6;font-size:11px">'+(customer?'Customer':'AI Chat Bot')+'</small><div style="display:inline-block;text-align:left;padding:10px 12px;border-radius:12px;background:'+(customer?'#2e220b':'#1b1812')+';border:1px solid #4b3a1d;white-space:pre-wrap">'+esc(x.content)+'<small style="display:block;margin-top:5px;opacity:.55">'+esc(stamp(x.created_at))+'</small></div></div></div>'}).join('');
- if(oldMsgs){
+ if(oldMsgs&&aiChatRenderedId===id){
    oldMsgs.innerHTML=rows||'<div class="empty">No messages.</div>';
    if(typing){
      oldMsgs.scrollTop=nearBottom?oldMsgs.scrollHeight:oldTop;
@@ -1061,11 +1061,12 @@ async function renderAiAdminChat(id){
    return;
  }
  box.innerHTML='<div class="orderHead"><div><h2>Customer Chat</h2><small>'+esc(c.order_number||'No Order No')+' · '+esc(c.closed?'Closed':c.mode==='manual'?'Manual Reply':'AI Reply')+'</small></div><div class="actions">'+button(c.mode==='manual'?'Switch to AI':'Take Over Manually',"setAiChatMode('"+esc(c.id)+"','"+(c.mode==='manual'?'ai':'manual')+"')")+(c.closed?'':button('Close Chat',"closeAiChat('"+esc(c.id)+"')"))+'</div></div><div style="max-height:430px;overflow:auto;padding:8px 2px" id="afAiAdminMessages">'+(rows||'<div class="empty">No messages.</div>')+'</div><form id="afAiAdminReplyForm" class="field"><label>Reply to customer<textarea id="afAiAdminReplyText" name="reply" maxlength="1500" rows="3" placeholder="Yahan reply likhein..."></textarea></label><button class="btn primary" type="submit">Send Reply</button></form>';
+ aiChatRenderedId=id;
  const form=$a('afAiAdminReplyForm');form.onsubmit=async e=>{e.preventDefault();const f=form.elements,b=form.querySelector('button');const v=f.reply.value.trim();if(!v)return;if(b)b.disabled=true;try{await aiChatCall({action:'reply',conversation_id:id,content:v});f.reply.value='';aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(err){alert(err.message)}finally{if(b)b.disabled=false}};
  const boxMsgs=$a('afAiAdminMessages');if(boxMsgs)boxMsgs.scrollTop=boxMsgs.scrollHeight;
 }
-async function setAiChatMode(id,mode){try{await aiChatCall({action:'mode',conversation_id:id,mode});await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
-async function closeAiChat(id){if(!await confirm('Kya ye customer chat close karni hai?'))return;try{await aiChatCall({action:'close',conversation_id:id});await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
+async function setAiChatMode(id,mode){try{await aiChatCall({action:'mode',conversation_id:id,mode});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
+async function closeAiChat(id){if(!await confirm('Kya ye customer chat close karni hai?'))return;try{await aiChatCall({action:'close',conversation_id:id});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
 
 async function showTickets(){
  const a=await checked(db.from('af_tickets').select('*').order('created_at',{ascending:false}));if(panelKey!=='Tickets')return;
