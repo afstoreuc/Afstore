@@ -1320,7 +1320,7 @@ let loginBusy=false;
 async function runLogin(task){
   if(loginBusy)return;
   loginBusy=true;
-  const button=$a('loginForm').querySelector('button[type=submit]');
+  const button=$a('loginSubmitBtn');
   button.disabled=true;
   try{await task()}catch(e){showLogin(e.message||'Login failed')}
   finally{loginBusy=false;button.disabled=false}
