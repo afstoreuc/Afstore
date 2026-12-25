@@ -523,7 +523,7 @@ function opMenu(){
  ['Suppliers',['Suppliers']],
  ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
  ['Store',['Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Costs']],
- ['Support',['Tickets','Refunds','Reviews','Email Delivery']],
+ ['Support',['AI Chats','Tickets','Refunds','Reviews','Email Delivery']],
  ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Login & Activity']]
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
@@ -613,6 +613,7 @@ async function opsTab(t,focusId=""){
  if(t==='Refunds'){await showRefunds();return}
  if(t==='Invites & Rewards')return showFriendReport(focusId);
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
+ if(t==='AI Chats')return await showAiChats();
  if(t==='Tickets')return await showTickets();
  if(t==='Email Delivery')return await showEmailDelivery();
  if(t==='Website Notifications')return await showWebsiteNotifications();
@@ -1005,6 +1006,45 @@ async function saveMember(e,i){
  e.preventDefault();const f=e.target.elements,u=directory[i];if(!await confirm('Update '+u.email+'?'))return;
  try{await checked(db.from('af_customer_flags').upsert({user_id:u.uid,vip:f.vip.checked,blocked:f.blocked.checked,personal:+f.rate.value,warning:f.warning.value.trim()}));await opsTab('Customers');renderOrders()}catch(err){alert(err.message)}
 }
+let aiChatListTimer=null,aiChatMsgTimer=null,aiChatSelected=null,aiChatRows=[];
+async function aiChatCall(body){const {data,error}=await db.functions.invoke('af-chat-admin',{body});if(error||!data)throw Error(data?.error||error?.message||'AI chat admin unavailable');return data}
+async function showAiChats(){
+ if(!access.admin)return;
+ if(aiChatListTimer)clearInterval(aiChatListTimer);
+ await loadAiChatList();
+ aiChatListTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats')loadAiChatList().catch(console.warn)},5000);
+}
+async function loadAiChatList(){
+ const data=await aiChatCall({action:'list'});if(panelKey!=='AI Chats')return;
+ aiChatRows=data.conversations||[];
+ const selected=aiChatSelected&&aiChatRows.find(x=>x.id===aiChatSelected);
+ const list=aiChatRows.map(c=>{
+  const active=c.id===aiChatSelected?' primary':'';
+  const title=c.customer_name||c.customer_email||('Chat '+String(c.session_key||'').slice(0,8));
+  const state=c.closed?'Closed':c.mode==='manual'?'Manual Reply':'AI';
+  return '<button type="button" class="btn'+active+'" style="width:100%;text-align:left;margin:4px 0" onclick="openAiChatAdmin(\''+esc(c.id)+'\')"><b>'+esc(title)+'</b><br><small>'+esc(c.order_number||'No Order No')+' · '+esc(state)+' · '+esc(stamp(c.last_message_at))+'</small></button>';
+ }).join('');
+ pl().innerHTML='<div class="box"><div class="orderHead"><div><h2>AI Chats</h2><small>Customer ki chatbot conversations yahan live dekh sakte hain. Manual Reply karne par customer ko wahi chatbot mein reply milega.</small></div><button class="btn" type="button" onclick="loadAiChatList()">↻ Refresh</button></div><div style="display:grid;gap:10px;margin-top:14px">'+(list||'<div class="empty">Abhi koi chatbot conversation nahi.</div>')+'</div></div><div id="afAiAdminChatBox" class="box" style="margin-top:14px">'+(selected?'Loading chat...':'Chat select karein.')+'</div>';
+ if(selected)await renderAiAdminChat(selected.id);
+}
+async function openAiChatAdmin(id){
+ aiChatSelected=id;
+ if(aiChatMsgTimer)clearInterval(aiChatMsgTimer);
+ await renderAiAdminChat(id);
+ aiChatMsgTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats'&&aiChatSelected===id)renderAiAdminChat(id).catch(console.warn)},2500);
+}
+async function renderAiAdminChat(id){
+ const box=$a('afAiAdminChatBox');if(!box)return;
+ const data=await aiChatCall({action:'messages',conversation_id:id});if(panelKey!=='AI Chats'||aiChatSelected!==id)return;
+ const c=data.conversation,m=data.messages||[];
+ const rows=m.map(x=>'<div style="display:flex;justify-content:'+(x.role==='user'?'flex-end':'flex-start')+';margin:7px 0"><div style="max-width:82%;padding:10px 12px;border-radius:12px;background:'+(x.role==='user'?'#2e220b':'#1b1812')+';border:1px solid #4b3a1d;white-space:pre-wrap">'+esc(x.content)+'<small style="display:block;margin-top:5px;opacity:.55">'+esc(stamp(x.created_at))+'</small></div></div>').join('');
+ box.innerHTML='<div class="orderHead"><div><h2>Customer Chat</h2><small>'+esc(c.order_number||'No Order No')+' · '+esc(c.closed?'Closed':c.mode==='manual'?'Manual Reply':'AI Reply')+'</small></div><div class="actions">'+button(c.mode==='manual'?'Switch to AI':'Take Over Manually',"setAiChatMode('"+esc(c.id)+"','"+(c.mode==='manual'?'ai':'manual')+"')")+(c.closed?'':button('Close Chat',"closeAiChat('"+esc(c.id)+"')"))+'</div></div><div style="max-height:430px;overflow:auto;padding:8px 2px" id="afAiAdminMessages">'+(rows||'<div class="empty">No messages.</div>')+'</div><form id="afAiAdminReplyForm" class="field"><label>Reply to customer<textarea name="reply" maxlength="1500" rows="3" placeholder="Yahan reply likhein..."></textarea></label><button class="btn primary" type="submit">Send Reply</button></form>';
+ const form=$a('afAiAdminReplyForm');form.onsubmit=async e=>{e.preventDefault();const f=form.elements,b=form.querySelector('button');const v=f.reply.value.trim();if(!v)return;if(b)b.disabled=true;try{await aiChatCall({action:'reply',conversation_id:id,content:v});f.reply.value='';await renderAiAdminChat(id);await loadAiChatList()}catch(err){alert(err.message)}finally{if(b)b.disabled=false}};
+ const boxMsgs=$a('afAiAdminMessages');if(boxMsgs)boxMsgs.scrollTop=boxMsgs.scrollHeight;
+}
+async function setAiChatMode(id,mode){try{await aiChatCall({action:'mode',conversation_id:id,mode});await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
+async function closeAiChat(id){if(!await confirm('Kya ye customer chat close karni hai?'))return;try{await aiChatCall({action:'close',conversation_id:id});await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
+
 async function showTickets(){
  const a=await checked(db.from('af_tickets').select('*').order('created_at',{ascending:false}));if(panelKey!=='Tickets')return;
  pl().innerHTML='<div class="box"><h2>Support tickets</h2><small>Each ticket has a unique reference. Replies appear in the customer account and trigger an email notification.</small>'+a.map(t=>'<form class="field box" onsubmit="ticketReply(event,\''+t.id+'\')"><b>'+esc(t.ref||'General')+' · '+(t.closed?'Closed':'Open')+'</b><small style="overflow-wrap:anywhere">'+esc('AF-TKT-'+t.id.replace(/-/g,'').toUpperCase())+'</small><small>'+stamp(t.created_at)+' · '+esc(directory.find(x=>x.uid===t.user_id)?.email||t.user_id)+'</small><p>'+esc(t.message)+'</p><label>Reply<textarea name="reply" maxlength="1500" required>'+esc(t.reply)+'</textarea></label><label class="check"><input type="checkbox" name="closed" '+(t.closed?'checked':'')+'>Close ticket</label><button class="btn primary">Save reply</button></form>').join('')+(a.length?'':'No tickets')+'</div>'
