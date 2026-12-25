@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AF TOP-UPS | Telegram Bot</title>
+<meta name="theme-color" content="#080808">
+<style>
+:root{--bg:#080808;--panel:#111;--line:#332a19;--gold:#f6bd25;--gold2:#ffdf75;--white:#f7f4ec;--muted:#aaa;--green:#51dc82;--red:#ff7474}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,Arial,sans-serif}.wrap{width:min(760px,94%);margin:auto}.top{padding:18px 0;border-bottom:1px solid var(--line)}.brand{font-weight:900;font-size:22px;color:var(--gold2)}.brand span{color:#fff}.box{margin:18px 0;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:16px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.btn{border:1px solid #5c471e;background:#17130b;color:var(--gold2);border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#ffe18a,#d99b13);color:#1a1204;border:0}.btn.green{border-color:#245e39;color:#79eca0}.muted{color:var(--muted);line-height:1.55}.status{padding:12px;border-radius:10px;background:#171717;margin-top:12px}.chat{padding:12px;border:1px solid var(--line);border-radius:12px;margin-top:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.ok{color:var(--green)}.bad{color:var(--red)}a{color:var(--gold2)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand">AF <span>TOP-UPS</span> · Telegram Bot</div></div></header>
+<main class="wrap">
+<div class="box">
+<h2 style="margin-top:0">Telegram Connection</h2>
+<p class="muted">Bot background mein chalega. Aap Telegram app khol kar orders manage nahi karenge; Admin Panel hi main control rahega.</p>
+<div class="row">
+<button class="btn primary" id="connectBtn">🔗 Connect / Set Webhook</button>
+<button class="btn" id="refreshBtn">↻ Refresh</button>
+<button class="btn" id="testBtn">✈ Send Test</button>
+<a class="btn" href="./admin.html">← Admin Panel</a>
+</div>
+<div id="status" class="status">Checking...</div>
+</div>
+<div class="box">
+<h3 style="margin-top:0">Telegram Chats</h3>
+<p class="muted">Pehle <a href="https://t.me/aftopups_bot" target="_blank" rel="noopener">@aftopups_bot</a> par <b>/start</b> bhejein. Phir yahan apne chat ko Activate karein.</p>
+<div id="chats"></div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
+const SUPABASE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+async function call(action,extra={}){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session) throw new Error('Admin login required. Pehle Admin Panel mein login karein.');
+ const {data,error}=await db.functions.invoke('af-topup-bot',{body:{action,...extra}});
+ if(error) throw new Error(error.message||'Request failed');
+ if(data?.error) throw new Error(data.error+(data.detail?': '+data.detail:''));
+ return data;
+}
+function esc(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+async function refresh(){
+ try{
+  const d=await call('webhook_status');
+  const w=d.webhook||{};
+  $('status').innerHTML='<b>Bot:</b> '+esc(d.bot?.username?'@'+d.bot.username:'Connected')+'<br><b>Webhook:</b> '+(w.url?'<span class="ok">ACTIVE</span>':'<span class="bad">Not set</span>')+(w.last_error_message?'<br><span class="bad">'+esc(w.last_error_message)+'</span>':'');
+  const chats=d.chats||[];
+  $('chats').innerHTML=chats.length?chats.map(c=>'<div class="chat"><div><b>'+esc(c.first_name||'Telegram User')+'</b> '+(c.username?'@'+esc(c.username):'')+'<br><small>Chat ID: '+esc(c.chat_id)+'</small><br><small>Status: '+(c.is_active?'<span class="ok">Active</span>':'Pending')+'</small></div><button class="btn '+(c.is_active?'':'green')+'" onclick="toggleChat('+Number(c.chat_id)+','+(!c.is_active)+')">'+(c.is_active?'Deactivate':'Activate')+'</button></div>').join(''):'<div class="muted">Abhi koi chat register nahi hui. Bot par /start bhejein.</div>';
+ }catch(e){$('status').innerHTML='<span class="bad">'+esc(e.message)+'</span>';$('chats').innerHTML=''}
+}
+async function toggleChat(chat_id,active){
+ try{await call(active?'activate_chat':'deactivate_chat',{chat_id});await refresh()}catch(e){alert(e.message)}
+}
+$('connectBtn').onclick=async()=>{try{await call('set_webhook');await refresh();alert('Telegram webhook connect ho gaya. Ab @aftopups_bot par /start dobara bhej dein.')}catch(e){alert(e.message)}};
+$('refreshBtn').onclick=refresh;
+$('testBtn').onclick=async()=>{try{await call('send_test');alert('Test notification bhej di gayi.')}catch(e){alert(e.message)}};
+(async()=>{const {data:{session}}=await db.auth.getSession();if(!session){$('status').innerHTML='<span class="bad">Admin login required.</span>';$('chats').innerHTML='';return}refresh()})();
+</script>
+</body>
+</html>
