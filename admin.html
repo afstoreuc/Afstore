@@ -471,33 +471,14 @@ const afTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)
 async function launchPanel(){
  try{
   document.getElementById('loginMsg').textContent='Checking security...';
-  await afTimeout(mfaGate(),12000,'Security check');
+  await afTimeout(mfaGate(),15000,'Security check');
   document.getElementById('loginMsg').textContent='Checking admin access...';
-  try{
-    access=await afTimeout(checked(db.rpc('af_session_info')),8000,'Admin access check');
-  }catch(rpcError){
-    console.warn('af_session_info failed, using safe table fallback:',rpcError);
-    const userResult=await afTimeout(db.auth.getUser(),8000,'User session check');
-    const user=userResult?.data?.user;
-    if(!user)throw rpcError;
-    const [adminResult,staffResult]=await Promise.all([
-      afTimeout(db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle(),8000,'Admin record check'),
-      afTimeout(db.from('af_staff').select('user_id,tickets,report,active').eq('user_id',user.id).maybeSingle(),8000,'Staff record check')
-    ]);
-    if(adminResult.error)throw adminResult.error;
-    if(staffResult.error)throw staffResult.error;
-    access={
-      admin:!!adminResult.data,
-      tickets:!!staffResult.data?.active&&!!staffResult.data?.tickets,
-      report:!!staffResult.data?.active&&!!staffResult.data?.report
-    };
-  }
+  access=await afTimeout(checked(db.rpc('af_session_info')),15000,'Admin access check');
   if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
-  if(!access.admin&&!access.tickets&&!access.report){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
   document.body.classList.toggle('staffOnly',!access.admin);
   if(access.admin){
     document.getElementById('loginMsg').textContent='Opening admin dashboard...';
-    const signedInUser=(await afTimeout(db.auth.getUser(),8000,'User session check')).data?.user;if(!signedInUser)throw Error('User session nahi mila.');await showApp(signedInUser);
+    await showApp();
     // Open the dashboard first; heavy secondary data must not block login.
     Promise.allSettled([
       afTimeout(refreshDirectory(),20000,'Admin data load'),
@@ -1200,7 +1181,7 @@ async function start(){
   }
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(user){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');if(!user){const userResult=await afTimeout(supabaseClient.auth.getUser(),8000,'User session load');user=userResult?.data?.user}if(!user)throw Error('User session nahi mila.');const label=user.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
 async function logout(){if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 function openAccountSettings(){
   const modal=$a('accountSettingsModal'),note=$a('accountSettingsNote'),current=$a('accountCurrentEmail'),email=$a('accountNewEmail');
@@ -1632,16 +1613,9 @@ const orderStatusBusy=new Set();
 async function setStatus(id,status){
  const order=orders.find(o=>o.id===id);
  if(!order||orderStatusBusy.has(id))return;
- let midasbuyTab=null;
- if(status==='approved'&&order.status==='pending'){
-   try{midasbuyTab=window.open('about:blank','_blank');}catch(e){console.warn('Midasbuy tab open blocked:',e)}
- }
  orderStatusBusy.add(id);
  try{
- if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.'))){
-   try{if(midasbuyTab&&!midasbuyTab.closed)midasbuyTab.close()}catch(e){}
-   return;
- }
+ if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
  const patch={status};
  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
@@ -1663,12 +1637,6 @@ async function setStatus(id,status){
      console.error('AF TOP-UPS bot prepare exception:',e);
      await alert('Payment approved ho gaya, lekin Telegram Bot connect nahi ho saka. Bot status check karein.');
    }
-   if(midasbuyTab&&!midasbuyTab.closed){
-     try{midasbuyTab.location.href='https://www.midasbuy.com/payermax/pk/buy/pubgm'}catch(e){console.warn('Midasbuy navigation failed:',e)}
-   }else{
-     try{window.open('https://www.midasbuy.com/payermax/pk/buy/pubgm','_blank')}catch(e){}
-   }
-   await alert('Midasbuy open ho gaya.\n\nOrder: '+(updated.order_number||order.order_number||'—')+'\nUID: '+(order.player_uid||order.player_id||order.uid||'—')+'\nPack: '+(order.pack_label||order.product_name||'—')+'\n\nUID aur Pack Midasbuy par manually confirm/select karein, phir manual payment karein.');
  }
  if(action){
  const message=status==='approved'?'Payment approved.':'Top-up delivered.';
