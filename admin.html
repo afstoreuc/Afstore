@@ -1551,7 +1551,28 @@ function updateStats(){
   document.getElementById('sDelivered').textContent=orders.filter(x=>x.status==='delivered').length;
 }
 function isGuestOrder(o){return o?.order_origin?o.order_origin==='guest':!(o?.user_id&&o?.customer_email)}
+function isFreeFireOrder(o){
+  let items=[];try{items=Array.isArray(o?.items)?o.items:JSON.parse(o?.items||'[]')}catch(_){items=[]}
+  const game=String(items[0]?.game||o?.game||'').toLowerCase();
+  return /free\\s*fire/.test(game)||/freefire/.test(game);
+}
+const FREE_FIRE_REDEEM_URL='https://reward.ff.garena.com/';
 function orderEmailEligible(o){return !!(o&&!isGuestOrder(o)&&o.customer_email&&o.order_number)}
+async function addFreeFireRedeemCode(orderId){
+  const order=orders.find(o=>o.id===orderId);
+  if(!order||!isFreeFireOrder(order))return alert('Ye Free Fire order nahi hai.');
+  const code=prompt('Free Fire Redeem Code enter karein (12 ya 16 characters):','');
+  if(code===null)return;
+  const clean=String(code).trim().toUpperCase();
+  if(!/^[A-Z0-9]{12}(?:[A-Z0-9]{4})?$/.test(clean))return alert('Redeem code 12 ya 16 characters ka hona chahiye.');
+  try{
+    const {data,error}=await db.functions.invoke('af-topup-bot',{body:{action:'set_redeem_code',order_id:orderId,redeem_code:clean}});
+    if(error||!data?.ok)throw new Error(data?.error||error?.message||'Redeem code save nahi hua.');
+    alert('✅ Redeem code save ho gaya. Ab official Free Fire Redeem page open karein.');
+    window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener');
+  }catch(e){alert(e.message||'Redeem code save nahi hua.');}
+}
+function openFreeFireRedeem(){window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener')}
 function orderCard(o){
   const guest=isGuestOrder(o);
   let items=[];
@@ -1564,6 +1585,10 @@ function orderCard(o){
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
   }
   if(o.status==='approved'){
+    if(isFreeFireOrder(o)){
+      actions.push(`<button class="btn" onclick="openFreeFireRedeem()">🎁 Open Free Fire Redeem</button>`);
+      actions.push(`<button class="btn green" onclick="addFreeFireRedeemCode('${o.id}')">🧾 Add Redeem Code</button>`);
+    }
     actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 ${guest?'Guest Top-Up Delivered':'Account Top-Up Delivered'}</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">Reject</button>`);
   }
@@ -1616,6 +1641,7 @@ async function setStatus(id,status){
  orderStatusBusy.add(id);
  try{
  if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
+ const freeFireTab=(status==='approved'&&order.status==='pending'&&isFreeFireOrder(order))?window.open('about:blank','_blank'):null;
  const patch={status};
  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
@@ -1631,9 +1657,13 @@ async function setStatus(id,status){
        try{const ctx=botError.context; if(ctx?.json){const body=await ctx.json(); if(body?.error)detail=body.error;}}catch(_){}
        await alert('Payment approved ho gaya, lekin Telegram Bot order prepare nahi kar saka. '+detail);
      }else if(!botData?.ok){
+       if(freeFireTab)try{freeFireTab.close()}catch(_){ }
        await alert('Payment approved ho gaya, lekin Telegram Bot order prepare nahi kar saka. '+(botData?.error||'Unknown bot error'));
+     }else if(freeFireTab){
+       try{freeFireTab.location.href=FREE_FIRE_REDEEM_URL}catch(_){ }
      }
    }catch(e){
+     if(freeFireTab)try{freeFireTab.close()}catch(_){}
      console.error('AF TOP-UPS bot prepare exception:',e);
      await alert('Payment approved ho gaya, lekin Telegram Bot connect nahi ho saka. Bot status check karein.');
    }
