@@ -529,7 +529,7 @@ function opMenu(){
  $a('opNav').innerHTML=groups.map(([name,items])=>{
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
- }).join('')+(access.admin?(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
+ }).join('')+(access.admin?button('🤖 Telegram Bot',"location.href='./topup-bot.html'")+(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }function ensureCustomerMessagesSection(){
  let el=$a('customerMessagesSection');
  if(el)return el;
