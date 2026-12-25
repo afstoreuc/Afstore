@@ -202,6 +202,7 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
       </section>
       <button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
       <button type="button" class="btn" onclick="openAccountSettings()">🔐 Gmail / Password</button>
+      <button type="button" class="btn" onclick="setTelegramAdminMenu()">📊 Add Admin Panel to Bot Menu</button>
       <nav id="opNav" aria-label="Admin navigation"></nav>
       <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAdminAvatar()">
       <button class="btn red" onclick="closeAdminMenu();logout()">Logout</button>
@@ -1132,6 +1133,21 @@ function alert(message){return afPopup({title:'AF TOP-UPS',message,kind:/nahi|na
 function confirm(message){return afPopup({title:'Please Confirm',message,kind:'warning',icon:'?',confirmText:'Yes, Continue',cancelText:'Cancel'})}
 function prompt(message){return afPopup({title:'Enter Details',message,kind:'warning',icon:'✎',input:true,placeholder:'Yahan type karein',confirmText:'Submit',cancelText:'Cancel'})}
 
+
+async function setTelegramAdminMenu(){
+  const btn=event?.currentTarget;
+  if(btn)btn.disabled=true;
+  try{
+    const {data,error}=await db.functions.invoke('af-topup-bot',{body:{action:'set_menu_button'}});
+    if(error||!data?.ok)throw new Error(data?.error||error?.message||'Telegram Bot Menu Button set nahi hua.');
+    await alert('✅ Telegram Bot mein 📊 Admin Panel Menu Button set ho gaya. Ab @aftopups_bot chat mein Menu khol kar button dabayein.');
+    closeAdminMenu();
+  }catch(e){
+    await alert('❌ Admin Panel Menu Button set nahi hua: '+(e.message||'Unknown error'));
+  }finally{
+    if(btn)btn.disabled=false;
+  }
+}
 
 function toggleAdminMenu(){
   const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
