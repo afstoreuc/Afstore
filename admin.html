@@ -1622,6 +1622,22 @@ async function setStatus(id,status){
  const {data:updated,error}=await db.from('orders').update(patch).eq('id',id).eq('status',order.status).select('id,status,order_number,customer_email,order_origin,user_id').maybeSingle();
  if(error||!updated||updated.status!==status){await alert('Order status update nahi hua. '+(error?.message||'Order already changed; refresh karein.'));await loadOrders();return}
  const action=status==='approved'&&order.status==='pending'?'payment-approved':status==='delivered'?'delivery':null;
+ if(status==='approved'&&order.status==='pending'){
+   try{
+     const {data:botData,error:botError}=await db.functions.invoke('af-topup-bot',{body:{action:'prepare',order_id:id}});
+     if(botError){
+       console.error('AF TOP-UPS bot prepare failed:',botError);
+       let detail='Bot preparation failed.';
+       try{const ctx=botError.context; if(ctx?.json){const body=await ctx.json(); if(body?.error)detail=body.error;}}catch(_){}
+       await alert('Payment approved ho gaya, lekin Telegram Bot order prepare nahi kar saka. '+detail);
+     }else if(!botData?.ok){
+       await alert('Payment approved ho gaya, lekin Telegram Bot order prepare nahi kar saka. '+(botData?.error||'Unknown bot error'));
+     }
+   }catch(e){
+     console.error('AF TOP-UPS bot prepare exception:',e);
+     await alert('Payment approved ho gaya, lekin Telegram Bot connect nahi ho saka. Bot status check karein.');
+   }
+ }
  if(action){
  const message=status==='approved'?'Payment approved.':'Top-up delivered.';
  if(isGuestOrder(updated)){await alert(message+' Guest order · Website status updated. Email required nahi hai.')}
