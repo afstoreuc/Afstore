@@ -471,10 +471,29 @@ const afTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)
 async function launchPanel(){
  try{
   document.getElementById('loginMsg').textContent='Checking security...';
-  await afTimeout(mfaGate(),15000,'Security check');
+  await afTimeout(mfaGate(),12000,'Security check');
   document.getElementById('loginMsg').textContent='Checking admin access...';
-  access=await afTimeout(checked(db.rpc('af_session_info')),15000,'Admin access check');
+  try{
+    access=await afTimeout(checked(db.rpc('af_session_info')),8000,'Admin access check');
+  }catch(rpcError){
+    console.warn('af_session_info failed, using safe table fallback:',rpcError);
+    const userResult=await afTimeout(db.auth.getUser(),8000,'User session check');
+    const user=userResult?.data?.user;
+    if(!user)throw rpcError;
+    const [adminResult,staffResult]=await Promise.all([
+      afTimeout(db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle(),8000,'Admin record check'),
+      afTimeout(db.from('af_staff').select('user_id,tickets,report,active').eq('user_id',user.id).maybeSingle(),8000,'Staff record check')
+    ]);
+    if(adminResult.error)throw adminResult.error;
+    if(staffResult.error)throw staffResult.error;
+    access={
+      admin:!!adminResult.data,
+      tickets:!!staffResult.data?.active&&!!staffResult.data?.tickets,
+      report:!!staffResult.data?.active&&!!staffResult.data?.report
+    };
+  }
   if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
+  if(!access.admin&&!access.tickets&&!access.report){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
   document.body.classList.toggle('staffOnly',!access.admin);
   if(access.admin){
     document.getElementById('loginMsg').textContent='Opening admin dashboard...';
