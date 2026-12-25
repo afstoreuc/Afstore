@@ -1652,6 +1652,7 @@ async function setStatus(id,status){
    try{
      const {data:botData,error:botError}=await db.functions.invoke('af-topup-bot',{body:{action:'prepare',order_id:id}});
      if(botError){
+       if(freeFireTab)try{freeFireTab.close()}catch(_){}
        console.error('AF TOP-UPS bot prepare failed:',botError);
        let detail='Bot preparation failed.';
        try{const ctx=botError.context; if(ctx?.json){const body=await ctx.json(); if(body?.error)detail=body.error;}}catch(_){}
