@@ -524,7 +524,11 @@ body.light .afRefundBox .field input{background:#fff;color:#241d10;border-color:
 body.light .afRefundBox .field input::placeholder{color:#887e6c}
 body.light .afRefundBox .close{color:#241d10;background:transparent}
 </style><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-</head>
+<style id="afPaymentScreenshotUploadStyles">
+.afScreenshotPicker{border:1px solid #4b3a1d;border-radius:16px;padding:14px;background:linear-gradient(145deg,#17130b,#0c0c0c)}
+.afScreenshotChoose,.afScreenshotConfirm{width:100%;padding:14px 16px;border-radius:12px;font-weight:900;cursor:pointer;border:1px solid #b88721;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#171006;box-shadow:0 8px 24px #0005}
+.afScreenshotPreviewWrap{margin-top:12px}.afScreenshotPreview{display:block;width:100%;max-height:260px;object-fit:contain;border-radius:12px;border:1px solid #4b3919;background:#070707}.afScreenshotPreviewMeta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;color:#e8ddc5;font-size:12px}.afScreenshotPreviewMeta strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.afScreenshotChange{border:1px solid #5c471e;background:#1b160b;color:#ffdf75;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}.afScreenshotConfirmWrap{margin-top:12px}.afScreenshotUploadStatus{min-height:22px;margin-top:9px;text-align:center;font-size:12px;font-weight:800}.afScreenshotUploadStatus.uploading{color:#ffdf75}.afScreenshotUploadStatus.success{color:#59df83}.afScreenshotUploadStatus.error{color:#ff9b9b}.light .afScreenshotPicker{background:linear-gradient(145deg,#fffdf7,#f5efe2);border-color:#c7b796}.light .afScreenshotPreview{background:#fff;border-color:#d8ccb7}.light .afScreenshotPreviewMeta{color:#2b2113}.light .afScreenshotChange{background:#fff8e8;color:#795308;border-color:#b78424}
+</style></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
@@ -752,7 +756,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <p role="status" id="resetNote"></p>
 <button type="button" id="resetExit">Cancel</button> <button id="resetSave">Update password</button>
 </form></dialog>
-<dialog id="paymentChoiceDialog" aria-labelledby="paymentChoiceTitle"><div class="payChoiceInner"><div class="payChoiceHead"><strong id="paymentChoiceTitle">Payment Method</strong><button type="button" id="paymentChoiceClose" aria-label="Close payment methods">×</button></div><div id="paymentChoiceOptions"></div></div></dialog><dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div id="checkoutPackSummary" class="checkoutPackSummary" aria-label="Selected packages"></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note" data-af-customer-message="" hidden></p><div id="savedPubgNewPlayerFields"></div></div><div id="orderFields"></div><div class="field" id="guestEmailField" hidden style="display:none"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" hidden style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Order statuses website par milenge. Verified email par account notifications bhi bheji jayengi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Checking…';clearTimeout(window.afPromoInputTimer);window.afPromoInputTimer=setTimeout(()=>refreshSavings(this.value.trim().toUpperCase()),500)" placeholder="Enter promo code (optional)"><div id="checkoutPromoStatus" class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutCreditRow" style="display:none"><span>Reward Balance</span><b id="checkoutCreditValue"></b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div id="zeroNote" class="balanceNotice" hidden>Reward Balance · Rs. 0 payable. Payment aur screenshot ki zaroorat nahi hai.</div><div id="paymentFields"><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required><p class="note" data-af-customer-message="Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note" data-af-customer-message="Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" data-af-customer-message="Payment verify hone ke baad aapki game ID par top-up kiya jayega." style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
+<dialog id="paymentChoiceDialog" aria-labelledby="paymentChoiceTitle"><div class="payChoiceInner"><div class="payChoiceHead"><strong id="paymentChoiceTitle">Payment Method</strong><button type="button" id="paymentChoiceClose" aria-label="Close payment methods">×</button></div><div id="paymentChoiceOptions"></div></div></dialog><dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div id="checkoutPackSummary" class="checkoutPackSummary" aria-label="Selected packages"></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note" data-af-customer-message="" hidden></p><div id="savedPubgNewPlayerFields"></div></div><div id="orderFields"></div><div class="field" id="guestEmailField" hidden style="display:none"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" hidden style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Order statuses website par milenge. Verified email par account notifications bhi bheji jayengi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Checking…';clearTimeout(window.afPromoInputTimer);window.afPromoInputTimer=setTimeout(()=>refreshSavings(this.value.trim().toUpperCase()),500)" placeholder="Enter promo code (optional)"><div id="checkoutPromoStatus" class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutCreditRow" style="display:none"><span>Reward Balance</span><b id="checkoutCreditValue"></b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div id="zeroNote" class="balanceNotice" hidden>Reward Balance · Rs. 0 payable. Payment aur screenshot ki zaroorat nahi hai.</div><div id="paymentFields"><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field afPaymentScreenshotField"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><div class="afScreenshotPicker"><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required hidden><button type="button" id="afScreenshotChoose" class="afScreenshotChoose">📷 <span>Payment Screenshot Add Karein</span></button><div id="afScreenshotPreviewWrap" class="afScreenshotPreviewWrap" hidden><img id="afScreenshotPreview" alt="Payment screenshot preview"><div class="afScreenshotPreviewMeta"><strong id="afScreenshotName">Screenshot selected</strong><button type="button" id="afScreenshotChange" class="afScreenshotChange">Change Screenshot</button></div></div><div id="afScreenshotConfirmWrap" class="afScreenshotConfirmWrap" hidden><button type="button" id="afScreenshotConfirm" class="afScreenshotConfirm">✓ Confirm & Upload</button><div id="afScreenshotUploadStatus" class="afScreenshotUploadStatus" role="status" aria-live="polite"></div></div></div><p class="note" data-af-customer-message="Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note" data-af-customer-message="Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" data-af-customer-message="Payment verify hone ke baad aapki game ID par top-up kiya jayega." style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
 <div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF TOP-UPS ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Pehli purchase par sab games aur services par 5% off. Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password *</label><input id="accountSignupPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password *</label><input id="accountConfirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Re-enter your password"></div><p class="note">Account password abhi set karein. Email baad mein verify kar sakte hain. Is device par guest orders aur notifications available rahenge; verified login ke baad rewards aur account-only features unlock honge.</p><button class="btn primary" id="instantSignupBtn" type="button" style="width:100%" onclick="customerInstantSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p><button id="afBackToGuest" class="smallBtn afAuthSwitch" style="display:none" type="button" onclick="showCustomerDashboard()">BACK TO GUEST ORDERS</button></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><div id="afVerificationCard" class="paymentInfo" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--gold,#d2a840);border-radius:14px"><h3 id="afVerificationTitle" style="margin:0 0 8px">Email verification pending</h3><p id="afVerificationHelp" class="note"></p><div id="afDeviceGuestActions" style="display:none"><button class="btn primary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('signup')">CREATE ACCOUNT</button><button class="btn secondary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('login')">LOGIN</button><button id="afResendRegistration" class="smallBtn" type="button" style="display:none" onclick="resendGuestRegistration()">RESEND VERIFICATION EMAIL</button></div><div id="afVerifyEmailFields"><div class="field"><label for="afVerifyEmail">Your email</label><input id="afVerifyEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><button id="afVerifySend" class="btn primary" style="width:100%" type="button" onclick="sendProvisionalVerification()">SEND VERIFICATION EMAIL</button></div><div id="afSetPasswordFields" style="display:none"><div class="field"><label for="afFirstPassword">Create password</label><input type="password" id="afFirstPassword" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div><div class="field"><label for="afFirstPasswordAgain">Confirm password</label><input type="password" id="afFirstPasswordAgain" autocomplete="new-password" minlength="8"></div><button class="btn primary" type="button" id="afSetPasswordBtn" style="width:100%" onclick="finishProvisionalPassword()">SAVE PASSWORD</button></div><p class="note" role="status" aria-live="polite" id="afVerificationStatus"></p></div><div id="afGuestClaimCard" class="paymentInfo" style="display:none;margin:12px 0"><b>Guest orders &amp; saved Player IDs</b><p class="note">Link orders and Player IDs from this browser to your verified account, only if they belong to you.</p><button class="smallBtn" type="button" id="afClaimGuestBtn" onclick="claimGuestOrders(false)">LINK GUEST ORDERS &amp; IDs</button><p id="afClaimGuestStatus" class="note" role="status"></p></div><div class="balanceNotice" id="accountCredit" hidden></div><div id="afPermanentProfile"><h3>My Profile</h3>
 <div class="afProfilePhotoEditor">
   <button type="button" class="afProfilePhotoTap" onclick="document.getElementById('accountAvatarFile').click()" aria-label="Choose profile picture">
@@ -1817,6 +1821,50 @@ function showCheckoutError(error){
  if(!d.open)d.showModal();
 }
 function closeCheckoutError(){const d=Q('afCheckoutError');if(d.open)d.close();const b=Q('afCheckoutForm')?.querySelector('button[type="submit"]');if(b&&!b.disabled)b.focus({preventScroll:true})}
+let afPreuploadedScreenshotPath='';
+let afPreuploadedScreenshotHash='';
+let afScreenshotUploading=false;
+function afResetScreenshotUploadState(){
+  afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';afScreenshotUploading=false;
+  const status=document.getElementById('afScreenshotUploadStatus'),confirm=document.getElementById('afScreenshotConfirm');
+  if(status){status.className='afScreenshotUploadStatus';status.textContent='';}
+  if(confirm){confirm.disabled=false;confirm.textContent='✓ Confirm & Upload';}
+}
+function afInitPaymentScreenshotUI(){
+  const input=document.getElementById('paymentScreenshot'),choose=document.getElementById('afScreenshotChoose'),change=document.getElementById('afScreenshotChange'),confirm=document.getElementById('afScreenshotConfirm'),previewWrap=document.getElementById('afScreenshotPreviewWrap'),preview=document.getElementById('afScreenshotPreview'),name=document.getElementById('afScreenshotName'),confirmWrap=document.getElementById('afScreenshotConfirmWrap'),status=document.getElementById('afScreenshotUploadStatus');
+  if(!input||!choose||!confirm)return;
+  choose.onclick=()=>input.click();
+  change.onclick=()=>{input.value='';afResetScreenshotUploadState();previewWrap.hidden=true;confirmWrap.hidden=true;choose.hidden=false;};
+  input.onchange=()=>{
+    afResetScreenshotUploadState();
+    const file=input.files&&input.files[0];
+    if(!file){previewWrap.hidden=true;confirmWrap.hidden=true;choose.hidden=false;return;}
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Sirf JPG, PNG ya WEBP screenshot allowed hai');input.value='';return;}
+    if(file.size>5*1024*1024){toast('Screenshot 5 MB se zyada nahi hona chahiye');input.value='';return;}
+    const reader=new FileReader();
+    reader.onload=()=>{preview.src=reader.result;name.textContent=file.name;previewWrap.hidden=false;confirmWrap.hidden=false;choose.hidden=true;};
+    reader.readAsDataURL(file);
+  };
+  confirm.onclick=async()=>{
+    const file=input.files&&input.files[0];
+    if(!file||afScreenshotUploading)return;
+    afScreenshotUploading=true;confirm.disabled=true;change.disabled=true;
+    status.className='afScreenshotUploadStatus uploading';status.textContent='Uploading payment screenshot…';
+    try{
+      afPreuploadedScreenshotHash=await imageDigest(file);
+      const safeExt=file.type==='image/png'?'png':(file.type==='image/webp'?'webp':'jpg');
+      const uniquePart=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(36).slice(2));
+      afPreuploadedScreenshotPath='multigame/'+uniquePart+'.'+safeExt;
+      const {error}=await supabaseClient.storage.from('Screenshot').upload(afPreuploadedScreenshotPath,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+      if(error)throw new Error(error.message);
+      status.className='afScreenshotUploadStatus success';status.textContent='✓ Payment screenshot uploaded successfully';change.disabled=false;
+    }catch(err){
+      afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';
+      status.className='afScreenshotUploadStatus error';status.textContent='❌ Upload failed. Dobara try karein.';confirm.disabled=false;change.disabled=false;
+      console.warn('Payment screenshot pre-upload failed',err);
+    }finally{afScreenshotUploading=false;}
+  };
+}
 async function submitOrder(e){
   e.preventDefault();
   if(!afCurrentUser)await ensureDeviceGuest();
@@ -1854,8 +1902,7 @@ async function submitOrder(e){
 
   if(customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)){toast('Valid email address enter karein');document.getElementById('customerEmail').focus();return}
   if(!free){
-  if(!screenshot){toast('Payment screenshot upload karein');return}
-
+  if(!screenshot || !afPreuploadedScreenshotPath){toast('Pehle Payment Screenshot select karke Confirm & Upload karein');return}
   const allowedTypes=['image/jpeg','image/png','image/webp'];
   if(!allowedTypes.includes(screenshot.type)){
     toast('Sirf JPG, PNG ya WEBP screenshot allowed hai');return;
@@ -1863,7 +1910,6 @@ async function submitOrder(e){
   if(screenshot.size > 5 * 1024 * 1024){
     toast('Screenshot 5 MB se zyada nahi hona chahiye');return;
   }
-
   }
   const chosen=free?{title:'Reward Balance',account:'Rs. 0',minimum:0}:payMethods.find(x=>x.name===method);
   if(!chosen||orderTotal<chosen.minimum||(chosen.maximum!=null&&orderTotal>chosen.maximum)){toast('Check payment limits');return}
@@ -1880,7 +1926,7 @@ async function submitOrder(e){
   if(btn){btn.disabled=true;btn.textContent=free?'PLACING ORDER...':'UPLOADING PAYMENT...';}
 
   byId('checkoutModal').inert=true;
-  let uploadedPath='';
+  let uploadedPath=free?'':afPreuploadedScreenshotPath;
 
   try{
     const {data:fields,error:fieldsError}=await supabaseClient.rpc('af_store_fields',{p_cart:orderCart});
@@ -1888,25 +1934,9 @@ async function submitOrder(e){
     if(JSON.stringify(fields)!==JSON.stringify(checkoutSchema))throw new Error('Order form update hua hai. Checkout dobara kholein. Payment dobara na karein.');
     let fileHash='';
     if(!free){
-    if(btn)btn.textContent='VERIFYING PAYMENT...';
-    // Payment screenshot OCR auto-rejection removed.
-    // Admin will manually verify the uploaded payment screenshot before approval.
-    const safeExt=screenshot.type==='image/png'?'png':(screenshot.type==='image/webp'?'webp':'jpg');
-    const uniquePart=(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    fileHash=await imageDigest(screenshot);
-    uploadedPath=`multigame/${uniquePart}.${safeExt}`;
-
-    const {error:uploadError}=await supabaseClient
-      .storage
-      .from('Screenshot')
-      .upload(uploadedPath,screenshot,{
-        cacheControl:'3600',
-        contentType:screenshot.type,
-        upsert:false
-      });
-
-    if(uploadError) throw new Error(`Screenshot upload failed: ${uploadError.message}`);
-
+    if(btn)btn.textContent='PLACING ORDER...';
+    fileHash=afPreuploadedScreenshotHash || await imageDigest(screenshot);
+    uploadedPath=afPreuploadedScreenshotPath;
     }
     if(btn)btn.textContent='PLACING ORDER...';
 
@@ -2894,6 +2924,7 @@ async function loadAfCustomerMessages(){
 }
 
 function toast(t){const m=afCustomerMessage(t);if(!m.visible)return;const el=document.getElementById('toast');el.textContent=m.text;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
+afInitPaymentScreenshotUI();
 loadAfCustomerMessages();
 setTimeout(updateUcNoticeLanguage,0);
 document.getElementById('year').textContent=new Date().getFullYear();themeToggle(false);languageToggle(false);renderProducts();getPacks();loadOffer();updateCart();loadGuestReviews();setInterval(tickSales,1000);
