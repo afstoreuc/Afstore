@@ -1556,8 +1556,20 @@ function isFreeFireOrder(o){
   const game=String(items[0]?.game||o?.game||'').toLowerCase();
   return /free\\s*fire/.test(game)||/freefire/.test(game);
 }
-const FREE_FIRE_REDEEM_URL='https://reward.ff.garena.com/';
+const FREE_FIRE_REDEEM_URL='https://topup.pk/?app=100067&channel=231000';
 function orderEmailEligible(o){return !!(o&&!isGuestOrder(o)&&o.customer_email&&o.order_number)}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(String(text||''));return true}catch(_){return false}
+}
+async function openFreeFireRedeem(orderId){
+  const order=orderId?orders.find(o=>o.id===orderId):null;
+  const uid=String(order?.player_id||'').trim();
+  if(uid){
+    const copied=await copyText(uid);
+    if(copied) alert('UID clipboard mein copy ho gaya. Topup.pk khul raha hai — Player ID paste karke Redeem tab select karein.');
+  }
+  window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener');
+}
 async function addFreeFireRedeemCode(orderId){
   const order=orders.find(o=>o.id===orderId);
   if(!order||!isFreeFireOrder(order))return alert('Ye Free Fire order nahi hai.');
@@ -1568,11 +1580,11 @@ async function addFreeFireRedeemCode(orderId){
   try{
     const {data,error}=await db.functions.invoke('af-topup-bot',{body:{action:'set_redeem_code',order_id:orderId,redeem_code:clean}});
     if(error||!data?.ok)throw new Error(data?.error||error?.message||'Redeem code save nahi hua.');
-    alert('✅ Redeem code save ho gaya. Ab official Free Fire Redeem page open karein.');
+    await copyText(clean);
+    alert('✅ Redeem code save ho gaya aur clipboard mein copy ho gaya. Topup.pk khol raha hoon — Redeem section mein code paste karke submit karein.');
     window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener');
   }catch(e){alert(e.message||'Redeem code save nahi hua.');}
 }
-function openFreeFireRedeem(){window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener')}
 function orderCard(o){
   const guest=isGuestOrder(o);
   let items=[];
@@ -1586,7 +1598,7 @@ function orderCard(o){
   }
   if(o.status==='approved'){
     if(isFreeFireOrder(o)){
-      actions.push(`<button class="btn" onclick="openFreeFireRedeem()">🎁 Open Free Fire Redeem</button>`);
+      actions.push(`<button class="btn" onclick="openFreeFireRedeem('${o.id}')">🎁 Open Free Fire Redeem</button>`);
       actions.push(`<button class="btn green" onclick="addFreeFireRedeemCode('${o.id}')">🧾 Add Redeem Code</button>`);
     }
     actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 ${guest?'Guest Top-Up Delivered':'Account Top-Up Delivered'}</button>`);
