@@ -1643,14 +1643,22 @@ function refreshCheckoutTotals(){
  document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartBaseDiscount());document.getElementById('checkoutTotal').textContent=money(cartGrandTotal())}
 let fieldRequest=0,checkoutSchema=[],schemaCart='';
 async function loadOrderFields(){
- const version=++fieldRequest,items=promoCart(),key=JSON.stringify(items),form=byId('afCheckoutForm'),note=byId('fieldLoad'),box=byId('orderFields');
+ const version=++fieldRequest,items=promoCart(),key=JSON.stringify(items),form=byId('afCheckoutForm'),note=byId('fieldLoad'),box=byId('orderFields'),savedNew=byId('savedPubgNewPlayerFields');
  const reuse=key===schemaCart?Object.fromEntries(checkoutSchema.map(d=>[d.id,byId('answer-'+d.id)?.value||''])):{};
- schemaCart='';checkoutSchema=[];form.hidden=true;box.replaceChildren();note.textContent='Loading order details…';
+ schemaCart='';checkoutSchema=[];form.hidden=true;box.replaceChildren();savedNew?.replaceChildren();note.textContent='Loading order details…';
  try{
  const {data,error}=await supabaseClient.rpc('af_store_fields',{p_cart:items});
  if(error)throw error;
  if(version!==fieldRequest)return;
- for(const d of data){
+ const seenRoles=new Set();
+ const fields=(Array.isArray(data)?data:[]).filter(d=>{
+   if(d.role==='player'||d.role==='name'){
+     if(seenRoles.has(d.role))return false;
+     seenRoles.add(d.role);
+   }
+   return true;
+ });
+ for(const d of fields){
  const wrap=document.createElement('div'),label=document.createElement('label'),input=document.createElement(d.type==='select'?'select':'input');
  wrap.className='field';input.id='answer-'+d.id;input.required=d.required;label.htmlFor=input.id;
  label.textContent=(d.pack?d.pack+' · ':'')+d.label+(d.required?' *':' (optional)');
@@ -1664,7 +1672,7 @@ async function loadOrderFields(){
  wrap.append(label,input);box.append(wrap)
  }
  if(orderGame()){const hint=document.createElement('p');hint.className='note';hint.textContent=orderGame()+' · Details dobara check karein. Verification manual hai.';box.append(hint)}
- checkoutSchema=data;schemaCart=key;bindPubgVerification();bindAutoSaveGamePair();syncCheckoutAccount();otherPlayerMenu();
+ checkoutSchema=fields;schemaCart=key;bindPubgVerification();bindAutoSaveGamePair();syncCheckoutAccount();otherPlayerMenu();
  note.textContent=titleOf(orderGame()||'PUBG Mobile')+' · '+(getGame(orderGame()||'PUBG Mobile')?.eta||'');
  Q('paymentInfo').textContent='Checking…';form.hidden=false;await refreshSavings(promoCode);
  }catch(err){
