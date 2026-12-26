@@ -18,6 +18,6 @@ public class NotificationSettingsActivity extends Activity {
   setContentView(root);
  }
  void refreshLabel(){String u=p.getString(NotificationHelper.URI,null);selected.setText(u==null?"Sound: Android default":"Sound: Custom sound selected");}
- void chooseSound(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");try{startActivityForResult(i,PICK);}catch(Exception e){Toast.makeText(this,"Sound picker unavailable",Toast.LENGTH_SHORT).show();}}
+ void chooseSound(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);i.setType("audio/*");try{startActivityForResult(i,PICK);}catch(Exception e){Toast.makeText(this,"Sound picker unavailable",Toast.LENGTH_SHORT).show();}}
  @Override protected void onActivityResult(int r,int code,Intent d){super.onActivityResult(r,code,d);if(r==PICK&&code==RESULT_OK&&d!=null&&d.getData()!=null){Uri u=d.getData();try{getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}p.edit().putString(NotificationHelper.URI,u.toString()).putBoolean("enabled",true).apply();NotificationHelper.resetChannel(this);refreshLabel();Toast.makeText(this,"Custom sound saved",Toast.LENGTH_SHORT).show();}}
 }
