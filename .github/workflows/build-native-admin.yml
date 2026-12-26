@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p native-admin/app/src/main/java/com/aftopups/adminapp native-admin/app/src/main/res/drawable-nodpi native-admin/out
+          mkdir -p native-admin/app/src/main/java/com/aftopups/adminapp native-admin/app/src/main/res/drawable-nodpi native-admin/app/src/main/res/values native-admin/out
           cp favicon.png native-admin/app/src/main/res/drawable-nodpi/af_logo.png
           cat > native-admin/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -59,6 +59,9 @@ jobs:
             implementation 'androidx.credentials:credentials-play-services-auth:1.6.0-beta02'
           }
           EOF
+          cat > native-admin/app/src/main/res/values/strings.xml <<'EOF'
+          <resources><string name="asset_statements" translatable="false">[{\"include\":\"https://www.aftopups.com/.well-known/assetlinks.json\"}]</string></resources>
+          EOF
           cat > native-admin/app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -69,6 +72,7 @@ jobs:
               android:allowBackup="false" android:usesCleartextTraffic="false"
               android:theme="@android:style/Theme.Material.NoActionBar"
               android:enableOnBackInvokedCallback="false">
+              <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
               <activity android:name=".MainActivity" android:exported="true"
                  android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
                  android:windowSoftInputMode="adjustResize">
@@ -182,7 +186,7 @@ jobs:
                   Insets p=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
                   v.setPadding(p.left,p.top,p.right,p.bottom);
                 }else{
-                  v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+                  v.setPadding(0,0,0,0);
                 }
                 return insets;
               });
@@ -272,7 +276,7 @@ jobs:
                   if(req.isForMainFrame()&&error.getStatusCode()>=400)showFailure("Admin panel could not load ("+error.getStatusCode()+"). Try again.");
                 }
                 @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError error){
-                  handler.cancel();showFailure("Secure connection could not be verified. Do not enter your login details until the connection is restored.");
+                  handler.cancel();if(own(Uri.parse(error.getUrl())))showFailure("Secure connection could not be verified. Do not enter your login details until the connection is restored.");
                 }
                 @Override public boolean onRenderProcessGone(WebView v,android.webkit.RenderProcessGoneDetail detail){
                   root.removeView(v);v.destroy();web=null;showFailure("WebView restarted. Tap Try Again.");return true;
@@ -310,9 +314,10 @@ jobs:
                   final WebView popup=new WebView(MainActivity.this);
                   popup.getSettings().setJavaScriptEnabled(false);
                   popup.setWebViewClient(new WebViewClient(){
-                    @Override public boolean shouldOverrideUrlLoading(WebView child,WebResourceRequest req){handle(req.getUrl());return true;}
-                    @Override public boolean shouldOverrideUrlLoading(WebView child,String url){handle(Uri.parse(url));return true;}
+                    @Override public boolean shouldOverrideUrlLoading(WebView child,WebResourceRequest req){if("about:blank".equals(req.getUrl().toString()))return false;handle(req.getUrl());return true;}
+                    @Override public boolean shouldOverrideUrlLoading(WebView child,String url){if("about:blank".equals(url))return false;handle(Uri.parse(url));return true;}
                     private void handle(Uri u){
+                      if("about:blank".equals(u.toString()))return;
                       if(own(u))web.loadUrl(u.toString());else route(u,true);
                       popup.postDelayed(()->popup.destroy(),100);
                     }
@@ -331,7 +336,7 @@ jobs:
 
             private boolean route(Uri u,boolean userGesture){
               if(own(u))return false;
-              if(signed(u)){if(userGesture)beginSave(new SaveJob(u.toString(),null,"AF-attachment",null));return true;}
+              if(signed(u)){if(userGesture){String name=u.getLastPathSegment();String ext=android.webkit.MimeTypeMap.getFileExtensionFromUrl(u.getPath());String type=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.toLowerCase(Locale.ROOT));beginSave(new SaveJob(u.toString(),null,name,type));}return true;}
               if(userGesture&&(safeHttps(u)||"mailto".equalsIgnoreCase(u.getScheme())||"tel".equalsIgnoreCase(u.getScheme()))){
                 new AlertDialog.Builder(this).setTitle("Open external link?")
                   .setMessage("This link will leave the AF TOP-UPS Admin app.")
@@ -395,7 +400,7 @@ jobs:
                 else{
                   Uri u=Uri.parse(job.url);if(!own(u)&&!signed(u))throw new java.io.IOException("URL not allowed");
                   conn=(HttpsURLConnection)new URL(job.url).openConnection();conn.setConnectTimeout(15000);conn.setReadTimeout(30000);conn.setInstanceFollowRedirects(false);
-                  if(conn.getResponseCode()!=200||(conn.getContentLengthLong()>MAX_DOWNLOAD))throw new java.io.IOException("Download failed");
+                  if(conn.getResponseCode()!=200||(conn.getContentLength()>MAX_DOWNLOAD))throw new java.io.IOException("Download failed");
                   input=conn.getInputStream();
                 }
                 try(InputStream in=input;OutputStream out=getContentResolver().openOutputStream(dest,"w")){
