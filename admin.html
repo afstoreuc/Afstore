@@ -1684,12 +1684,12 @@ async function setOrderTracking(id,next){
  const o=orders.find(x=>x.id===id);if(!o)return;
  afTrackingBusy.add(id);
  try{
-  if(next&&!await confirm('Make '+o.order_number+' public? Anyone with this order number can view its status only. Customer details, receipts and refunds remain private.'))return;
+  if(next&&!await confirm('Make '+o.order_number+' public? Anyone with this order number can view the in-game name, Player ID, order items, payment amount, status and receipt. Only publish if the customer agrees. Email, payment screenshots and private refund/rejection details remain hidden.'))return;
   const {data,error}=await db.from('orders').update({tracking_public:next}).eq('id',id).eq('tracking_public',!next).select('id,tracking_public').maybeSingle();
   if(error||!data)throw Error(error?.message||'Tracking setting update nahi hui. Refresh karke dobara try karein.');
   const local=orders.find(x=>x.id===id);if(local)local.tracking_public=data.tracking_public;
   renderOrders();
-  await alert(next?'Public Tracking enabled. Only the order status is public.':'Private Tracking enabled. Only the original customer and authorized admins can track this order.');
+  await alert(next?'Public Tracking enabled. Order details and receipt are now public.':'Private Tracking enabled. Only the original customer and authorized admins can track this order.');
  }catch(e){await alert(e.message||'Tracking setting update failed.')}finally{afTrackingBusy.delete(id)}
 }
 function orderCard(o){
@@ -1724,7 +1724,7 @@ function orderCard(o){
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
     </div>
     <div class="afTrackingControl">
-      <div><strong>🔒 Order Tracking · ${o.tracking_public?'Public':'Private'}</strong><small>${o.tracking_public?'Anyone with this Order Number can see status only.':'Only this customer and authorized admins can view this order.'}</small></div>
+      <div><strong>${o.tracking_public?'🌐':'🔒'} Order Tracking · ${o.tracking_public?'Public':'Private'}</strong><small>${o.tracking_public?'Anyone with this Order Number can see order details and receipt.':'Only this customer and authorized admins can view this order.'}</small></div>
       <button type="button" class="btn ${o.tracking_public?'':'primary'}" onclick="setOrderTracking('${esc(o.id)}',${!o.tracking_public})">${o.tracking_public?'Make Private':'Make Public'}</button>
     </div>
     <div class="grid">
