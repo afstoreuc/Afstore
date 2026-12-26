@@ -1408,7 +1408,11 @@ const gameNames=['PUBG Mobile','Free Fire','Yalla Ludo','Ludo King'], byId=id=>d
 let catalog=[],selectedGame=0,packState='Loading packages…',packFilter='uc',loadingCatalog=false;
 const orderGame=()=>cart[0]?.game||'';
 function packPicture(p){
- return !p.picture?'':p.picture.startsWith('af-media/')?p.picture:supabaseClient.storage.from('af-community-media').getPublicUrl(p.picture).data.publicUrl}
+ if(!p.picture)return '';
+ if(p.picture.startsWith('af-media/'))return p.picture;
+ const raw=supabaseClient.storage.from('af-community-media').getPublicUrl(p.picture).data.publicUrl;
+ return raw.replace('/storage/v1/object/public/','/storage/v1/render/image/public/')+'?width=720&quality=72&resize=contain';
+}
 async function refreshUidUnavailableState(uid){
  uid=String(uid||'').trim();
  const oneTime=catalog.filter(p=>p.one_time_per_uid);
@@ -1445,7 +1449,7 @@ async function refreshUidUnavailableState(uid){
 function packCard(p,service=false){
  const card=document.createElement('article');card.className=service?'service':'product';card.dataset.afPack=String(p.id);
  const url=packPicture(p),label=escapeHtml(p.label);
- const image=url?'<img '+(service?'class="servicePoster" ':'')+'src="'+escapeHtml(url)+'" alt="'+label+'" loading="lazy" decoding="async">':'';
+ const image=url?'<img '+(service?'class="servicePoster" ':'')+'src="'+escapeHtml(url)+'" alt="'+label+'" loading="lazy" decoding="async" fetchpriority="'+(service?'low':'auto')+'" width="720" height="720">':'';
  const art=service?(image||'<div class="serviceIcon">🔥</div>'):'<div class="productImg">'+(image||'<div style="height:100%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold;text-align:center">'+label+'</div>')+'</div>';
  const sub=p.description||(p.kind==='service'?'Special Service':titleOf(p.game).toUpperCase()+' · DIGITAL PACKAGE');
  const unavailable=!!p.manual_unavailable;
