@@ -567,6 +567,26 @@ body.light .afScreenshotPicker{--shot-bg:#fffaf0;--shot-inner:#fffdf8;--shot-bor
 body.light .afScreenshotUploadStatus.error{background:#fff0ee;border-color:#d8a39a}
 @media(max-width:420px){.afScreenshotPicker{padding:9px}.afScreenshotDropzone{padding:15px 10px 11px}.afScreenshotIcon{width:54px;height:54px}.afScreenshotSelected{gap:8px}.afScreenshotPreview{width:43px;height:52px}.afScreenshotActions{gap:5px}#afCheckoutForm .afScreenshotChange{padding:8px}}
 @media(prefers-reduced-motion:reduce){.afScreenshotPicker *{animation:none!important;transition:none!important}.afScreenshotProgress:before{width:45%;transform:translateX(65%)}}
+
+/* Full-size payment proof preview: local selected image, no extra network request. */
+#afCheckoutForm .afScreenshotPreview{position:relative;padding:0;cursor:zoom-in;appearance:none}
+#afCheckoutForm .afScreenshotPreview:disabled{opacity:1;cursor:default;transform:none}
+#afCheckoutForm .afScreenshotPreview:not(:disabled):after{content:"↗";position:absolute;right:2px;bottom:2px;width:18px;height:18px;display:grid;place-items:center;border-radius:4px;background:#101010e8;color:#ffe28b;font:800 13px/1 system-ui;border:1px solid #a58039;pointer-events:none}
+#afScreenshotViewer{box-sizing:border-box;width:min(94vw,760px);max-width:94vw;max-height:92vh;max-height:92dvh;margin:auto;padding:0;overflow:hidden;border:1px solid #86672e;border-radius:18px;background:#141313;color:#fff9e9;box-shadow:0 20px 70px #000a}
+#afScreenshotViewer:not([open]){display:none}
+#afScreenshotViewer::backdrop{background:#000c;backdrop-filter:blur(5px)}
+.afScreenshotViewerHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border-bottom:1px solid #79602e}
+.afScreenshotViewerTitle{min-width:0;font-weight:850;font-size:15px;color:#f6d67e;line-height:1.35}
+#afScreenshotViewerClose{font:400 29px/1 system-ui;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #79602e;border-radius:11px;background:#201c15;color:#ffe28b;cursor:pointer}
+#afScreenshotViewerClose:focus-visible{outline:2px solid #f6d67e;outline-offset:3px}
+.afScreenshotViewerBody{display:grid;place-items:center;padding:10px;background:#0d0d0d;overflow:auto}
+#afScreenshotFullImage{display:block;width:auto;height:auto;max-width:100%;max-height:calc(92vh - 90px);max-height:calc(92dvh - 90px);object-fit:contain;border-radius:5px}
+body.light #afScreenshotViewer{background:#fffaf0;color:#251b0d;border-color:#c3ac77;box-shadow:0 20px 60px #39270048}
+body.light .afScreenshotViewerHead{border-color:#c3ac77}
+body.light .afScreenshotViewerTitle{color:#825b19}
+body.light #afScreenshotViewerClose{background:#fff5da;border-color:#c3ac77;color:#825b19}
+body.light .afScreenshotViewerBody{background:#f3efe6}
+@media(max-width:420px){#afScreenshotViewer{width:95vw;max-width:95vw;border-radius:14px}.afScreenshotViewerHead{padding:8px 11px}.afScreenshotViewerBody{padding:6px}}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -804,7 +824,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <button type="button" id="afScreenshotChoose" class="afScreenshotChoose"><i class="afShotUploadGlyph" aria-hidden="true"></i> Choose screenshot</button>
 </div>
 <div id="afScreenshotSelected" class="afScreenshotSelected" hidden>
-<div class="afScreenshotPreview"><i id="afScreenshotPreviewFallback" class="afScreenshotPhotoIcon" aria-hidden="true"></i><img id="afScreenshotPreview" alt="Selected payment screenshot" hidden></div>
+<button type="button" id="afScreenshotPreviewButton" class="afScreenshotPreview" aria-label="View full payment screenshot" title="View full screenshot" aria-haspopup="dialog" aria-controls="afScreenshotViewer" disabled><i id="afScreenshotPreviewFallback" class="afScreenshotPhotoIcon" aria-hidden="true"></i><img id="afScreenshotPreview" alt="Selected payment screenshot" hidden></button>
 <div class="afScreenshotMeta"><div class="afScreenshotFilename" id="afScreenshotFilename"></div><div id="afScreenshotAddedStatus" class="afScreenshotAddedStatus" role="status" aria-live="polite"></div></div>
 <div class="afScreenshotActions"><button type="button" id="afScreenshotChange" class="afScreenshotChange">↻ Replace</button><button type="button" id="afScreenshotRemove" class="afScreenshotRemove" aria-label="Remove payment screenshot">×</button></div>
 </div>
@@ -878,6 +898,10 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
  <button id="afCheckoutErrorReturn" type="button" autofocus onclick="closeCheckoutError()">BACK TO CHECKOUT</button>
 </dialog>
 
+<dialog id="afScreenshotViewer" aria-labelledby="afScreenshotViewerTitle">
+<div class="afScreenshotViewerHead"><strong id="afScreenshotViewerTitle" class="afScreenshotViewerTitle">Payment Screenshot</strong><button type="button" id="afScreenshotViewerClose" aria-label="Close screenshot preview" autofocus>×</button></div>
+<div class="afScreenshotViewerBody"><img id="afScreenshotFullImage" alt="Full payment screenshot"></div>
+</dialog>
 <div class="successModal" id="successModal" aria-hidden="true">
   <div class="successPoster" role="dialog" aria-modal="true" aria-labelledby="successTitle">
     <button class="successClose" onclick="closeSuccessModal()" aria-label="Close">×</button>
@@ -1866,7 +1890,7 @@ function setCheckoutPlayerFieldsVisible(show){
  }
 }
 async function loadMyPubgIds(){if(!afCurrentUser)return;const uid=afCurrentUser.id;const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(uid!==afCurrentUser?.id)return;if(error){toast('Player IDs load nahi ho sake.');return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect'),savedBox=document.getElementById('accountPlayerCheckout');if(select&&savedBox){const previous=select.value;select.innerHTML='';if(!afSavedPubgIds.length){savedBox.style.display='none';select.add(new Option('Add New Player ID','new'));}else{savedBox.style.display='block';select.add(new Option('Select Saved ID',''));afSavedPubgIds.forEach(x=>select.add(new Option(x.player_name+' — '+x.player_id,x.id)));select.add(new Option('➕ Add New Player ID','new'));}const currentId=playerInput('player')?.value.trim(),currentName=playerInput('name')?.value.trim();const matched=afSavedPubgIds.find(x=>x.player_id===currentId&&(!currentName||x.player_name===currentName));if(matched){select.value=matched.id;useSavedPlayer()}else if(afSavedPubgIds.length&&afSavedPubgIds.some(x=>x.id===previous)){select.value=previous;useSavedPlayer()}else if(afSavedPubgIds.length){select.value=afSavedPubgIds[0].id;useSavedPlayer()}else{select.value='new';setCheckoutPlayerFieldsVisible(true)}}if(Q('idGame').value==='PUBG Mobile')drawGameIDs()}
-function closeCheckout(){fieldRequest++;document.getElementById('checkoutModal').classList.remove('open');if(Q('paymentChoiceDialog').open)Q('paymentChoiceDialog').close();if(directCartBackup!==null){cart=directCartBackup;directCartBackup=null;schemaCart='';resetPromo(true);}}
+function closeCheckout(){afCloseScreenshotViewer();fieldRequest++;document.getElementById('checkoutModal').classList.remove('open');if(Q('paymentChoiceDialog').open)Q('paymentChoiceDialog').close();if(directCartBackup!==null){cart=directCartBackup;directCartBackup=null;schemaCart='';resetPromo(true);}}
 function describeCheckoutError(error){
  const raw=String(error?.message||error||'Unknown error').trim(),detail=raw.slice(0,250);
  const upload=/screenshot upload failed/i.test(raw),network=/failed to fetch|network|timeout|timed out|load failed|connection|offline/i.test(raw);
@@ -1896,6 +1920,8 @@ function afScreenshotStatus(kind,message='',retry=false){
   added.textContent=kind==='success'?'✓ Ready to submit':kind==='uploading'?'Uploading…':kind==='error'?'Upload incomplete':'';
 }
 function afResetScreenshotUploadState(){
+  afCloseScreenshotViewer();
+  Q('afScreenshotPreviewButton').disabled=true;
   afScreenshotVersion++;
   afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';afScreenshotUploading=false;
   const input=Q('paymentScreenshot'),preview=Q('afScreenshotPreview');
@@ -1907,13 +1933,33 @@ function afResetScreenshotUploadState(){
   for(const id of ['afScreenshotChoose','afScreenshotChange','afScreenshotRemove','afScreenshotRetry'])Q(id).disabled=false;
   afScreenshotStatus('');
 }
+function afOpenScreenshotViewer(){
+  const dialog=Q('afScreenshotViewer'),thumbnail=Q('afScreenshotPreview'),full=Q('afScreenshotFullImage');
+  if(!afScreenshotPreviewURL||thumbnail.hidden||dialog.open)return;
+  full.src=afScreenshotPreviewURL;
+  dialog.showModal();
+  Q('afScreenshotViewerClose').focus({preventScroll:true});
+}
+function afCloseScreenshotViewer(){
+  const dialog=Q('afScreenshotViewer');
+  if(dialog.open)dialog.close();
+  Q('afScreenshotFullImage').removeAttribute('src');
+}
 function afInitPaymentScreenshotUI(){
   const input=Q('paymentScreenshot'),choose=Q('afScreenshotChoose'),change=Q('afScreenshotChange'),remove=Q('afScreenshotRemove'),retry=Q('afScreenshotRetry'),preview=Q('afScreenshotPreview');
   if(!input||!choose||!change||!remove||!retry||!preview)return;
   const openPicker=()=>{if(!afScreenshotUploading&&!input.disabled)input.click()};
   choose.onclick=openPicker;change.onclick=openPicker;
   remove.onclick=()=>{if(afScreenshotUploading)return;afResetScreenshotUploadState();choose.focus({preventScroll:true})};
-  preview.onerror=()=>{preview.hidden=true;Q('afScreenshotPreviewFallback').hidden=false};
+  const previewButton=Q('afScreenshotPreviewButton'),viewer=Q('afScreenshotViewer'),full=Q('afScreenshotFullImage');
+  previewButton.onclick=afOpenScreenshotViewer;
+  Q('afScreenshotViewerClose').onclick=afCloseScreenshotViewer;
+  viewer.addEventListener('close',()=>{
+    if(viewer.open)return;
+    full.removeAttribute('src');
+    if(!previewButton.disabled&&Q('checkoutModal').classList.contains('open'))previewButton.focus({preventScroll:true});
+  });
+  preview.onerror=()=>{afCloseScreenshotViewer();previewButton.disabled=true;preview.hidden=true;Q('afScreenshotPreviewFallback').hidden=false};
   function setBusy(busy){
     afScreenshotUploading=busy;
     for(const el of [choose,change,remove,retry])el.disabled=busy;
@@ -1946,6 +1992,7 @@ function afInitPaymentScreenshotUI(){
   input.onchange=()=>{
     const file=input.files&&input.files[0];
     if(!file){afResetScreenshotUploadState();return;}
+    afCloseScreenshotViewer();previewButton.disabled=true;
     afScreenshotVersion++;
     afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';
     if(afScreenshotPreviewURL){URL.revokeObjectURL(afScreenshotPreviewURL);afScreenshotPreviewURL='';}
@@ -1956,7 +2003,7 @@ function afInitPaymentScreenshotUI(){
     else if(!file.size)invalid='Screenshot empty hai. Dobara select karein.';
     if(invalid){afResetScreenshotUploadState();afScreenshotStatus('error',invalid);return;}
     Q('afScreenshotFilename').textContent=file.name;
-    try{afScreenshotPreviewURL=URL.createObjectURL(file);preview.src=afScreenshotPreviewURL;preview.hidden=false;Q('afScreenshotPreviewFallback').hidden=true;}catch(_){}
+    try{afScreenshotPreviewURL=URL.createObjectURL(file);preview.src=afScreenshotPreviewURL;preview.hidden=false;Q('afScreenshotPreviewFallback').hidden=true;previewButton.disabled=false;}catch(_){}
     Q('afScreenshotSelected').hidden=false;Q('afScreenshotDropzone').hidden=true;
     uploadSelected(file);
   };
