@@ -28,6 +28,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          TOOLS="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          test -x "$TOOLS"
+          export PATH="$(dirname "$TOOLS"):$SDK/platform-tools:$PATH"
           sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
           img="$(grep -E 'system-images;android-37;google_apis;x86_64[[:space:]]*\|' "$RUNNER_TEMP/sdk-list.txt" | head -1 | cut -d'|' -f1 | xargs || true)"
           if [ -z "$img" ]; then
