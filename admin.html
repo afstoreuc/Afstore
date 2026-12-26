@@ -91,7 +91,6 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .afNoticeAdminForm label{display:grid;gap:6px}
 .afNoticeAdminForm textarea{min-height:110px;resize:vertical}
 .afNoticeAdminActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#afAiNotifyToast{font-family:Inter,system-ui,Arial,sans-serif;backdrop-filter:blur(12px)}
 </style>
 <script>
 try{if(localStorage.getItem('afAdminTheme')==='light')document.documentElement.classList.add('day')}catch{}
@@ -176,10 +175,10 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
     <div class="brand">AF <span>TOP-UPS</span></div>
     <h1 style="margin:12px 0 6px">Admin Panel</h1>
     <p class="sub">Secure login karke customer orders manage karein.</p>
-    <form id="loginForm" onsubmit="return signInAdmin(event)">
+    <form id="loginForm" onsubmit="event.preventDefault(); return false;">
       <div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div>
       <div class="field"><label>Password</label><input id="password" type="password" required autocomplete="current-password"></div>
-      <button class="btn primary" style="width:100%" type="submit" id="loginSubmitBtn">LOGIN</button>
+      <button class="btn primary" style="width:100%" type="button" id="loginSubmitBtn" onclick="return signInAdmin(event)">LOGIN</button>
       <button id="afPasskeyLogin" type="button" class="btn" style="width:100%;margin-top:10px" onclick="runLogin(signInAdminPasskey)">🔑 Passkey · Fingerprint / Face ID</button><div id="loginMsg"></div>
     </form>
   </div>
@@ -441,7 +440,7 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2.105.0/dist/umd/supabase.js';"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
 <script>
 const SUPABASE_URL='https://exeafeygfhvgqoapqipl.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
@@ -529,7 +528,7 @@ function opMenu(){
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
  $a('opNav').innerHTML=groups.map(([name,items])=>{
- const links=items.filter(allowed).map(t=>button(t+(t==='AI Chats'&&aiChatUnread?' · 🔴 '+aiChatUnread:''),"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
+ const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?button('🤖 Telegram Bot',"location.href='./topup-bot.html'")+(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
 }function ensureCustomerMessagesSection(){
@@ -1007,74 +1006,8 @@ async function saveMember(e,i){
  e.preventDefault();const f=e.target.elements,u=directory[i];if(!await confirm('Update '+u.email+'?'))return;
  try{await checked(db.from('af_customer_flags').upsert({user_id:u.uid,vip:f.vip.checked,blocked:f.blocked.checked,personal:+f.rate.value,warning:f.warning.value.trim()}));await opsTab('Customers');renderOrders()}catch(err){alert(err.message)}
 }
-let aiChatListTimer=null,aiChatMsgTimer=null,aiChatNotifyTimer=null,aiChatSelected=null,aiChatRows=[],aiChatLastSig='',aiChatRenderedId=null;
-let aiChatNotifyPrimed=false,aiChatNotifyBusy=false,aiChatNotifySeen=new Map(),aiChatNotifySupportSeen=new Map(),aiChatUnread=0;
-function aiChatNotificationToast(title,body){
-  aiChatUnread++;
-  try{opMenu()}catch(_){}
-  let toastBox=document.getElementById('afAiNotifyToast');
-  if(!toastBox){
-    toastBox=document.createElement('button');
-    toastBox.id='afAiNotifyToast';toastBox.type='button';
-    toastBox.style.cssText='position:fixed;right:18px;top:86px;z-index:10050;display:none;max-width:min(360px,calc(100vw - 28px));text-align:left;padding:13px 15px;border:1px solid #8d6a25;border-radius:14px;background:linear-gradient(145deg,#211a0c,#111);color:#fff;box-shadow:0 18px 55px #000b;cursor:pointer';
-    document.body.appendChild(toastBox);
-  }
-  toastBox.innerHTML='<b style="display:block;color:#ffdf75;margin-bottom:4px">🔔 '+esc(title)+'</b><span style="display:block;font-size:12px;line-height:1.45;color:#ddd">'+esc(body)+'</span>';
-  toastBox.style.display='block';
-  clearTimeout(aiChatNotificationToast.timer);
-  aiChatNotificationToast.timer=setTimeout(()=>{toastBox.style.display='none'},6000);
-  toastBox.onclick=()=>{toastBox.style.display='none';aiChatUnread=0;opMenu();opsTab('AI Chats')};
-  if(window.Notification?.permission==='granted'){
-    try{const n=new Notification('AF TOP-UPS · New Customer Chat',{body:title+' · '+body,icon:'/favicon.png'});n.onclick=()=>{window.focus();n.close();aiChatUnread=0;opMenu();opsTab('AI Chats')}}catch(_){}
-  }
-  if(soundOn){
-    try{unlockSound();if(sctx&&sctx.state!=='closed'){const now=sctx.currentTime,o=sctx.createOscillator(),g=sctx.createGain();o.frequency.value=880;o.type='sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.07,now+.01);g.gain.exponentialRampToValueAtTime(.0001,now+.22);o.connect(g);g.connect(window.sctx.destination);o.start(now);o.stop(now+.24)}}catch(_){}
-  }
-}
-async function checkAiChatNotifications(conversations){
-  if(!access.admin||aiChatNotifyBusy)return;
-  const rows=Array.isArray(conversations)?conversations:[];
-  if(!aiChatNotifyPrimed){
-    if(!rows.length)return;
-    aiChatNotifySeen=new Map(rows.map(c=>[String(c.id),String(c.last_message_at||'')]));
-    aiChatNotifySupportSeen=new Map(rows.map(c=>[String(c.id),String(c.support_requested_at||'')]));
-    aiChatNotifyPrimed=true;
-    return;
-  }
-  const changed=rows.filter(c=>{
-    const id=String(c.id||''),last=String(c.last_message_at||'');
-    return id&&last&&aiChatNotifySeen.has(id)&&aiChatNotifySeen.get(id)!==last;
-  });
-  const fresh=rows.filter(c=>{
-    const id=String(c.id||'');return id&&!aiChatNotifySeen.has(id);
-  });
-  const supportRequests=rows.filter(c=>{const id=String(c.id||''),at=String(c.support_requested_at||'');return id&&c.support_requested&&at&&aiChatNotifySupportSeen.get(id)!==at;});
-  rows.forEach(c=>{aiChatNotifySeen.set(String(c.id),String(c.last_message_at||''));aiChatNotifySupportSeen.set(String(c.id),String(c.support_requested_at||''))});
-  if(!changed.length&&!fresh.length&&!supportRequests.length)return;
-  aiChatNotifyBusy=true;
-  try{
-    for(const c of [...supportRequests,...fresh,...changed]){
-      try{
-        const data=await aiChatCall({action:'messages',conversation_id:c.id});
-        const messages=Array.isArray(data?.messages)?data.messages:[];
-        const last=messages[messages.length-1];
-        if(c.support_requested && c.support_requested_at && supportRequests.some(x=>String(x.id)===String(c.id))){const who=c.customer_name||c.customer_email||'Guest Customer';aiChatNotificationToast('Human Support Request',who+' ne ADMIN se baat karne ki request ki hai.');}else if(last?.role==='user'){
-          const who=c.customer_name||c.customer_email||'Guest Customer';
-          const body=String(last.content||'New message').slice(0,140);
-          aiChatNotificationToast(who,body);
-        }
-      }catch(e){console.warn('AI chat notification check',e)}
-    }
-  }finally{aiChatNotifyBusy=false}
-}
-
+let aiChatListTimer=null,aiChatMsgTimer=null,aiChatSelected=null,aiChatRows=[],aiChatLastSig='',aiChatRenderedId=null;
 async function aiChatCall(body){const {data,error}=await db.functions.invoke('af-chat-admin',{body});if(error||!data)throw Error(data?.error||error?.message||'AI chat admin unavailable');return data}
-function startAiChatNotificationPolling(){
- if(aiChatNotifyTimer)clearInterval(aiChatNotifyTimer);
- aiChatNotifyTimer=setInterval(()=>{
-   if(access.admin)loadAiChatList().catch(e=>console.warn('AI chat notification polling',e));
- },5000);
-}
 async function showAiChats(){
  if(!access.admin)return;
  if(aiChatListTimer)clearInterval(aiChatListTimer);
@@ -1082,10 +1015,8 @@ async function showAiChats(){
  aiChatListTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats')loadAiChatList().catch(console.warn)},5000);
 }
 async function loadAiChatList(){
- const data=await aiChatCall({action:'list'});
+ const data=await aiChatCall({action:'list'});if(panelKey!=='AI Chats')return;
  aiChatRows=data.conversations||[];
- checkAiChatNotifications(aiChatRows).catch(console.warn);
- if(panelKey!=='AI Chats')return;
  const selected=aiChatSelected&&aiChatRows.find(x=>x.id===aiChatSelected);
  const list=aiChatRows.map(c=>{
   const active=c.id===aiChatSelected?' primary':'';
@@ -1103,7 +1034,6 @@ async function loadAiChatList(){
  if(selected)await renderAiAdminChat(selected.id);
 }
 async function openAiChatAdmin(id){
- aiChatUnread=0;try{opMenu()}catch(_){}
  aiChatSelected=id;aiChatLastSig='';aiChatRenderedId=null;
  if(aiChatMsgTimer)clearInterval(aiChatMsgTimer);
  await renderAiAdminChat(id);
@@ -1343,7 +1273,7 @@ async function start(){
   }
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime();startAiChatNotificationPolling()}
+async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
 async function logout(){if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 function openAccountSettings(){
   const modal=$a('accountSettingsModal'),note=$a('accountSettingsNote'),current=$a('accountCurrentEmail'),email=$a('accountNewEmail');
@@ -1390,10 +1320,10 @@ let loginBusy=false;
 async function runLogin(task){
   if(loginBusy)return;
   loginBusy=true;
-  const button=$a('afPasskeyLogin');
-  if(button)button.disabled=true;
+  const button=$a('loginForm').querySelector('button[type=submit]');
+  button.disabled=true;
   try{await task()}catch(e){showLogin(e.message||'Login failed')}
-  finally{loginBusy=false;if(button)button.disabled=false}
+  finally{loginBusy=false;button.disabled=false}
 }
 // Login is handled inline on the form as a fallback-safe path for mobile browsers.
 function afPasskeyAvailable(){return !!(window.isSecureContext&&window.PublicKeyCredential&&typeof db.auth.signInWithPasskey==='function'&&typeof db.auth.registerPasskey==='function')}
@@ -2086,16 +2016,6 @@ function subscribeRealtime(){
   }
 }
 setInterval(()=>{if(access.admin&&!document.hidden){loadOrders().catch(console.error);subscribeRealtime()}},30000);
-let aiChatNotifyTimer=null;
-aiChatNotifyTimer=setInterval(()=>{if(access.admin&&!document.hidden){aiChatNotificationTick().catch(console.warn)}},5000);
-async function aiChatNotificationTick(){
- if(!access.admin||aiChatNotifyBusy)return;
- try{
-  const data=await aiChatCall({action:'list'});
-  checkAiChatNotifications(data?.conversations||[]).catch(console.warn);
- }catch(e){console.warn('AI chat notification poll',e)}
-}
-
 start().catch(e=>{
   console.error('Admin startup:',e);
   loginBusy=false;
