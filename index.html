@@ -525,15 +525,48 @@ body.light .afRefundBox .field input::placeholder{color:#887e6c}
 body.light .afRefundBox .close{color:#241d10;background:transparent}
 </style><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style id="afPaymentScreenshotUploadStyles">
-.afScreenshotPicker{position:relative;border:1px dashed var(--gold2);border-radius:18px;padding:18px;background:linear-gradient(145deg,var(--panel2),var(--panel));box-shadow:0 12px 34px #0005,inset 0 1px 0 #ffffff08;overflow:hidden}
-.afScreenshotPicker:before{content:"";position:absolute;inset:7px;border:1px solid var(--line);border-radius:13px;pointer-events:none}
-.afScreenshotPickerHead{position:relative;display:flex;align-items:center;gap:12px;margin-bottom:13px}
-.afScreenshotIcon{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#171006;font-size:23px;box-shadow:0 8px 22px #0004}
-.afScreenshotTitle{font-weight:950;color:var(--white);font-size:17px}.afScreenshotHint{margin-top:3px;color:var(--muted);font-size:11px}
-.afScreenshotChoose{position:relative;width:100%;padding:14px 16px;border-radius:12px;font-weight:900;cursor:pointer;border:1px solid var(--gold2);background:linear-gradient(135deg,var(--gold2),var(--gold));color:#171006;box-shadow:0 8px 24px #0005;transition:.15s}
-.afScreenshotChoose:hover{filter:brightness(1.06);transform:translateY(-1px)}
-.afScreenshotChooseRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.afScreenshotChooseRow .afScreenshotChoose{flex:1;min-width:190px}.afScreenshotAddedStatus{display:none;align-items:center;justify-content:center;min-height:44px;padding:0 13px;border:1px solid #28b86666;border-radius:10px;background:#0d301b;color:#69ee98;font-size:12px;font-weight:900;white-space:nowrap}.afScreenshotAddedStatus.show{display:flex}.afScreenshotUploadStatus{position:relative;min-height:0;margin-top:10px;text-align:center;font-size:12px;font-weight:900}.afScreenshotUploadStatus.uploading{padding:9px 12px;border:1px solid var(--gold2);border-radius:10px;background:var(--panel2);color:var(--gold2)}.afScreenshotUploadStatus.success{padding:10px 12px;border:1px solid #28b86666;border-radius:11px;background:#0d301b;color:#69ee98}.afScreenshotUploadStatus.error{padding:9px 12px;border:1px solid #b84a4a66;border-radius:10px;background:#2a1111;color:#ff9b9b}.afScreenshotChange{width:100%;padding:11px 14px;border:1px solid var(--gold);border-radius:10px;background:var(--panel2);color:var(--gold2);font-weight:900;cursor:pointer}.afScreenshotChange:hover{filter:brightness(1.06);transform:translateY(-1px)}.afScreenshotChange[hidden]{display:none!important}
-.light .afScreenshotPicker{background:linear-gradient(145deg,#fffdf7,#f5efe2);border-color:var(--gold2)}.light .afScreenshotIcon{color:#171006}.light .afScreenshotTitle{color:var(--white)}.light .afScreenshotHint{color:var(--muted)}.light .afScreenshotChoose{color:#171006}.light .afScreenshotUploadStatus.uploading{background:#fff8e8}.light .afScreenshotUploadStatus.success{background:#e4f8ed;color:#155c35;border-color:#7ac99a}.light .afScreenshotUploadStatus.error{background:#fff0f0;color:#a53b3b;border-color:#d98a8a}
+.afScreenshotPicker{--shot-bg:#141313;--shot-inner:#101010;--shot-border:#79602e;--shot-gold:#f6d67e;--shot-text:#fff9e9;--shot-muted:#bfb9ad;--shot-green:#87e7aa;--shot-error:#ffb2aa;border:1px solid var(--shot-border);border-radius:17px;padding:12px;background:linear-gradient(145deg,#1a1815,var(--shot-bg) 65%);box-shadow:0 6px 20px #0002;min-width:0}
+.afScreenshotPicker [hidden]{display:none!important}
+.afScreenshotDropzone{border:1px dashed var(--shot-border);border-radius:13px;background:var(--shot-inner);padding:17px 13px 13px;text-align:center}
+.afScreenshotIcon{position:relative;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;margin:0 auto 11px;color:var(--shot-gold);background:radial-gradient(circle,#b88b332e,#b88b330b 72%);box-shadow:0 0 0 1px #b88b331c}
+.afScreenshotPhotoIcon{position:relative;width:33px;height:27px;border:2px solid currentColor;border-radius:6px;overflow:hidden}
+.afScreenshotPhotoIcon:before{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:currentColor;top:5px;left:6px}
+.afScreenshotPhotoIcon:after{content:"";position:absolute;width:22px;height:22px;border-top:2px solid currentColor;border-left:2px solid currentColor;border-radius:3px;transform:rotate(45deg);left:5px;top:14px}
+.afScreenshotIcon:after{content:"↑";display:grid;place-items:center;position:absolute;right:6px;bottom:7px;width:20px;height:20px;border-radius:50%;background:#f2bd43;color:#241704;font:bold 17px/1 system-ui;box-shadow:0 0 0 2px var(--shot-inner)}
+#afCheckoutForm .afScreenshotTitle{font-weight:850;font-size:16px;line-height:1.3;color:var(--shot-text)!important}
+#afCheckoutForm .afScreenshotHint{margin:5px 0 15px;color:var(--shot-muted)!important;font-size:12px;line-height:1.4}
+.afScreenshotChoose,.afScreenshotChange,.afScreenshotRemove,.afScreenshotRetry{font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;transition:filter .15s,transform .15s;line-height:1.25}
+#afCheckoutForm .afScreenshotChoose{width:100%;padding:12px 8px;min-height:46px;border:1px solid #f1bf45;background:linear-gradient(115deg,#ffe18a,#f7bd35 70%,#e5a51c);color:#211605!important;font-weight:850;font-size:14px;box-shadow:0 3px 10px #c58c191c}
+.afShotUploadGlyph{width:16px;height:13px;position:relative;border:2px solid currentColor;border-top:0;border-radius:0 0 3px 3px;flex:none;margin-top:4px}
+.afShotUploadGlyph:before{content:"";position:absolute;width:2px;height:13px;background:currentColor;left:5px;top:-7px}
+.afShotUploadGlyph:after{content:"";position:absolute;width:7px;height:7px;border-left:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);left:2.5px;top:-7px}
+.afScreenshotSelected{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-radius:12px;border:1px solid var(--shot-border);background:var(--shot-inner);min-width:0}
+.afScreenshotSelected:not([hidden]){animation:afShotAppear .2s ease-out}
+.afScreenshotPreview{width:50px;height:60px;flex:none;display:grid;place-items:center;border-radius:7px;overflow:hidden;border:1px solid var(--shot-border);background:var(--shot-bg);color:var(--shot-gold)}
+.afScreenshotPreview img{display:block;width:100%;height:100%;object-fit:contain}
+.afScreenshotPreview .afScreenshotPhotoIcon{transform:scale(.65)}
+.afScreenshotMeta{flex:1;min-width:96px}
+#afCheckoutForm .afScreenshotFilename{font-weight:800;font-size:13px;line-height:1.4;overflow-wrap:anywhere;max-width:100%;color:var(--shot-text)!important}
+#afCheckoutForm .afScreenshotAddedStatus{margin-top:5px;font-weight:700;font-size:12px;line-height:1.35;color:var(--shot-muted)!important}
+#afCheckoutForm .afScreenshotAddedStatus.success{color:var(--shot-green)!important}
+#afCheckoutForm .afScreenshotAddedStatus.error{color:var(--shot-error)!important}
+.afScreenshotActions{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-left:auto}
+#afCheckoutForm :is(.afScreenshotChange,.afScreenshotRemove,.afScreenshotRetry){min-height:40px;background:transparent;color:var(--shot-gold)!important;border:1px solid var(--shot-border);font-weight:750;font-size:12px;padding:8px 9px}
+#afCheckoutForm .afScreenshotRemove{width:40px;padding:0;font-size:24px;color:var(--shot-text)!important}
+#afCheckoutForm .afScreenshotRetry{margin-top:8px;width:100%;background:var(--shot-inner)}
+.afScreenshotPicker button:focus-visible{outline:2px solid var(--shot-gold);outline-offset:3px}
+.afScreenshotPicker button:disabled{opacity:.5;cursor:wait;transform:none}
+@media(hover:hover){.afScreenshotPicker button:not(:disabled):hover{filter:brightness(1.08);transform:translateY(-1px)}}
+.afScreenshotUploadStatus{margin-top:9px;padding:10px 11px;border:1px solid var(--shot-border);border-radius:10px;background:var(--shot-inner);color:var(--shot-gold);font-size:12px;font-weight:700;line-height:1.4}
+.afScreenshotUploadStatus.error{border-color:#9a4c45;color:var(--shot-error);background:#301a18}
+.afScreenshotProgress{margin-top:9px;height:5px;border-radius:8px;overflow:hidden;background:#b88b3330}
+.afScreenshotProgress:before{content:"";display:block;width:42%;height:100%;border-radius:8px;background:linear-gradient(90deg,#d6a026,#ffe49a);animation:afShotProgress 1.1s ease-in-out infinite}
+@keyframes afShotProgress{0%{transform:translateX(-110%)}100%{transform:translateX(340%)}}
+@keyframes afShotAppear{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
+body.light .afScreenshotPicker{--shot-bg:#fffaf0;--shot-inner:#fffdf8;--shot-border:#c3ac77;--shot-gold:#825b19;--shot-text:#251b0d;--shot-muted:#6e5e47;--shot-green:#14723f;--shot-error:#a52f2b;background:linear-gradient(145deg,#fffaf0,#fffdf8)}
+body.light .afScreenshotUploadStatus.error{background:#fff0ee;border-color:#d8a39a}
+@media(max-width:420px){.afScreenshotPicker{padding:9px}.afScreenshotDropzone{padding:15px 10px 11px}.afScreenshotIcon{width:54px;height:54px}.afScreenshotSelected{gap:8px}.afScreenshotPreview{width:43px;height:52px}.afScreenshotActions{gap:5px}#afCheckoutForm .afScreenshotChange{padding:8px}}
+@media(prefers-reduced-motion:reduce){.afScreenshotPicker *{animation:none!important;transition:none!important}.afScreenshotProgress:before{width:45%;transform:translateX(65%)}}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -762,7 +795,21 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <p role="status" id="resetNote"></p>
 <button type="button" id="resetExit">Cancel</button> <button id="resetSave">Update password</button>
 </form></dialog>
-<dialog id="paymentChoiceDialog" aria-labelledby="paymentChoiceTitle"><div class="payChoiceInner"><div class="payChoiceHead"><strong id="paymentChoiceTitle">Payment Method</strong><button type="button" id="paymentChoiceClose" aria-label="Close payment methods">×</button></div><div id="paymentChoiceOptions"></div></div></dialog><dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div id="checkoutPackSummary" class="checkoutPackSummary" aria-label="Selected packages"></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note" data-af-customer-message="" hidden></p><div id="savedPubgNewPlayerFields"></div></div><div id="orderFields"></div><div class="field" id="guestEmailField" hidden style="display:none"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" hidden style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Order statuses website par milenge. Verified email par account notifications bhi bheji jayengi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Checking…';clearTimeout(window.afPromoInputTimer);window.afPromoInputTimer=setTimeout(()=>refreshSavings(this.value.trim().toUpperCase()),500)" placeholder="Enter promo code (optional)"><div id="checkoutPromoStatus" class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutCreditRow" style="display:none"><span>Reward Balance</span><b id="checkoutCreditValue"></b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div id="zeroNote" class="balanceNotice" hidden>Reward Balance · Rs. 0 payable. Payment aur screenshot ki zaroorat nahi hai.</div><div id="paymentFields"><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field afPaymentScreenshotField"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><div class="afScreenshotPicker"><input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required hidden><div class="afScreenshotPickerHead"><div class="afScreenshotIcon">📸</div><div><div class="afScreenshotTitle">Add Payment Screenshot</div><div class="afScreenshotHint">JPG, PNG ya WEBP · Max 5 MB</div></div></div><div class="afScreenshotChooseRow"><button type="button" id="afScreenshotChoose" class="afScreenshotChoose">📷 <span>Choose Payment Screenshot</span></button><div id="afScreenshotAddedStatus" class="afScreenshotAddedStatus" role="status" aria-live="polite"></div></div><div id="afScreenshotUploadStatus" class="afScreenshotUploadStatus" role="status" aria-live="polite"><button type="button" id="afScreenshotChange" class="afScreenshotChange" hidden>📷 Change Payment Screenshot</button></div></div><p class="note" data-af-customer-message="Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note" data-af-customer-message="Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" data-af-customer-message="Payment verify hone ke baad aapki game ID par top-up kiya jayega." style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
+<dialog id="paymentChoiceDialog" aria-labelledby="paymentChoiceTitle"><div class="payChoiceInner"><div class="payChoiceHead"><strong id="paymentChoiceTitle">Payment Method</strong><button type="button" id="paymentChoiceClose" aria-label="Close payment methods">×</button></div><div id="paymentChoiceOptions"></div></div></dialog><dialog id="idPicker" aria-labelledby="idHeading"><div class="idHead"><strong id="idHeading">Saved IDs</strong><button type="button" aria-label="Close" onclick="this.closest('dialog').close()">×</button></div><div id="idOptions"></div></dialog><div class="modal" id="checkoutModal"><div class="modalBox"><div class="drawerHead"><h2>Complete Your Order</h2><button class="close" onclick="closeCheckout()">×</button></div><div id="checkoutPackSummary" class="checkoutPackSummary" aria-label="Selected packages"></div><div class="note" id="fieldLoad" aria-live="polite"></div><form id="afCheckoutForm" onsubmit="submitOrder(event)"><div class="field" id="accountPlayerCheckout" style="display:none"><label for="savedPubgPlayerSelect">Saved PUBG ID</label><select id="savedPubgPlayerSelect" onchange="useSavedPlayer()"><option value="">Loading saved Player IDs...</option></select><p class="note" data-af-customer-message="" hidden></p><div id="savedPubgNewPlayerFields"></div></div><div id="orderFields"></div><div class="field" id="guestEmailField" hidden style="display:none"><label for="customerEmail">Email Address (Optional)</label><input id="customerEmail" type="email" autocomplete="email" inputmode="email" placeholder="Enter your email for Top-Up Delivered notification"><p class="note">Guest hain to email dein taake Top-Up Delivered notification mil sake. Email dena optional hai. 📧</p></div><div class="field" id="accountEmailNotice" hidden style="display:none"><label>Order Email</label><div class="paymentInfo" id="accountOrderEmail"></div><p class="note">Order statuses website par milenge. Verified email par account notifications bhi bheji jayengi.</p></div><div class="field"><label for="checkoutPromo">Promo Code</label><input id="checkoutPromo" maxlength="40" oninput="resetPromo();byId('paymentInfo').textContent='Checking…';clearTimeout(window.afPromoInputTimer);window.afPromoInputTimer=setTimeout(()=>refreshSavings(this.value.trim().toUpperCase()),500)" placeholder="Enter promo code (optional)"><div id="checkoutPromoStatus" class="promoStatus" aria-live="polite"></div></div><div class="checkoutTotals"><div><span>Subtotal</span><b id="checkoutSubtotal">Rs. 0</b></div><div id="checkoutCreditRow" style="display:none"><span>Reward Balance</span><b id="checkoutCreditValue"></b></div><div id="checkoutDiscountRow" style="display:none;color:#59df83"><span>Discount</span><b id="checkoutDiscount">- Rs. 0</b></div><div><strong>Total Payable</strong><strong id="checkoutTotal">Rs. 0</strong></div></div><div id="zeroNote" class="balanceNotice" hidden>Reward Balance · Rs. 0 payable. Payment aur screenshot ki zaroorat nahi hai.</div><div id="paymentFields"><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field afPaymentScreenshotField"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><div class="afScreenshotPicker">
+<input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required hidden>
+<div id="afScreenshotDropzone" class="afScreenshotDropzone">
+<div class="afScreenshotIcon" aria-hidden="true"><i class="afScreenshotPhotoIcon"></i></div>
+<div class="afScreenshotTitle">Upload payment proof</div>
+<div class="afScreenshotHint">JPG, PNG or WEBP · Max 5 MB</div>
+<button type="button" id="afScreenshotChoose" class="afScreenshotChoose"><i class="afShotUploadGlyph" aria-hidden="true"></i> Choose screenshot</button>
+</div>
+<div id="afScreenshotSelected" class="afScreenshotSelected" hidden>
+<div class="afScreenshotPreview"><i id="afScreenshotPreviewFallback" class="afScreenshotPhotoIcon" aria-hidden="true"></i><img id="afScreenshotPreview" alt="Selected payment screenshot" hidden></div>
+<div class="afScreenshotMeta"><div class="afScreenshotFilename" id="afScreenshotFilename"></div><div id="afScreenshotAddedStatus" class="afScreenshotAddedStatus" role="status" aria-live="polite"></div></div>
+<div class="afScreenshotActions"><button type="button" id="afScreenshotChange" class="afScreenshotChange">↻ Replace</button><button type="button" id="afScreenshotRemove" class="afScreenshotRemove" aria-label="Remove payment screenshot">×</button></div>
+</div>
+<div id="afScreenshotUploadStatus" class="afScreenshotUploadStatus" role="status" aria-live="polite" hidden><div id="afScreenshotStatusText"></div><div id="afScreenshotProgress" class="afScreenshotProgress" role="progressbar" aria-label="Uploading payment screenshot" hidden></div><button type="button" id="afScreenshotRetry" class="afScreenshotRetry" hidden>Retry upload</button></div>
+</div><p class="note" data-af-customer-message="Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note" data-af-customer-message="Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><button class="btn primary" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" data-af-customer-message="Payment verify hone ke baad aapki game ID par top-up kiya jayega." style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
 <div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF TOP-UPS ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Pehli purchase par sab games aur services par 5% off. Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password *</label><input id="accountSignupPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password *</label><input id="accountConfirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Re-enter your password"></div><p class="note">Account password abhi set karein. Email baad mein verify kar sakte hain. Is device par guest orders aur notifications available rahenge; verified login ke baad rewards aur account-only features unlock honge.</p><button class="btn primary" id="instantSignupBtn" type="button" style="width:100%" onclick="customerInstantSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><p class="note" id="accountAuthMsg" aria-live="polite"></p><button id="afBackToGuest" class="smallBtn afAuthSwitch" style="display:none" type="button" onclick="showCustomerDashboard()">BACK TO GUEST ORDERS</button></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><div id="afVerificationCard" class="paymentInfo" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--gold,#d2a840);border-radius:14px"><h3 id="afVerificationTitle" style="margin:0 0 8px">Email verification pending</h3><p id="afVerificationHelp" class="note"></p><div id="afDeviceGuestActions" style="display:none"><button class="btn primary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('signup')">CREATE ACCOUNT</button><button class="btn secondary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('login')">LOGIN</button><button id="afResendRegistration" class="smallBtn" type="button" style="display:none" onclick="resendGuestRegistration()">RESEND VERIFICATION EMAIL</button></div><div id="afVerifyEmailFields"><div class="field"><label for="afVerifyEmail">Your email</label><input id="afVerifyEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><button id="afVerifySend" class="btn primary" style="width:100%" type="button" onclick="sendProvisionalVerification()">SEND VERIFICATION EMAIL</button></div><div id="afSetPasswordFields" style="display:none"><div class="field"><label for="afFirstPassword">Create password</label><input type="password" id="afFirstPassword" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div><div class="field"><label for="afFirstPasswordAgain">Confirm password</label><input type="password" id="afFirstPasswordAgain" autocomplete="new-password" minlength="8"></div><button class="btn primary" type="button" id="afSetPasswordBtn" style="width:100%" onclick="finishProvisionalPassword()">SAVE PASSWORD</button></div><p class="note" role="status" aria-live="polite" id="afVerificationStatus"></p></div><div id="afGuestClaimCard" class="paymentInfo" style="display:none;margin:12px 0"><b>Guest orders &amp; saved Player IDs</b><p class="note">Link orders and Player IDs from this browser to your verified account, only if they belong to you.</p><button class="smallBtn" type="button" id="afClaimGuestBtn" onclick="claimGuestOrders(false)">LINK GUEST ORDERS &amp; IDs</button><p id="afClaimGuestStatus" class="note" role="status"></p></div><div class="balanceNotice" id="accountCredit" hidden></div><div id="afPermanentProfile"><h3>My Profile</h3>
 <div class="afProfilePhotoEditor">
   <button type="button" class="afProfilePhotoTap" onclick="document.getElementById('accountAvatarFile').click()" aria-label="Choose profile picture">
@@ -1356,7 +1403,7 @@ function addOrderTools(container,o){
  const rows=o.items.map((x,i)=>({p:o.pack_refs?.[i]?catalog.find(p=>p.id===o.pack_refs[i]):catalog.find(p=>p.game===(x.game||'PUBG Mobile')&&p.label===(x.label||x.name)),qty:+x.qty}));
  if(!rows.length||rows.some(r=>!r.p))return toast('Package unavailable. Please select another pack.');
  if(cart.length&&!confirm('Replace current cart with this order at current prices?'))return;
- cart=[];resetPromo(true);schemaCart='';Q('paymentScreenshot').value='';
+ cart=[];resetPromo(true);schemaCart='';afResetScreenshotUploadState();
  for(const {p,qty} of rows){const game=p.game==='PUBG Mobile'?'':p.game;cart.push({id:p.id,game,qty,label:p.label,price:p.price,name:game?game+' - '+p.label:p.label})}
  updateCart();closeAccount();openCart();toast('Current prices · Check details before payment')
  };
@@ -1505,12 +1552,12 @@ let cart=[],promoCode='',directCartBackup=null;
 const money=n=>'Rs. '+Number(n).toLocaleString('en-PK');
 function addItem(id,name,price,game='',label=''){
  if(cart.length&&orderGame()!==game){toast('Har game ka alag order banayein. Pehle cart complete ya empty karein.');return false}
- resetPromo(true);if(!cart.length){byId('checkoutPromo').value='';byId('checkoutPromoStatus').textContent='';byId('paymentScreenshot').value='';schemaCart=''}
+ resetPromo(true);if(!cart.length){byId('checkoutPromo').value='';byId('checkoutPromoStatus').textContent='';afResetScreenshotUploadState();schemaCart=''}
  let found=cart.find(x=>x.id===id);if(found)found.qty++;else cart.push({id,name,price,qty:1,game,label});updateCart();toast(name+' added to cart');return true}
 function buyNow(id,name,price,game='',label=''){
  if(directCartBackup!==null)return;
  directCartBackup=cart;cart=[{id,name,price,qty:1,game,label}];schemaCart='';
- Q('paymentScreenshot').value='';resetPromo(true);checkout();
+ afResetScreenshotUploadState();resetPromo(true);checkout();
 }
 function cartSubtotal(){return cart.reduce((a,x)=>a+x.price*x.qty,0)}function cartCredit(){
  return quoteValid?quotedCredit:Math.min(rewardCash(),Math.max(0,cartSubtotal()-cartBaseDiscount()))
@@ -1838,62 +1885,83 @@ function closeCheckoutError(){const d=Q('afCheckoutError');if(d.open)d.close();c
 let afPreuploadedScreenshotPath='';
 let afPreuploadedScreenshotHash='';
 let afScreenshotUploading=false;
+let afScreenshotVersion=0,afScreenshotPreviewURL='';
+function afScreenshotStatus(kind,message='',retry=false){
+  const status=Q('afScreenshotUploadStatus'),added=Q('afScreenshotAddedStatus');
+  status.hidden=!message;status.className='afScreenshotUploadStatus'+(kind?' '+kind:'');
+  Q('afScreenshotStatusText').textContent=message;
+  Q('afScreenshotProgress').hidden=kind!=='uploading';
+  Q('afScreenshotRetry').hidden=!retry;
+  added.className='afScreenshotAddedStatus'+(kind?' '+kind:'');
+  added.textContent=kind==='success'?'✓ Ready to submit':kind==='uploading'?'Uploading…':kind==='error'?'Upload incomplete':'';
+}
 function afResetScreenshotUploadState(){
+  afScreenshotVersion++;
   afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';afScreenshotUploading=false;
-  const status=document.getElementById('afScreenshotUploadStatus');
-  const added=document.getElementById('afScreenshotAddedStatus');
-  const change=document.getElementById('afScreenshotChange');
-  if(status){status.className='afScreenshotUploadStatus';status.innerHTML='<button type="button" id="afScreenshotChange" class="afScreenshotChange" hidden>📷 Change Payment Screenshot</button>'; }
-  if(added){added.className='afScreenshotAddedStatus';added.textContent='';}
-  if(change){change.hidden=true;change.disabled=false;}
+  const input=Q('paymentScreenshot'),preview=Q('afScreenshotPreview');
+  if(afScreenshotPreviewURL){URL.revokeObjectURL(afScreenshotPreviewURL);afScreenshotPreviewURL='';}
+  preview.hidden=true;preview.removeAttribute('src');Q('afScreenshotPreviewFallback').hidden=false;
+  input.value='';
+  Q('afScreenshotDropzone').hidden=false;Q('afScreenshotSelected').hidden=true;
+  Q('afScreenshotFilename').textContent='';
+  for(const id of ['afScreenshotChoose','afScreenshotChange','afScreenshotRemove','afScreenshotRetry'])Q(id).disabled=false;
+  afScreenshotStatus('');
 }
 function afInitPaymentScreenshotUI(){
-  const input=document.getElementById('paymentScreenshot'),choose=document.getElementById('afScreenshotChoose'),status=document.getElementById('afScreenshotUploadStatus'),added=document.getElementById('afScreenshotAddedStatus'),change=document.getElementById('afScreenshotChange');
-  if(!input||!choose||!status||!added||!change)return;
-  const openPicker=()=>{if(!afScreenshotUploading)input.click()};
-  choose.onclick=openPicker;
-  change.onclick=openPicker;
-  input.onchange=async()=>{
-    afResetScreenshotUploadState();
-    const file=input.files&&input.files[0];
-    if(!file)return;
-    choose.style.display='';
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Sirf JPG, PNG ya WEBP screenshot allowed hai');input.value='';return;}
-    if(file.size>5*1024*1024){toast('Screenshot 5 MB se zyada nahi hona chahiye');input.value='';return;}
-    afScreenshotUploading=true;
-    choose.disabled=true;
-    change.disabled=true;
-    added.className='afScreenshotAddedStatus show';
-    added.textContent='⏳ Adding Screenshot…';
-    status.className='afScreenshotUploadStatus uploading';
-    status.innerHTML='Payment screenshot upload ho raha hai…';
+  const input=Q('paymentScreenshot'),choose=Q('afScreenshotChoose'),change=Q('afScreenshotChange'),remove=Q('afScreenshotRemove'),retry=Q('afScreenshotRetry'),preview=Q('afScreenshotPreview');
+  if(!input||!choose||!change||!remove||!retry||!preview)return;
+  const openPicker=()=>{if(!afScreenshotUploading&&!input.disabled)input.click()};
+  choose.onclick=openPicker;change.onclick=openPicker;
+  remove.onclick=()=>{if(afScreenshotUploading)return;afResetScreenshotUploadState();choose.focus({preventScroll:true})};
+  preview.onerror=()=>{preview.hidden=true;Q('afScreenshotPreviewFallback').hidden=false};
+  function setBusy(busy){
+    afScreenshotUploading=busy;
+    for(const el of [choose,change,remove,retry])el.disabled=busy;
+  }
+  async function uploadSelected(file){
+    if(!file||afScreenshotUploading||input.disabled)return;
+    const version=++afScreenshotVersion;
+    afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';
+    setBusy(true);afScreenshotStatus('uploading','Payment screenshot upload ho raha hai…');
     try{
-      afPreuploadedScreenshotHash=await imageDigest(file);
+      const hash=await imageDigest(file);
+      if(version!==afScreenshotVersion)return;
       const safeExt=file.type==='image/png'?'png':(file.type==='image/webp'?'webp':'jpg');
       const uniquePart=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(Date.now()+'-'+Math.random().toString(36).slice(2));
-      afPreuploadedScreenshotPath='multigame/'+uniquePart+'.'+safeExt;
-      const {error}=await supabaseClient.storage.from('Screenshot').upload(afPreuploadedScreenshotPath,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+      const path='multigame/'+uniquePart+'.'+safeExt;
+      const {error}=await supabaseClient.storage.from('Screenshot').upload(path,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+      if(version!==afScreenshotVersion)return;
       if(error)throw new Error(error.message);
-      added.className='afScreenshotAddedStatus show';
-      added.textContent='✓ Screenshot Added';
-      choose.style.display='none';
-      status.className='afScreenshotUploadStatus';
-      status.innerHTML='<button type="button" id="afScreenshotChange" class="afScreenshotChange">📷 Change Payment Screenshot</button>';
-      document.getElementById('afScreenshotChange').onclick=openPicker;
+      afPreuploadedScreenshotPath=path;afPreuploadedScreenshotHash=hash;
+      afScreenshotStatus('success');
     }catch(err){
+      if(version!==afScreenshotVersion)return;
       afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';
-      added.className='afScreenshotAddedStatus show';
-      added.textContent='❌ Upload failed';
-      status.className='afScreenshotUploadStatus error';
-      status.innerHTML='';
+      afScreenshotStatus('error','Upload failed. Internet connection check karein aur retry karein. Payment dobara na bhejein.',true);
       console.warn('Payment screenshot pre-upload failed',err);
     }finally{
-      afScreenshotUploading=false;
-      choose.disabled=false;
-      const currentChange=document.getElementById('afScreenshotChange');
-      if(currentChange)currentChange.disabled=false;
+      if(version===afScreenshotVersion)setBusy(false);
     }
+  }
+  input.onchange=()=>{
+    const file=input.files&&input.files[0];
+    if(!file){afResetScreenshotUploadState();return;}
+    afScreenshotVersion++;
+    afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';
+    if(afScreenshotPreviewURL){URL.revokeObjectURL(afScreenshotPreviewURL);afScreenshotPreviewURL='';}
+    preview.hidden=true;preview.removeAttribute('src');Q('afScreenshotPreviewFallback').hidden=false;
+    let invalid='';
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type))invalid='Sirf JPG, PNG ya WEBP screenshot allowed hai';
+    else if(file.size>5*1024*1024)invalid='Screenshot 5 MB se zyada nahi hona chahiye';
+    else if(!file.size)invalid='Screenshot empty hai. Dobara select karein.';
+    if(invalid){afResetScreenshotUploadState();afScreenshotStatus('error',invalid);return;}
+    Q('afScreenshotFilename').textContent=file.name;
+    try{afScreenshotPreviewURL=URL.createObjectURL(file);preview.src=afScreenshotPreviewURL;preview.hidden=false;Q('afScreenshotPreviewFallback').hidden=true;}catch(_){}
+    Q('afScreenshotSelected').hidden=false;Q('afScreenshotDropzone').hidden=true;
+    uploadSelected(file);
   };
+  retry.onclick=()=>uploadSelected(input.files&&input.files[0]);
+  input.addEventListener('invalid',e=>{if(input.disabled)return;e.preventDefault();afScreenshotStatus('error','Pehle payment screenshot select karein.');choose.focus({preventScroll:true});choose.scrollIntoView({block:'nearest'});});
 }
 async function submitOrder(e){
   e.preventDefault();
@@ -1932,7 +2000,8 @@ async function submitOrder(e){
 
   if(customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)){toast('Valid email address enter karein');document.getElementById('customerEmail').focus();return}
   if(!free){
-  if(!screenshot || !afPreuploadedScreenshotPath){toast('Pehle Payment Screenshot add karein');return}
+  if(afScreenshotUploading){toast('Payment screenshot upload complete hone dein');return}
+  if(!screenshot || !afPreuploadedScreenshotPath){if(screenshot)afScreenshotStatus('error','Screenshot upload complete nahi hua. Retry upload karein.',true);else toast('Pehle Payment Screenshot add karein');return}
   const allowedTypes=['image/jpeg','image/png','image/webp'];
   if(!allowedTypes.includes(screenshot.type)){
     toast('Sirf JPG, PNG ya WEBP screenshot allowed hai');return;
@@ -2019,6 +2088,7 @@ async function submitOrder(e){
     }
 
     const directPurchase=directCartBackup!==null;
+    afResetScreenshotUploadState();
     closeCheckout();
     if(!directPurchase){cart=[];resetPromo(true);try{localStorage.removeItem('afstore_cart');}catch(_){}}
     updateCart();
@@ -2031,6 +2101,8 @@ async function submitOrder(e){
     console.error(err);
     if(uploadedPath){
       try{await supabaseClient.storage.from('Screenshot').remove([uploadedPath]);}catch(_){}
+      afPreuploadedScreenshotPath='';afPreuploadedScreenshotHash='';
+      afScreenshotStatus('error','Order complete nahi hua. Screenshot retry karein. Payment dobara na bhejein.',true);
     }
     byId('checkoutModal').inert=false;
     showCheckoutError(err);
