@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aftopups.adminapp",
+      "sha256_cert_fingerprints": [
+        "18:1E:32:F2:82:45:6B:99:AD:9C:B0:9B:34:3A:DA:B9:0C:B7:D2:B1:D8:0D:CE:80:3C:CD:C6:B3:A6:7E:8D:BE"
+      ]
+    }
+  }
+]
