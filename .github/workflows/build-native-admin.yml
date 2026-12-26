@@ -1,0 +1,452 @@
+name: Build standalone AF TOP-UPS Admin
+on:
+  push:
+    branches: [android-admin-native]
+    paths: ['.github/workflows/build-native-admin.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Create native Android app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p native-admin/app/src/main/java/com/aftopups/adminapp native-admin/app/src/main/res/drawable-nodpi native-admin/out
+          cp favicon.png native-admin/app/src/main/res/drawable-nodpi/af_logo.png
+          cat > native-admin/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'AF TOP-UPS Admin'
+          include ':app'
+          EOF
+          cat > native-admin/gradle.properties <<'EOF'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          EOF
+          cat > native-admin/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.10.1' }
+          android {
+            namespace 'com.aftopups.adminapp'
+            compileSdk 36
+            defaultConfig {
+              applicationId 'com.aftopups.adminapp'
+              minSdk 23
+              targetSdk 35
+              versionCode 2
+              versionName '2.0.0'
+            }
+            buildTypes { release { minifyEnabled false } }
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+          }
+          dependencies {
+            implementation 'androidx.webkit:webkit:1.14.0'
+            implementation 'androidx.credentials:credentials:1.6.0-beta02'
+            implementation 'androidx.credentials:credentials-play-services-auth:1.6.0-beta02'
+          }
+          EOF
+          cat > native-admin/app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+            <application android:label="AF TOP-UPS Admin" android:icon="@drawable/af_logo"
+              android:allowBackup="false" android:usesCleartextTraffic="false"
+              android:theme="@android:style/Theme.Material.NoActionBar"
+              android:enableOnBackInvokedCallback="false">
+              <activity android:name=".MainActivity" android:exported="true"
+                 android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+                 android:windowSoftInputMode="adjustResize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > native-admin/app/src/main/java/com/aftopups/adminapp/MainActivity.java <<'JAVA'
+          package com.aftopups.adminapp;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.ActivityNotFoundException;
+          import android.content.ClipData;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.content.res.Configuration;
+          import android.graphics.Color;
+          import android.graphics.Insets;
+          import android.graphics.Typeface;
+          import android.net.Uri;
+          import android.net.http.SslError;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Message;
+          import android.provider.OpenableColumns;
+          import android.util.Base64;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.WindowInsets;
+          import android.webkit.CookieManager;
+          import android.webkit.PermissionRequest;
+          import android.webkit.SslErrorHandler;
+          import android.webkit.URLUtil;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Button;
+          import android.widget.FrameLayout;
+          import android.widget.ImageView;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import androidx.webkit.WebViewCompat;
+          import androidx.webkit.WebViewFeature;
+          import androidx.webkit.WebSettingsCompat;
+          import org.json.JSONObject;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.net.URL;
+          import java.util.Arrays;
+          import java.util.HashSet;
+          import java.util.ArrayList;
+          import java.util.UUID;
+          import java.util.Locale;
+          import javax.net.ssl.HttpsURLConnection;
+
+          public final class MainActivity extends Activity {
+            private static final String ADMIN = "https://www.aftopups.com/admin.html";
+            private static final String STORAGE_HOST = "exeafeygfhvgqoapqipl.supabase.co";
+            private static final int DARK = Color.rgb(12,12,13);
+            private static final int GOLD = Color.rgb(245,192,63);
+            private static final int PICK_FILE=2001, SAVE_FILE=2002, AUDIO=2003;
+            private static final long MAX_DOWNLOAD=25L*1024*1024;
+            private static final int MAX_BLOB=12*1024*1024;
+            private FrameLayout root;
+            private LinearLayout cover;
+            private ProgressBar progress;
+            private TextView coverText;
+            private Button retry;
+            private WebView web;
+            private ValueCallback<Uri[]> uploadCallback;
+            private PermissionRequest micRequest;
+            private boolean loadFailed, blobBridge;
+            private String blobToken, blobName, blobMime;
+            private SaveJob pendingSave;
+            private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+            private void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
+            private boolean safeHttps(Uri u){
+              return u!=null&&"https".equalsIgnoreCase(u.getScheme())&&u.getUserInfo()==null
+                &&(u.getPort()==-1||u.getPort()==443)&&u.getHost()!=null;
+            }
+            private boolean own(Uri u){
+              if(!safeHttps(u))return false;
+              String h=u.getHost().toLowerCase(Locale.ROOT);
+              return h.equals("aftopups.com")||h.equals("www.aftopups.com");
+            }
+            private boolean signed(Uri u){
+              return safeHttps(u)&&STORAGE_HOST.equalsIgnoreCase(u.getHost())&&u.getPath()!=null
+                &&u.getPath().startsWith("/storage/v1/object/sign/");
+            }
+
+            @Override public void onCreate(Bundle state){
+              super.onCreate(state);
+              getWindow().setStatusBarColor(DARK);
+              getWindow().setNavigationBarColor(DARK);
+              root=new FrameLayout(this); root.setBackgroundColor(DARK);
+              root.setOnApplyWindowInsetsListener((v,insets)->{
+                if(Build.VERSION.SDK_INT>=30){
+                  Insets p=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                  v.setPadding(p.left,p.top,p.right,p.bottom);
+                }else{
+                  v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
+                }
+                return insets;
+              });
+              if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
+              setContentView(root);
+              makeCover();
+              try{
+                web=new WebView(this);
+                root.addView(web,0,new FrameLayout.LayoutParams(-1,-1));
+                web.setBackgroundColor(DARK);
+                setupWebView();
+                root.requestApplyInsets();
+                if(state==null||web.restoreState(state)==null)web.loadUrl(ADMIN);
+              }catch(RuntimeException e){
+                showFailure("Android System WebView unavailable. Update it from Google Play, then retry.");
+              }
+            }
+            private void makeCover(){
+              cover=new LinearLayout(this);cover.setOrientation(LinearLayout.VERTICAL);cover.setGravity(Gravity.CENTER);
+              cover.setPadding(dp(25),dp(28),dp(25),dp(28));cover.setBackgroundColor(DARK);
+              ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.af_logo);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+              logo.setContentDescription("AF TOP-UPS");cover.addView(logo,new LinearLayout.LayoutParams(dp(104),dp(104)));
+              TextView title=new TextView(this);title.setText("AF TOP-UPS ADMIN");title.setTextSize(22);title.setGravity(Gravity.CENTER);title.setTextColor(GOLD);title.setTypeface(null,Typeface.BOLD);
+              LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(22);cover.addView(title,tp);
+              coverText=new TextView(this);coverText.setText("Opening secure admin panel…");coverText.setGravity(Gravity.CENTER);coverText.setTextColor(Color.WHITE);coverText.setTextSize(14);
+              LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(14);cover.addView(coverText,cp);
+              retry=new Button(this);retry.setText("TRY AGAIN");retry.setVisibility(View.GONE);retry.setOnClickListener(v->{if(web==null){recreate();return;}loadFailed=false;retry.setVisibility(View.GONE);coverText.setText("Connecting…");web.loadUrl(ADMIN);});
+              LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(54));rp.topMargin=dp(16);cover.addView(retry,rp);
+              root.addView(cover,new FrameLayout.LayoutParams(-1,-1));
+              progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);
+              progress.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));
+              FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(-1,dp(3),Gravity.TOP);root.addView(progress,pp);
+            }
+            private void showFailure(String message){
+              loadFailed=true;progress.setVisibility(View.GONE);coverText.setText(message);cover.setVisibility(View.VISIBLE);retry.setVisibility(View.VISIBLE);
+            }
+            private void setupWebView(){
+              WebView.setWebContentsDebuggingEnabled(false);
+              WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
+              s.setDatabaseEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+              s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
+              s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+              s.setSupportMultipleWindows(true);s.setJavaScriptCanOpenWindowsAutomatically(false);
+              s.setMediaPlaybackRequiresUserGesture(true);
+              s.setUseWideViewPort(true);s.setLoadWithOverviewMode(true);s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
+              CookieManager cookies=CookieManager.getInstance();cookies.setAcceptCookie(true);cookies.setAcceptThirdPartyCookies(web,false);
+              if(Build.VERSION.SDK_INT>=26)s.setSafeBrowsingEnabled(true);
+              try{
+                if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION))
+                  WebSettingsCompat.setWebAuthenticationSupport(s,WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP);
+              }catch(RuntimeException ex){ android.util.Log.w("AFAdmin","WebAuthn unavailable; password login remains available"); }
+              try{
+                blobBridge=WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER);
+                if(blobBridge)WebViewCompat.addWebMessageListener(web,"AFNativeDownload",
+                    new HashSet<>(Arrays.asList("https://aftopups.com","https://www.aftopups.com")),
+                    (view,msg,sourceOrigin,isMainFrame,reply)->{
+                      if(!isMainFrame||!own(sourceOrigin)||blobToken==null)return;
+                      try{
+                        String raw=msg.getData();if(raw==null||raw.length()>MAX_BLOB*1.4+1024)return;
+                        JSONObject json=new JSONObject(raw);
+                        if(!blobToken.equals(json.optString("token")))return;
+                        blobToken=null;
+                        if(json.has("error")){toast("File could not be saved.");return;}
+                        byte[] bytes=Base64.decode(json.getString("data"),Base64.DEFAULT);
+                        if(bytes.length>MAX_BLOB){toast("File is too large.");return;}
+                        beginSave(new SaveJob(null,bytes,blobName,blobMime));
+                      }catch(Exception e){blobToken=null;toast("Unable to export the file.");}
+                    });
+              }catch(RuntimeException e){blobBridge=false;}
+              web.setWebViewClient(new WebViewClient(){
+                @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
+                  if(!req.isForMainFrame())return false;
+                  return route(req.getUrl(),req.hasGesture());
+                }
+                @Override public boolean shouldOverrideUrlLoading(WebView v,String url){return route(Uri.parse(url),true);}
+                @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap b){
+                  if(own(Uri.parse(url))){loadFailed=false;progress.setVisibility(View.VISIBLE);progress.setProgress(5);}
+                }
+                @Override public void onPageFinished(WebView v,String url){
+                  if(!loadFailed&&own(Uri.parse(url))){cover.setVisibility(View.GONE);progress.setVisibility(View.GONE);}
+                  CookieManager.getInstance().flush();
+                }
+                @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError error){
+                  if(req.isForMainFrame())showFailure("Internet connection unavailable. Check Wi-Fi or mobile data and try again.");
+                }
+                @Override public void onReceivedHttpError(WebView v,WebResourceRequest req,WebResourceResponse error){
+                  if(req.isForMainFrame()&&error.getStatusCode()>=400)showFailure("Admin panel could not load ("+error.getStatusCode()+"). Try again.");
+                }
+                @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError error){
+                  handler.cancel();showFailure("Secure connection could not be verified. Do not enter your login details until the connection is restored.");
+                }
+                @Override public boolean onRenderProcessGone(WebView v,android.webkit.RenderProcessGoneDetail detail){
+                  root.removeView(v);v.destroy();web=null;showFailure("WebView restarted. Tap Try Again.");return true;
+                }
+              });
+              web.setWebChromeClient(new WebChromeClient(){
+                @Override public void onProgressChanged(WebView v,int n){if(!loadFailed){progress.setProgress(n);progress.setVisibility(n>=100?View.GONE:View.VISIBLE);}}
+                @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> callback,FileChooserParams params){
+                  if(!own(Uri.parse(v.getUrl()==null?"":v.getUrl()))){callback.onReceiveValue(null);return true;}
+                  if(uploadCallback!=null)uploadCallback.onReceiveValue(null);
+                  uploadCallback=callback;
+                  Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                  ArrayList<String> types=new ArrayList<>();
+                  for(String t:params.getAcceptTypes())if(t!=null&&t.matches("[a-zA-Z0-9.+_-]+/[a-zA-Z0-9.+_*_-]+"))types.add(t);
+                  if(types.size()==1)pick.setType(types.get(0));else if(!types.isEmpty())pick.putExtra(Intent.EXTRA_MIME_TYPES,types.toArray(new String[0]));
+                  pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+                  pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  try{startActivityForResult(pick,PICK_FILE);}catch(ActivityNotFoundException e){uploadCallback.onReceiveValue(null);uploadCallback=null;toast("No file picker is available.");}
+                  return true;
+                }
+                @Override public void onPermissionRequest(PermissionRequest request){
+                  runOnUiThread(()->{
+                    if(!own(request.getOrigin())||!Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){request.deny();return;}
+                    if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                    else{
+                      if(micRequest!=null)micRequest.deny();
+                      micRequest=request;
+                      requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},AUDIO);
+                    }
+                  });
+                }
+                @Override public void onPermissionRequestCanceled(PermissionRequest request){runOnUiThread(()->{if(micRequest==request)micRequest=null;});}
+                @Override public boolean onCreateWindow(WebView source,boolean dialog,boolean userGesture,Message resultMsg){
+                  if(!userGesture)return false;
+                  final WebView popup=new WebView(MainActivity.this);
+                  popup.getSettings().setJavaScriptEnabled(false);
+                  popup.setWebViewClient(new WebViewClient(){
+                    @Override public boolean shouldOverrideUrlLoading(WebView child,WebResourceRequest req){handle(req.getUrl());return true;}
+                    @Override public boolean shouldOverrideUrlLoading(WebView child,String url){handle(Uri.parse(url));return true;}
+                    private void handle(Uri u){
+                      if(own(u))web.loadUrl(u.toString());else route(u,true);
+                      popup.postDelayed(()->popup.destroy(),100);
+                    }
+                  });
+                  WebView.WebViewTransport transport=(WebView.WebViewTransport)resultMsg.obj;transport.setWebView(popup);resultMsg.sendToTarget();return true;
+                }
+              });
+              web.setDownloadListener((url,agent,disposition,mime,length)->{
+                Uri u=Uri.parse(url);
+                String filename=URLUtil.guessFileName(url,disposition,mime);
+                if(url.startsWith("blob:https://aftopups.com/")||url.startsWith("blob:https://www.aftopups.com/"))exportBlob(url,filename,mime);
+                else if(own(u)||signed(u))beginSave(new SaveJob(url,null,filename,mime));
+                else toast("External download blocked.");
+              });
+            }
+
+            private boolean route(Uri u,boolean userGesture){
+              if(own(u))return false;
+              if(signed(u)){if(userGesture)beginSave(new SaveJob(u.toString(),null,"AF-attachment",null));return true;}
+              if(userGesture&&(safeHttps(u)||"mailto".equalsIgnoreCase(u.getScheme())||"tel".equalsIgnoreCase(u.getScheme()))){
+                new AlertDialog.Builder(this).setTitle("Open external link?")
+                  .setMessage("This link will leave the AF TOP-UPS Admin app.")
+                  .setNegativeButton("Cancel",null).setPositiveButton("Open",(d,w)->{
+                    try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(ActivityNotFoundException ex){toast("No app can open this link.");}
+                  }).show();
+              }
+              return true;
+            }
+            private void exportBlob(String url,String name,String type){
+              if(!blobBridge){toast("Update Android System WebView to export this file.");return;}
+              if(blobToken!=null||pendingSave!=null){toast("Finish the current download first.");return;}
+              blobToken=UUID.randomUUID().toString();blobName=name;blobMime=type;
+              String token=blobToken;
+              String js="(async()=>{const token="+JSONObject.quote(token)+";try{const res=await fetch("+JSONObject.quote(url)+");const b=await res.blob();if(b.size>"+MAX_BLOB+")throw Error('too large');const r=new FileReader();r.onload=()=>AFNativeDownload.postMessage(JSON.stringify({token,data:String(r.result).split(',')[1]}));r.onerror=()=>AFNativeDownload.postMessage(JSON.stringify({token,error:true}));r.readAsDataURL(b)}catch(e){AFNativeDownload.postMessage(JSON.stringify({token,error:true}))}})()";
+              web.evaluateJavascript(js,null);web.postDelayed(()->{if(token.equals(blobToken)){blobToken=null;toast("Download timed out.");}},20000);
+            }
+            private static String cleanName(String s){
+              if(s==null)s="AF-download";
+              s=s.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").trim();
+              return s.isEmpty()?"AF-download":s.substring(0,Math.min(100,s.length()));
+            }
+            private static final class SaveJob{
+              final String url,name,mime;final byte[] bytes;
+              SaveJob(String u,byte[] b,String n,String m){url=u;bytes=b;name=cleanName(n);mime=(m==null||m.isEmpty())?"application/octet-stream":m;}
+            }
+            private void beginSave(SaveJob job){
+              if(pendingSave!=null){toast("Finish the current download first.");return;}
+              pendingSave=job;
+              Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(job.mime).putExtra(Intent.EXTRA_TITLE,job.name);
+              try{startActivityForResult(save,SAVE_FILE);}catch(ActivityNotFoundException e){pendingSave=null;toast("No file saving app is available.");}
+            }
+            private boolean selectedUri(Uri u){
+              return u!=null&&"content".equals(u.getScheme())&&u.getAuthority()!=null&&!u.getAuthority().startsWith(getPackageName());
+            }
+            @Override protected void onActivityResult(int req,int result,Intent data){
+              super.onActivityResult(req,result,data);
+              if(req==PICK_FILE){
+                ValueCallback<Uri[]> callback=uploadCallback;uploadCallback=null;
+                if(callback==null)return;
+                ArrayList<Uri> uris=new ArrayList<>();
+                if(result==RESULT_OK&&data!=null){
+                  ClipData clips=data.getClipData();
+                  if(clips!=null){for(int i=0;i<Math.min(clips.getItemCount(),20);i++){Uri u=clips.getItemAt(i).getUri();if(selectedUri(u))uris.add(u);}}
+                  else if(selectedUri(data.getData()))uris.add(data.getData());
+                }
+                callback.onReceiveValue(uris.isEmpty()?null:uris.toArray(new Uri[0]));
+              }else if(req==SAVE_FILE){
+                SaveJob job=pendingSave;pendingSave=null;
+                Uri dest=data==null?null:data.getData();
+                if(result==RESULT_OK&&job!=null&&selectedUri(dest)){
+                  new Thread(()->save(job,dest),"AF-Admin-Download").start();
+                }
+              }
+            }
+            private void save(SaveJob job,Uri dest){
+              HttpsURLConnection conn=null;
+              try{
+                InputStream input;
+                if(job.bytes!=null)input=new java.io.ByteArrayInputStream(job.bytes);
+                else{
+                  Uri u=Uri.parse(job.url);if(!own(u)&&!signed(u))throw new java.io.IOException("URL not allowed");
+                  conn=(HttpsURLConnection)new URL(job.url).openConnection();conn.setConnectTimeout(15000);conn.setReadTimeout(30000);conn.setInstanceFollowRedirects(false);
+                  if(conn.getResponseCode()!=200||(conn.getContentLengthLong()>MAX_DOWNLOAD))throw new java.io.IOException("Download failed");
+                  input=conn.getInputStream();
+                }
+                try(InputStream in=input;OutputStream out=getContentResolver().openOutputStream(dest,"w")){
+                  if(out==null)throw new java.io.IOException("File unavailable");byte[] buffer=new byte[8192];long total=0;int n;
+                  while((n=in.read(buffer))!=-1){total+=n;if(total>MAX_DOWNLOAD)throw new java.io.IOException("File too large");out.write(buffer,0,n);}
+                }
+                runOnUiThread(()->toast("File saved successfully."));
+              }catch(Exception e){runOnUiThread(()->toast("Download failed. Please retry."));}
+              finally{if(conn!=null)conn.disconnect();}
+            }
+            @Override public void onRequestPermissionsResult(int req,String[] permissions,int[] results){
+              super.onRequestPermissionsResult(req,permissions,results);
+              if(req==AUDIO&&micRequest!=null){
+                PermissionRequest p=micRequest;micRequest=null;
+                if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED&&own(p.getOrigin()))p.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else p.deny();
+              }
+            }
+            @Override public void onBackPressed(){
+              if(web!=null&&web.canGoBack()){web.goBack();return;}
+              super.onBackPressed();
+            }
+            @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);super.onSaveInstanceState(out);}
+            @Override public void onConfigurationChanged(Configuration cfg){super.onConfigurationChanged(cfg);root.requestApplyInsets();}
+            @Override protected void onPause(){super.onPause();if(web!=null){web.onPause();CookieManager.getInstance().flush();}}
+            @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
+            @Override protected void onDestroy(){
+              if(uploadCallback!=null)uploadCallback.onReceiveValue(null);
+              if(micRequest!=null)micRequest.deny();
+              if(web!=null){root.removeView(web);web.stopLoading();web.destroy();web=null;}
+              super.onDestroy();
+            }
+          }
+          JAVA
+      - name: Compile release and package signing tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"
+          test -f "$SDK/platforms/android-36/android.jar" || sdkmanager "platforms;android-36"
+          gradle -p native-admin --no-daemon :app:assembleRelease
+          BT="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          cp native-admin/app/build/outputs/apk/release/app-release-unsigned.apk native-admin/out/AF-TOP-UPS-Admin-unsigned.apk
+          cp "$BT/lib/apksigner.jar" native-admin/out/apksigner.jar
+          "$BT/aapt" dump badging native-admin/out/AF-TOP-UPS-Admin-unsigned.apk | tee native-admin/out/build-info.txt
+          "$BT/zipalign" -c -p 4 native-admin/out/AF-TOP-UPS-Admin-unsigned.apk
+          unzip -t native-admin/out/AF-TOP-UPS-Admin-unsigned.apk
+          sha256sum native-admin/out/AF-TOP-UPS-Admin-unsigned.apk native-admin/out/apksigner.jar | tee -a native-admin/out/build-info.txt
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AF-TOP-UPS-Native-Admin-build
+          path: native-admin/out/
+          retention-days: 14
+          if-no-files-found: error
