@@ -700,7 +700,7 @@ body.light .afScreenshotViewerBody{background:#f3efe6}
 #afTrackingDenied .afTrackOK{width:100%;min-height:46px;border:0;border-radius:12px;background:linear-gradient(110deg,#ffe18a,#e4aa1d);font-weight:900;color:#211600;cursor:pointer}
 body.light #afTrackingDenied .afErrorSymbol{background:#fff0ee;color:#a52832;border-color:#d99c99}
 .afPublicTrack{padding:20px;border:1px solid var(--line);border-radius:15px;background:var(--panel2);text-align:center}.afPublicTrackLabel{font-size:11px;font-weight:850;letter-spacing:1px;color:var(--gold2)}.afPublicTrack h3{font-size:21px;margin:12px 0}.afPublicTrackStatus{padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--gold2);font-weight:800}.afPublicTrack p{font-size:12px;color:var(--muted);margin:13px 0 0}
-</style></head>
+.afPublicTrackingNotice{margin:0 0 13px;display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--gold2)}.afPublicTrackingNotice span{font-weight:850;font-size:12px}.afPublicTrackingNotice small{font-size:12px;color:var(--muted)}</style></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
@@ -2481,19 +2481,20 @@ function renderTrackResult(o){
       ${o.approved_at?`<div class="metaBox"><b>PAYMENT APPROVED</b><span>${fmtDate(o.approved_at)}</span></div>`:''}
       ${o.delivered_at?`<div class="metaBox"><b>${escapeHtml(info.done)}</b><span>${fmtDate(o.delivered_at)}</span></div>`:''}
     </div>
-    ${approved?`<div class="receiptActions"><button class="btn primary" onclick='openReceipt(${escapeHtml(JSON.stringify(o))})'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='printReceipt(${escapeHtml(JSON.stringify(o))})'>⬇ DOWNLOAD PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order Number par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
+    ${approved?`<div class="receiptActions"><button class="btn primary" onclick='afOpenTrackedReceipt(${escapeHtml(JSON.stringify(o.order_number))},false)'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='afOpenTrackedReceipt(${escapeHtml(JSON.stringify(o.order_number))},true)'>⬇ DOWNLOAD PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order Number par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
   </div>`;
 }
 function escapeHtml(v){
   return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
-let afRefundWatchTimer=null,afRefundWatchOrder='',afTrackingGeneration=0,afTrackingAttempt=0;
+let afRefundWatchTimer=null,afRefundWatchOrder='',afTrackingGeneration=0,afTrackingAttempt=0,afRenderedTrackingAccess='',afRenderedTrackingOrder='';
 async function requestRefundNotifications(){
   if(!('Notification' in window))return;
   if(Notification.permission==='default'){try{await Notification.requestPermission()}catch(_){}}
 }
 function afStopTracking(){afTrackingGeneration++;afRefundWatchOrder='';if(afRefundWatchTimer)clearInterval(afRefundWatchTimer);afRefundWatchTimer=null}
 function afClearTrackDetails(){
+  afRenderedTrackingAccess='';afRenderedTrackingOrder='';
   closeReceipt();closeRejectPopup();
   for(const id of ['receiptBody','receiptNo','afRejectDetails','afRejectReason'])if(Q(id))Q(id).textContent='';
   for(const id of ['afRefundCompletePopup','afRefundRejectPopup'])Q(id)?.remove();
@@ -2515,13 +2516,29 @@ async function fetchTrackingAccess(orderNo){
     return data;
   }catch(_){return {access:'error'}}
 }
+async function afOpenTrackedReceipt(orderNo,download){
+ const generation=afTrackingGeneration,uid=afCurrentUser?.id||'';
+ const access=await fetchTrackingAccess(orderNo);
+ if(generation!==afTrackingGeneration||uid!==(afCurrentUser?.id||''))return;
+ if(!['owner','public'].includes(access.access)||!access.order){afRenderTracking(access,orderNo,true);if(access.access==='denied')afStopTracking();return}
+ const o=access.order;
+ if(!Object.prototype.hasOwnProperty.call(o,'items')||!['approved','delivered'].includes(o.status)){toast('Receipt abhi available nahi hai.');return}
+ if(typeof o.items==='string'){try{o.items=JSON.parse(o.items)}catch(_){o.items=[]}}
+ if(download)printReceipt(o);else openReceipt(o);
+}
 function renderPublicTrack(o){
-  const label={pending:'Order Received',approved:'Payment Approved',delivered:'Top-Up Delivered',rejected:'Order Rejected'}[o.status]||'Order status unavailable';
-  return '<div class="afPublicTrack"><span class="afPublicTrackLabel">PUBLIC TRACKING · STATUS ONLY</span><h3>'+escapeHtml(o.order_number)+'</h3><div class="afPublicTrackStatus">'+escapeHtml(label)+'</div><p>'+(urdu?'Customer ki private details sirf order owner dekh sakta hai.':'Private order details are available only to the order owner.')+'</p></div>';
+  // Keep a status-only fallback during deployment; never invent receipt details.
+  if(!Object.prototype.hasOwnProperty.call(o,'items')){
+    const label={pending:'Order Received',approved:'Payment Approved',delivered:'Top-Up Delivered',rejected:'Order Rejected'}[o.status]||'Order status unavailable';
+    return '<div class="afPublicTrack"><span class="afPublicTrackLabel">PUBLIC TRACKING</span><h3>'+escapeHtml(o.order_number)+'</h3><div class="afPublicTrackStatus">'+escapeHtml(label)+'</div></div>';
+  }
+  return '<div class="afPublicTrackingNotice"><span>🌐 PUBLIC TRACKING</span><small>'+(urdu?'Admin ne is order ki tracking aur receipt public ki hai.':'Order details and receipt shared by AF TOP-UPS.')+'</small></div>'+renderTrackResult(o);
 }
 function afRenderTracking(data,orderNo,showDenied){
   const result=Q('trackResult');
   if(data.access==='owner'&&data.order){
+    if(afRenderedTrackingAccess!=='owner'||afRenderedTrackingOrder!==data.order.order_number)afClearTrackDetails();
+    afRenderedTrackingAccess='owner';afRenderedTrackingOrder=data.order.order_number;
     const o=data.order;
     try{if(typeof o.items==='string')o.items=JSON.parse(o.items||'[]')}catch(_){o.items=[]}
     result.innerHTML=renderTrackResult(o);
@@ -2535,8 +2552,19 @@ function afRenderTracking(data,orderNo,showDenied){
     if(o.status==='rejected')showRejectPopupOnce(o);
     return true;
   }
+  if(data.access==='public'&&data.order){
+    const o=data.order;
+    if(afRenderedTrackingAccess!=='public'||afRenderedTrackingOrder!==o.order_number)afClearTrackDetails();
+    afRenderedTrackingAccess='public';afRenderedTrackingOrder=o.order_number;
+    result.innerHTML=renderPublicTrack(o);
+    // Update the open receipt if the shared order changes, but do not close it every poll.
+    if(Q('receiptModal')?.classList.contains('open')&&Q('receiptNo').textContent===o.order_number){
+      if(!['approved','delivered'].includes(o.status)){closeReceipt();Q('receiptBody').textContent='';Q('receiptNo').textContent=''}
+      else if(Object.prototype.hasOwnProperty.call(o,'items')&&!receiptPdfBusy&&Q('receiptBody').innerHTML!==receiptHtml(o))Q('receiptBody').innerHTML=receiptHtml(o);
+    }
+    return true;
+  }
   afClearTrackDetails();
-  if(data.access==='public'&&data.order){result.innerHTML=renderPublicTrack(data.order);return true}
   if(data.access==='denied'){
     result.innerHTML='<div class="trackEmpty">'+(urdu?'Is order ko track karne ki ijazat nahi hai.':'You do not have access to track this order.')+'</div>';
     if(showDenied)afShowTrackingDenied();
