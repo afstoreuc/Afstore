@@ -195,8 +195,8 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
   <div class="brand">AF <span>TOP-UPS</span> <small style="color:var(--soft,#777);font-size:11px">ADMIN</small></div>
   <div class="navRight">
     <button id="adminIdentity" class="adminName" aria-label="Profile and menu" onclick="event.stopPropagation();toggleAdminMenu()">ADMIN</button>
-    <button type="button" class="btn" id="alertBell" aria-expanded="false" aria-controls="alertList" aria-label="Order notifications" onclick="toggleAlerts()">🔔<span id="alertCount" hidden></span></button>
-    <div id="alertList" class="menuPanel hidden"><div class="alertHead"><strong>Order notifications</strong><button class="btn" onclick="readAlerts()">Mark all read</button></div><div id="alertRows"></div></div>
+    <button type="button" class="btn" id="alertBell" aria-expanded="false" aria-controls="alertList" aria-label="Admin notifications" onclick="toggleAlerts()">🔔<span id="alertCount" hidden></span></button>
+    <div id="alertList" class="menuPanel hidden"><div class="alertHead"><strong>Admin Notifications</strong><button class="btn" onclick="readAlerts()">Mark all read</button></div><div id="alertRows"></div></div>
     <div id="alertToast" class="hidden" role="status" aria-live="polite"></div>
     <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Admin menu" aria-controls="adminMenu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
     <div id="adminMenu" class="menuPanel hidden">
@@ -498,6 +498,7 @@ async function launchPanel(){
   opMenu();const linked=new URLSearchParams(location.search).get('order');
   if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
   opsTab(access.report?'Overview':'Tickets').catch(e=>console.warn('Panel section load:',e));
+  if(access.admin)startAdminExtraNotifications();
  }catch(e){console.error('Admin panel launch:',e);showLogin(e?.message||'Admin panel load nahi ho saka.')}
 }
 async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
@@ -636,7 +637,7 @@ async function opsTab(t,focusId=""){
 }
 function showAdminSettings(){
  if(!access.admin)return;
- pl().innerHTML='<div class="box"><h2>Admin Panel Settings</h2><small>Device preferences and login security.</small><div class="afSettingRows">'+button('Theme · '+(document.documentElement.classList.contains('day')?'Light':'Dark'),'switchTheme();showAdminSettings()')+button('Order sound · '+(soundOn?'ON':'OFF'),'toggleSound();showAdminSettings()')+button('Background alerts · '+(phoneAlerts?'ON':'OFF'),'phoneToggle().then(showAdminSettings)')+button('Install Admin App','installAdminApp()')+button('Security / Passkeys',"opsTab('Security')")+button('Special Offer Banner',"opsTab('Special Offer Banner')")+'</div></div>';
+ pl().innerHTML='<div class="box"><h2>Admin Panel Settings</h2><small>Device preferences and login security.</small><div class="afSettingRows">'+button('Theme · '+(document.documentElement.classList.contains('day')?'Light':'Dark'),'switchTheme();showAdminSettings()')+button('Order sound · '+(soundOn?'ON':'OFF'),'toggleSound();showAdminSettings()')+button('Background alerts · '+(phoneAlerts?'ON':'OFF'),'phoneToggle().then(showAdminSettings)')+button('🔊 Set Custom Notification Sound','pickCustomSound()')+button('▶ Test Notification Sound','testNotificationSound()')+button('✕ Remove Custom Sound',"removeCustomSound().then(showAdminSettings)")+button('Install Admin App','installAdminApp()')+button('Security / Passkeys',"opsTab('Security')")+button('Special Offer Banner',"opsTab('Special Offer Banner')")+'</div><input id="afCustomSoundFile" type="file" accept="audio/*" hidden onchange="saveCustomSound(this.files?.[0])"><small id="afCustomSoundStatus" style="display:block;margin-top:10px;color:var(--soft,#c7bdab)"></small></div>';
 }
 async function showOfferSettings(){
  if(!access.admin)return;
@@ -713,6 +714,7 @@ function toggleSound(){
 }
 async function chime(){
  if(!soundOn)return;
+ if(customSoundURL){try{const a=new Audio(customSoundURL);a.volume=.9;await a.play();return}catch{}}
  unlockSound();
  const buffer=await pulseBuffer;
  if(!soundOn)return;
@@ -729,8 +731,16 @@ function fallbackChime(){
  g.gain.exponentialRampToValueAtTime(.001,t+.44);a.connect(g).connect(sctx.destination);a.start(t);a.stop(t+.46)
  })
 }
-let readSet=new Set(),alertTimer;
-try{readSet=new Set(JSON.parse(localStorage.getItem('af_seen_orders')||'[]'))}catch{}
+let readSet=new Set(),alertTimer,adminNotifyTimer,adminNotifyReady=false,adminNotifyBusy=false;
+let chatNotifySet=new Set(),refundNotifySet=new Set(),customSoundURL='',customSoundBlob=null,customSoundDB=null;
+try{
+ readSet=new Set(JSON.parse(localStorage.getItem('af_seen_orders')||'[]'));
+ chatNotifySet=new Set(JSON.parse(localStorage.getItem('af_seen_chats')||'[]'));
+ refundNotifySet=new Set(JSON.parse(localStorage.getItem('af_seen_refunds')||'[]'));
+}catch{}
+function afNotifySave(){
+ try{localStorage.setItem('af_seen_orders',JSON.stringify([...readSet].slice(-2000)));localStorage.setItem('af_seen_chats',JSON.stringify([...chatNotifySet].slice(-2000)));localStorage.setItem('af_seen_refunds',JSON.stringify([...refundNotifySet].slice(-2000)))}catch{}
+}
 function readAlerts(no){
  for(const o of orders)if(no?o.order_number===no:o.status==='pending')readSet.add(o.order_number);
  try{localStorage.setItem('af_seen_orders',JSON.stringify([...readSet].slice(-2000)))}catch{}
@@ -754,10 +764,24 @@ function orderAlert(o){
  el.className='alertItem'+(fresh?' fresh':'');el.onclick=()=>openAlert(o.order_number);
  el.innerHTML='<strong>'+(fresh?'● New · ':'')+esc(game)+'</strong><span>'+esc(packs)+'</span><small>'+esc(o.order_number)+' · '+money(o.total)+' · '+esc(o.payment_method)+'</small><small>'+esc(stamp(o.created_at))+' · Pending verification</small>';return el
 }
+function chatAlertItem(x,fresh=true){
+ const el=document.createElement('button');el.type='button';el.className='alertItem'+(fresh?' fresh':'');
+ el.onclick=()=>{chatNotifySet.add(x.id);afNotifySave();$a('alertList').classList.add('hidden');opsTab('AI Chats');openAiChatAdmin(x.id)};
+ el.innerHTML='<strong>'+(fresh?'● New · ':'')+'🤖 ChatBot</strong><span>'+esc(x.customer_name||x.customer_email||'Customer')+'</span><small>'+esc(x.order_number||'No Order No')+' · '+esc(stamp(x.created_at||x.last_message_at))+'</small><small>'+esc(x.preview||'New customer message')+'</small>';return el
+}
+function refundAlertItem(x,fresh=true){
+ const el=document.createElement('button');el.type='button';el.className='alertItem'+(fresh?' fresh':'');
+ el.onclick=()=>{refundNotifySet.add(x.id);afNotifySave();$a('alertList').classList.add('hidden');opsTab('Refunds')};
+ el.innerHTML='<strong>'+(fresh?'● New · ':'')+'💰 Refund Request</strong><span>'+esc(x.order_number||'Refund')+' · '+money(x.refund_amount||0)+'</span><small>'+esc(x.customer_email||'Customer')+' · '+esc(stamp(x.requested_at))+'</small><small>'+esc(x.status||'pending')+'</small>';return el
+}
 function drawAlerts(){
- const pending=orders.filter(o=>o.status==='pending'),count=pending.filter(o=>!readSet.has(o.order_number)).length;
+ const pending=orders.filter(o=>o.status==='pending'),orderCount=pending.filter(o=>!readSet.has(o.order_number)).length;
+ const chats=[...(window.__afChatNotifyRows||[])].filter(x=>x.role==='user'),chatCount=chats.filter(x=>!chatNotifySet.has(x.id)).length;
+ const refunds=(window.__afRefundNotifyRows||[]).filter(x=>x.status==='pending'),refundCount=refunds.filter(x=>!refundNotifySet.has(x.id)).length;
+ const count=orderCount+chatCount+refundCount;
  $a('alertCount').hidden=!count;$a('alertCount').textContent=count>99?'99+':count;
- $a('alertRows').replaceChildren(...pending.map(orderAlert));if(!pending.length)$a('alertRows').textContent='No orders awaiting payment verification.'
+ const items=[...pending.map(orderAlert),...chats.map(x=>chatAlertItem(x,!chatNotifySet.has(x.id))),...refunds.map(x=>refundAlertItem(x,!refundNotifySet.has(x.id)))];
+ $a('alertRows').replaceChildren(...items);if(!items.length)$a('alertRows').textContent='No new admin notifications.'
 }
 function afterOrders(rows){
  const fresh=rows.filter(o=>o.status==='pending'&&!readSet.has(o.order_number)&&(!lastOrders||!lastOrders.has(o.id)));
@@ -771,6 +795,70 @@ function afterOrders(rows){
  if(panelKey==='Invites & Rewards'&&!document.hidden)refreshFriends();
  if(panelKey==='Overview')showReport('Overview').catch(console.error)
 }
+async function loadAdminExtraNotifications(){
+ if(!access.admin||adminNotifyBusy)return;
+ adminNotifyBusy=true;
+ try{
+  const now=Date.now(),since=new Date(now-10*60*1000).toISOString();
+  const {data:msgs,error:me}=await db.from('af_chat_messages').select('id,conversation_id,content,created_at').eq('role','user').gte('created_at',since).order('created_at',{ascending:false}).limit(50);
+  if(me)throw me;
+  const rows=msgs||[];
+  const ids=[...new Set(rows.map(x=>x.conversation_id).filter(Boolean))];
+  let convs=[];
+  if(ids.length)convs=await checked(db.from('af_chat_conversations').select('id,customer_name,customer_email,order_number,last_message_at').in('id',ids));
+  const cm=new Map(convs.map(x=>[x.id,x]));
+  const chatRows=rows.map(m=>({...m,...(cm.get(m.conversation_id)||{}),preview:String(m.content||'').slice(0,120)}));
+  if(!adminNotifyReady){chatRows.forEach(x=>chatNotifySet.add(x.id));adminNotifyReady=true}
+  else{
+   const fresh=chatRows.filter(x=>!chatNotifySet.has(x.id));
+   if(fresh.length&&!document.hidden)chime();
+   window.__afChatNotifyRows=chatRows;
+  }
+  window.__afChatNotifyRows=chatRows;
+  const rr=await db.functions.invoke('af-refund',{body:{action:'list'}});
+  if(rr.error)throw rr.error;
+  const refunds=rr.data?.requests||[];
+  if(!adminNotifyReady)refunds.filter(x=>x.status==='pending').forEach(x=>refundNotifySet.add(x.id));
+  else{
+   const freshR=refunds.filter(x=>x.status==='pending'&&!refundNotifySet.has(x.id));
+   if(freshR.length&&!document.hidden)chime();
+  }
+  window.__afRefundNotifyRows=refunds;
+  afNotifySave();drawAlerts();
+ }catch(e){console.warn('Admin notifications:',e)}
+ finally{adminNotifyBusy=false}
+}
+function startAdminExtraNotifications(){
+ if(adminNotifyTimer)clearInterval(adminNotifyTimer);
+ adminNotifyReady=false;
+ loadAdminExtraNotifications().catch(console.warn);
+ adminNotifyTimer=setInterval(()=>loadAdminExtraNotifications().catch(console.warn),5000);
+}
+async function openAdminExtraNotificationSound(){return testNotificationSound()}
+async function customSoundDBOpen(){
+ if(customSoundDB)return customSoundDB;
+ customSoundDB=await new Promise((resolve,reject)=>{const r=indexedDB.open('af_admin_settings',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+ return customSoundDB
+}
+async function saveCustomSound(file){
+ if(!file)return;
+ if(!file.type.startsWith('audio/'))return alert('Audio file select karein.');
+ if(file.size>5*1024*1024)return alert('Sound file 5 MB se chhoti honi chahiye.');
+ try{
+  const dbx=await customSoundDBOpen();await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readwrite');tx.objectStore('kv').put(file,'notification_sound');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
+  await loadCustomSound();await alert('Custom notification sound set ho gaya.');await testNotificationSound();if(panelKey==='Settings')showAdminSettings();
+ }catch(e){await alert('Custom sound save nahi hua: '+e.message)}
+}
+async function loadCustomSound(){
+ try{const dbx=await customSoundDBOpen();const file=await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readonly'),q=tx.objectStore('kv').get('notification_sound');q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error)});if(customSoundURL)URL.revokeObjectURL(customSoundURL);customSoundURL=file?URL.createObjectURL(file):'';customSoundBlob=file||null}catch{}
+}
+async function removeCustomSound(){
+ try{const dbx=await customSoundDBOpen();await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readwrite');tx.objectStore('kv').delete('notification_sound');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});if(customSoundURL)URL.revokeObjectURL(customSoundURL);customSoundURL='';customSoundBlob=null;await alert('Custom sound remove ho gaya. Ab default sound use hogi.')}catch(e){await alert('Custom sound remove nahi hua: '+e.message)}
+}
+async function pickCustomSound(){const f=$a('afCustomSoundFile');if(f){f.value='';f.click()}}
+async function testNotificationSound(){if(!soundOn)return alert('Sound OFF hai. Pehle Sound ON karein.');try{if(customSoundURL){const a=new Audio(customSoundURL);a.volume=.9;await a.play()}else await chime()}catch(e){await alert('Sound play nahi ho saka. Page par ek dafa tap karke dobara Test karein.')}}
+loadCustomSound().catch(()=>{});
+
 document.addEventListener('click',e=>{if(!e.target.closest('#alertBell,#alertList,#alertToast'))closeAlerts()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAlerts()});
 document.addEventListener('visibilitychange',()=>{if(access.admin&&!document.hidden){afTickOrderTimers();queueOrderRefresh(50)}});
@@ -1456,7 +1544,7 @@ async function start(){
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
-async function logout(){afChatClearDraft();if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
+async function logout(){afChatClearDraft();if(adminNotifyTimer)clearInterval(adminNotifyTimer);if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 function openAccountSettings(){
   const modal=$a('accountSettingsModal'),note=$a('accountSettingsNote'),current=$a('accountCurrentEmail'),email=$a('accountNewEmail');
   modal.classList.add('show');note.className='af-account-note';note.textContent='';
