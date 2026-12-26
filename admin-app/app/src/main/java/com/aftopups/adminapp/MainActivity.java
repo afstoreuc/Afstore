@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
     void configureWebView() {
         WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(true); s.setSupportZoom(false); s.setBuiltInZoomControls(false); s.setDisplayZoomControls(false);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT); s.setMediaPlaybackRequiresUserGesture(true); s.setSafeBrowsingEnabled(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT); s.setMediaPlaybackRequiresUserGesture(true); if(Build.VERSION.SDK_INT>=26) s.setSafeBrowsingEnabled(true);
         CookieManager.getInstance().setAcceptCookie(true); CookieManager.getInstance().setAcceptThirdPartyCookies(web,true);
         web.addJavascriptInterface(new NativeBridge(this),"AndroidAdmin");
         web.setWebChromeClient(new WebChromeClient(){
