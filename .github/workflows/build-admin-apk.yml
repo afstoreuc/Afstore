@@ -87,9 +87,9 @@ jobs:
               status = text("Secure sign-in via aftopups.com", 13, Color.rgb(191, 188, 177));
               LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2); sp.topMargin = dp(18);
               layout.addView(status, sp);
-              button.setOnClickListener(v -> openAdmin());
+              button.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openAdmin(); } });
               setContentView(layout);
-              if (state == null) layout.post(() -> openAdmin());
+              if (state == null) layout.post(new Runnable() { public void run() { openAdmin(); } });
             }
             private void openAdmin() {
               Intent browser = new Intent(Intent.ACTION_VIEW, ADMIN);
