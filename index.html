@@ -1857,6 +1857,7 @@ function afInitPaymentScreenshotUI(){
     afResetScreenshotUploadState();
     const file=input.files&&input.files[0];
     if(!file)return;
+    choose.style.display='';
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Sirf JPG, PNG ya WEBP screenshot allowed hai');input.value='';return;}
     if(file.size>5*1024*1024){toast('Screenshot 5 MB se zyada nahi hona chahiye');input.value='';return;}
     afScreenshotUploading=true;
@@ -1875,6 +1876,7 @@ function afInitPaymentScreenshotUI(){
       if(error)throw new Error(error.message);
       added.className='afScreenshotAddedStatus show';
       added.textContent='✓ Screenshot Added';
+      choose.style.display='none';
       status.className='afScreenshotUploadStatus';
       status.innerHTML='<button type="button" id="afScreenshotChange" class="afScreenshotChange">📷 Change Payment Screenshot</button>';
       document.getElementById('afScreenshotChange').onclick=openPicker;
