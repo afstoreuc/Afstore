@@ -1047,10 +1047,10 @@ async function renderAiAdminChat(id){
  const typing=document.activeElement?.id==='afAiAdminReplyText';
  const data=await aiChatCall({action:'messages',conversation_id:id});if(panelKey!=='AI Chats'||aiChatSelected!==id)return;
  const c=data.conversation,m=data.messages||[];
- const sig=m.map(x=>String(x.id)+'|'+String(x.created_at)+'|'+String(x.content)).join('¦');
+ const sig=m.map(x=>String(x.id)+'|'+String(x.created_at)+'|'+String(x.sender_name||'')+'|'+String(x.content)).join('¦');
  if(oldMsgs&&aiChatRenderedId===id&&sig===aiChatLastSig)return;
  aiChatLastSig=sig;
- const rows=m.map(x=>{const customer=x.role==='user';return '<div style="display:flex;justify-content:'+(customer?'flex-start':'flex-end')+';margin:9px 0;width:100%"><div style="max-width:82%;text-align:'+(customer?'left':'right')+'"><small style="display:block;margin:0 5px 4px;opacity:.6;font-size:11px">'+(customer?'Customer':'AI Chat Bot')+'</small><div style="display:inline-block;text-align:left;padding:10px 12px;border-radius:12px;background:'+(customer?'#2e220b':'#1b1812')+';border:1px solid #4b3a1d;white-space:pre-wrap">'+esc(x.content)+'<small style="display:block;margin-top:5px;opacity:.55">'+esc(stamp(x.created_at))+'</small></div></div></div>'}).join('');
+ const rows=m.map(x=>{const customer=x.role==='user';return '<div style="display:flex;justify-content:'+(customer?'flex-start':'flex-end')+';margin:9px 0;width:100%"><div style="max-width:82%;text-align:'+(customer?'left':'right')+'"><small style="display:block;margin:0 5px 4px;opacity:.6;font-size:11px">'+esc(customer?(x.sender_name||'Customer'):(x.sender_name||'Assistant Manager'))+'</small><div style="display:inline-block;text-align:left;padding:10px 12px;border-radius:12px;background:'+(customer?'#2e220b':'#1b1812')+';border:1px solid #4b3a1d;white-space:pre-wrap">'+esc(x.content)+'<small style="display:block;margin-top:5px;opacity:.55">'+esc(stamp(x.created_at))+'</small></div></div></div>'}).join('');
  if(oldMsgs&&aiChatRenderedId===id){
    oldMsgs.innerHTML=rows||'<div class="empty">No messages.</div>';
    if(typing){
