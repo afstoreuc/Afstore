@@ -1,0 +1,71 @@
+name: Android 17 standalone app smoke test
+on:
+  push:
+    branches: [android-admin-native]
+    paths: ['.github/workflows/test-native-admin-android17.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AF-TOP-UPS-Native-Admin-build
+          run-id: 52003676721
+          github-token: ${{ github.token }}
+          path: apk-build
+      - name: Prepare emulator-test-only APK
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Temporary emulator test"
+          java -jar apk-build/apksigner.jar sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:android --ks-key-alias test --out test.apk apk-build/AF-TOP-UPS-Admin-unsigned.apk
+          java -jar apk-build/apksigner.jar verify test.apk
+      - name: Start Android 17 emulator and check in-app launch
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
+          img="$(grep -E 'system-images;android-37;google_apis;x86_64[[:space:]]*\|' "$RUNNER_TEMP/sdk-list.txt" | head -1 | cut -d'|' -f1 | xargs || true)"
+          if [ -z "$img" ]; then
+            img="$(grep -E 'system-images;android-37;google_apis_playstore;x86_64[[:space:]]*\|' "$RUNNER_TEMP/sdk-list.txt" | head -1 | cut -d'|' -f1 | xargs || true)"
+          fi
+          if [ -z "$img" ]; then echo 'Android 17 API 37 emulator image unavailable on this runner'; exit 77; fi
+          if [ ! -e /dev/kvm ]; then echo 'KVM unavailable on runner'; exit 77; fi
+          sudo chmod 666 /dev/kvm
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "$img" "platform-tools" "emulator"
+          avdmanager list device > "$RUNNER_TEMP/devices.txt"
+          if grep -qi 'pixel_7' "$RUNNER_TEMP/devices.txt"; then
+            echo no | avdmanager create avd -n af_admin_smoke -k "$img" -d pixel_7 --force
+          else
+            echo no | avdmanager create avd -n af_admin_smoke -k "$img" --force
+          fi
+          "$ANDROID_HOME/emulator/emulator" -avd af_admin_smoke -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          ep=$!
+          trap 'adb emu kill || true; kill $ep 2>/dev/null || true' EXIT
+          timeout 180 adb wait-for-device
+          for i in $(seq 1 80); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell getprop ro.build.version.release
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 37
+          adb shell input keyevent 82 || true
+          adb install -r test.apk
+          adb shell am start -W -n com.aftopups.adminapp/.MainActivity
+          sleep 20
+          adb shell dumpsys activity activities > "$RUNNER_TEMP/activities.txt"
+          grep -E 'topResumedActivity|mResumedActivity|ResumedActivity' "$RUNNER_TEMP/activities.txt" | grep 'com.aftopups.adminapp/.MainActivity'
+          adb shell uiautomator dump /sdcard/af-smoke.xml >/dev/null || true
+          adb pull /sdcard/af-smoke.xml "$RUNNER_TEMP/af-smoke.xml" >/dev/null 2>&1 || true
+          if [ -s "$RUNNER_TEMP/af-smoke.xml" ]; then
+            if grep -q 'android.webkit.WebView' "$RUNNER_TEMP/af-smoke.xml"; then echo 'In-app WebView visible on Android 17'; else echo 'App activity launched; WebView UI not exposed in UI dump'; fi
+          fi
+          adb logcat -d -s AndroidRuntime:E | tail -80 > "$RUNNER_TEMP/runtime.txt"
+          if grep -q 'Process: com.aftopups.adminapp' "$RUNNER_TEMP/runtime.txt"; then cat "$RUNNER_TEMP/runtime.txt"; exit 1; fi
+          echo 'PASS: Android 17 installed and launched dedicated AF TOP-UPS admin activity. Login, mic, passkey and file exchange require real-device checks.'
