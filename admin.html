@@ -168,7 +168,7 @@ function brandPack(img,path){
 .afOrigin{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:7px;padding:5px 8px;vertical-align:middle;font-weight:800;background:var(--panel2);color:var(--gold2)}.afOrigin.account{color:var(--green)}
 select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!important;align-items:center;gap:12px;text-align:left;min-height:54px;white-space:normal}.afGameTrigger{min-width:170px;max-width:100%}.afGameTrigger img,.afGameRow img{width:52px;height:44px;object-fit:contain;border-radius:8px;background:var(--panel2)}.afGameTrigger span,.afGameRow span{flex:1}.afGameMarker{margin-left:auto;color:var(--gold2)}
 .afGameDialog{background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:20px;width:min(92vw,420px);padding:16px;box-shadow:0 18px 70px #0007;max-height:84vh;overflow:auto}.afGameDialog::backdrop{background:#0009;backdrop-filter:blur(4px)}.afGameHead{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:18px;color:var(--gold2)}.afGameRow{width:100%;margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:10px}.afGameRow.active{border:2px solid var(--gold2);background:var(--panel2)}.afSettingRows{display:grid;gap:9px;margin-top:15px}.afSettingRows .btn{text-align:left}#offerSettings label:not(.check){display:grid;gap:7px;margin-bottom:10px}
-</style></head>
+</style><style id="afTrackingAdminStyle">.afTrackingControl{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2,var(--panel));color:var(--ink)}.afTrackingControl strong{display:block;color:var(--gold2);font-size:14px}.afTrackingControl small{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin-top:5px}.afTrackingControl>div{flex:1;min-width:160px}.afTrackingControl .btn{min-height:40px;white-space:nowrap}.afTrackingControl .btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}</style></head>
 <body>
 <div id="loginView" class="login">
   <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
@@ -1678,6 +1678,20 @@ async function addFreeFireRedeemCode(orderId){
     window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener');
   }catch(e){alert(e.message||'Redeem code save nahi hua.');}
 }
+const afTrackingBusy=new Set();
+async function setOrderTracking(id,next){
+ if(!access.admin||afTrackingBusy.has(id))return;
+ const o=orders.find(x=>x.id===id);if(!o)return;
+ afTrackingBusy.add(id);
+ try{
+  if(next&&!await confirm('Make '+o.order_number+' public? Anyone with this order number can view its status only. Customer details, receipts and refunds remain private.'))return;
+  const {data,error}=await db.from('orders').update({tracking_public:next}).eq('id',id).eq('tracking_public',!next).select('id,tracking_public').maybeSingle();
+  if(error||!data)throw Error(error?.message||'Tracking setting update nahi hui. Refresh karke dobara try karein.');
+  const local=orders.find(x=>x.id===id);if(local)local.tracking_public=data.tracking_public;
+  renderOrders();
+  await alert(next?'Public Tracking enabled. Only the order status is public.':'Private Tracking enabled. Only the original customer and authorized admins can track this order.');
+ }catch(e){await alert(e.message||'Tracking setting update failed.')}finally{afTrackingBusy.delete(id)}
+}
 function orderCard(o){
   const guest=isGuestOrder(o);
   let items=[];
@@ -1708,6 +1722,10 @@ function orderCard(o){
     <div class="orderHead">
       <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')} <span class="afOrigin ${guest?'guest':'account'}">${guest?'Guest Account':'Registered Account'}</span></div><div class="meta">${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
       <span class="badge ${statusClass(o.status)}">${statusText(o.status)}</span>
+    </div>
+    <div class="afTrackingControl">
+      <div><strong>🔒 Order Tracking · ${o.tracking_public?'Public':'Private'}</strong><small>${o.tracking_public?'Anyone with this Order Number can see status only.':'Only this customer and authorized admins can view this order.'}</small></div>
+      <button type="button" class="btn ${o.tracking_public?'':'primary'}" onclick="setOrderTracking('${esc(o.id)}',${!o.tracking_public})">${o.tracking_public?'Make Private':'Make Public'}</button>
     </div>
     <div class="grid">
       <div class="box"><b>Customer / Game</b><div style="margin-top:8px">${esc(o.field_answers?.find(a=>a.role==='name')?.label||'Name')}: ${esc(o.pubg_name)}</div><div>${esc(o.field_answers?.find(a=>a.role==='player')?.label||'Player ID')}: ${esc(o.player_id)}</div>
