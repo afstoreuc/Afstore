@@ -495,10 +495,12 @@ async function launchPanel(){
   }else{
     stopOrderFeed();$a('adminProfile').hidden=true;$a('loginView').classList.add('hidden');$a('appView').classList.remove('hidden');$a('adminIdentity').textContent='STAFF'
   }
-  opMenu();const linked=new URLSearchParams(location.search).get('order');
-  if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
-  opsTab(access.report?'Overview':'Tickets').catch(e=>console.warn('Panel section load:',e));
+  opMenu();const links=new URLSearchParams(location.search),linked=links.get('order'),chat=links.get('chat');
   if(access.admin)startAdminExtraNotifications();
+  if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
+  if(access.admin&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chat||'')){await opsTab('AI Chats');await openAiChatAdmin(chat);history.replaceState(null,'',location.pathname);return}
+  if(access.admin&&links.get('tab')==='refunds'){await opsTab('Refunds');history.replaceState(null,'',location.pathname);return}
+  opsTab(access.report?'Overview':'Tickets').catch(e=>console.warn('Panel section load:',e));
  }catch(e){console.error('Admin panel launch:',e);showLogin(e?.message||'Admin panel load nahi ho saka.')}
 }
 async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
@@ -1240,6 +1242,13 @@ async function loadAiChatList(){
  pl().innerHTML='<div id="afAiAdminListBox" class="box"><div class="orderHead"><div><h2>AI Chats</h2><small>Customer ki chatbot conversations yahan live dekh sakte hain. Manual Reply karne par customer ko wahi chatbot mein reply milega.</small></div><button class="btn" type="button" onclick="loadAiChatList()">↻ Refresh</button></div><div style="display:grid;gap:10px;margin-top:14px">'+(list||'<div class="empty">Abhi koi chatbot conversation nahi.</div>')+'</div></div><div id="afAiAdminChatBox" class="box" style="margin-top:14px">'+(selected?'Loading chat...':'Chat select karein.')+'</div>';
  if(selected)await renderAiAdminChat(selected.id);
 }
+function afQuickReply(index){
+ if(!access.admin||afChatSending)return;
+ const drafts=['Thank you for contacting AF TOP-UPS. How can we help?','Aapki payment check kar rahe hain. Please thora intezar karein.','Please apna order number share karein taake hum status check kar sakein.','Hum aapki help ke liye yahan hain. Please apna issue bata dein.'];
+ const text=$a('afAiAdminReplyText');if(!text||!drafts[index])return;
+ if(text.value.trim()&&!confirm('Replace the current reply draft?'))return;
+ text.value=drafts[index];text.focus();text.dispatchEvent(new Event('input',{bubbles:true}));
+}
 async function openAiChatAdmin(id){
  if(aiChatSelected!==id)afChatClearDraft();aiChatSelected=id;aiChatLastSig='';aiChatRenderedId=null;
  if(aiChatMsgTimer)clearInterval(aiChatMsgTimer);
@@ -1265,7 +1274,7 @@ async function renderAiAdminChat(id){
   if($a('afAiAdminModeActions'))$a('afAiAdminModeActions').innerHTML=afChatModeActions(c);
   oldMsgs.scrollTop=nearBottom?oldMsgs.scrollHeight:oldTop;return;
  }
- box.innerHTML='<div class="orderHead"><div><h2>Customer Chat</h2><small id="afAiAdminModeLabel">'+esc(modeText)+'</small></div><div class="actions" id="afAiAdminModeActions">'+afChatModeActions(c)+'</div></div><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0"><label style="display:grid;gap:6px;flex:1;min-width:220px"><span style="font-size:12px;color:var(--soft,#cfc5b1)">Admin Chat Name</span><input id="afAiChatNameInput" maxlength="80" value="'+esc(c.admin_name||'')+'" placeholder="Example: Ali - PUBG Customer" style="width:100%;padding:11px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff);outline:none"></label><button class="btn" type="button" onclick="saveAiChatName(\''+esc(c.id)+'\')">Save Name</button></div><div class="afAdminChatMessages" id="afAiAdminMessages">'+(rows||'<div class="empty">No messages.</div>')+'</div><form id="afAiAdminReplyForm" class="field afAdminChatComposer"><label>Reply to customer<textarea id="afAiAdminReplyText" name="reply" maxlength="1500" rows="3" placeholder="Type a message or attach a file…"></textarea></label><input id="afAiAdminFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,.m4a,.mp3,.ogg,.wav,.webm" hidden><div class="afAdminChatTools"><button class="btn" type="button" id="afAiAdminAttach">📎 Attach file</button><button class="btn" type="button" id="afAiAdminVoice">🎙 Voice note</button><button class="btn red" type="button" id="afAiAdminCancelMedia" hidden>✕ Cancel</button></div><div id="afAiAdminMediaPreview" class="afAdminMediaPreview" hidden></div><small id="afAiAdminMediaStatus" role="status" class="afAdminMediaStatus"></small><small class="afAdminMediaHint">Images, PDF or audio · max 5 MB · Voice recording up to 2 minutes</small><button class="btn primary" id="afAiAdminSend" type="submit">➤ Send Reply</button></form>';
+ box.innerHTML='<div class="orderHead"><div><h2>Customer Chat</h2><small id="afAiAdminModeLabel">'+esc(modeText)+'</small></div><div class="actions" id="afAiAdminModeActions">'+afChatModeActions(c)+'</div></div><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0"><label style="display:grid;gap:6px;flex:1;min-width:220px"><span style="font-size:12px;color:var(--soft,#cfc5b1)">Admin Chat Name</span><input id="afAiChatNameInput" maxlength="80" value="'+esc(c.admin_name||'')+'" placeholder="Example: Ali - PUBG Customer" style="width:100%;padding:11px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff);outline:none"></label><button class="btn" type="button" onclick="saveAiChatName(\''+esc(c.id)+'\')">Save Name</button></div><div class="afAdminChatMessages" id="afAiAdminMessages">'+(rows||'<div class="empty">No messages.</div>')+'</div><form id="afAiAdminReplyForm" class="field afAdminChatComposer"><label>Reply to customer<textarea id="afAiAdminReplyText" name="reply" maxlength="1500" rows="3" placeholder="Type a message or attach a file…"></textarea></label><div class="afAdminChatTools" aria-label="Quick replies"><button type="button" class="btn" onclick="afQuickReply(0)">Thanks</button><button type="button" class="btn" onclick="afQuickReply(1)">Payment check</button><button type="button" class="btn" onclick="afQuickReply(2)">Order details</button><button type="button" class="btn" onclick="afQuickReply(3)">Support</button></div><input id="afAiAdminFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,.m4a,.mp3,.ogg,.wav,.webm" hidden><div class="afAdminChatTools"><button class="btn" type="button" id="afAiAdminAttach">📎 Attach file</button><button class="btn" type="button" id="afAiAdminVoice">🎙 Voice note</button><button class="btn red" type="button" id="afAiAdminCancelMedia" hidden>✕ Cancel</button></div><div id="afAiAdminMediaPreview" class="afAdminMediaPreview" hidden></div><small id="afAiAdminMediaStatus" role="status" class="afAdminMediaStatus"></small><small class="afAdminMediaHint">Images, PDF or audio · max 5 MB · Voice recording up to 2 minutes</small><button class="btn primary" id="afAiAdminSend" type="submit">➤ Send Reply</button></form>';
  aiChatRenderedId=id;
  const form=$a('afAiAdminReplyForm'),file=$a('afAiAdminFile');
  $a('afAiAdminAttach').onclick=()=>file.click();file.onchange=()=>{afChatPickFile(file.files?.[0]);file.value=''};
@@ -1547,7 +1556,21 @@ async function start(){
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
-async function logout(){afChatClearDraft();if(adminNotifyTimer)clearInterval(adminNotifyTimer);if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
+let afNativeInstallation='';
+let afNativeRegisterBusy=false;
+async function afNativeRegister(token,installation,categories){
+ if(!access.admin||!window.AFNativePush||afNativeRegisterBusy)return;
+ afNativeRegisterBusy=true;afNativeInstallation=installation;
+ try{const {data,error}=await db.functions.invoke('af-native-push',{body:{action:'subscribe',token,installation_id:installation,categories}});window.AFNativePush.postMessage(!error&&data?.ok&&data?.ready?'registered':'pending');}
+ catch(e){try{window.AFNativePush.postMessage('pending')}catch(_){}}
+ finally{afNativeRegisterBusy=false}
+}
+async function afNativeUnregister(installation){
+ if(!access.admin||!installation)return;
+ try{await db.functions.invoke('af-native-push',{body:{action:'unsubscribe',installation_id:installation}})}catch(_){}
+ if(afNativeInstallation===installation)afNativeInstallation='';
+}
+async function logout(){if(window.AFNativePush){try{window.AFNativePush.postMessage('logout')}catch(_){}if(afNativeInstallation)await Promise.race([afNativeUnregister(afNativeInstallation),new Promise(r=>setTimeout(r,2500))]);}afChatClearDraft();if(adminNotifyTimer)clearInterval(adminNotifyTimer);if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 function openAccountSettings(){
   const modal=$a('accountSettingsModal'),note=$a('accountSettingsNote'),current=$a('accountCurrentEmail'),email=$a('accountNewEmail');
   modal.classList.add('show');note.className='af-account-note';note.textContent='';
