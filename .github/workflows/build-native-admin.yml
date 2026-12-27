@@ -63,8 +63,8 @@ jobs:
               applicationId 'com.aftopups.adminapp'
               minSdk 23
               targetSdk 35
-              versionCode 5
-              versionName '4.0.0'
+              versionCode 6
+              versionName '4.1.0'
             }
             buildTypes { release { minifyEnabled false } }
             compileOptions {
@@ -74,7 +74,6 @@ jobs:
           }
           dependencies {
             implementation 'androidx.webkit:webkit:1.14.0'
-              implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
             implementation 'com.google.firebase:firebase-messaging:24.1.2'
             implementation 'androidx.credentials:credentials:1.6.0-beta02'
             implementation 'androidx.credentials:credentials-play-services-auth:1.6.0-beta02'
@@ -134,7 +133,6 @@ jobs:
           import android.hardware.biometrics.BiometricPrompt;
           import android.hardware.biometrics.BiometricManager;
           import android.os.CancellationSignal;
-          import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
           import com.google.firebase.messaging.FirebaseMessaging;
           import android.app.AlertDialog;
           import android.content.ActivityNotFoundException;
@@ -198,7 +196,10 @@ jobs:
             private static final int MAX_BLOB=12*1024*1024;
             private FrameLayout root;
             private LinearLayout shell,nav,lockLayer;
-            private SwipeRefreshLayout swipe;
+            private org.json.JSONArray adminMenuData=new org.json.JSONArray();
+            private String nativeProfileName="",nativeProfileRole="";
+            private final HashSet<String> expandedMenuGroups=new HashSet<>();
+            private boolean menuLoaded;
             private SharedPreferences prefs;
             private final Handler handler=new Handler(Looper.getMainLooper());
             private long lastInteraction=0,pausedAt=0;
@@ -210,8 +211,8 @@ jobs:
             private String revision="",lastPanel="",unread="";
             private int selectedNav=0;
             private long lastRevisionCheck=0;
-            private static final String APP_VERSION="4.0.0";
-            private static final int APP_CODE=5;
+            private static final String APP_VERSION="4.1.0";
+            private static final int APP_CODE=6;
             private String registeredToken="";
             private final Runnable tick=new Runnable(){public void run(){
               if(!active)return;
@@ -222,7 +223,7 @@ jobs:
             private boolean urdu(){return prefs.getBoolean("urdu",false);}
             private String tr(String en,String ur){return urdu()?ur:en;}
             private boolean page(){return web!=null&&web.getUrl()!=null&&own(Uri.parse(web.getUrl()))&&"/admin.html".equals(Uri.parse(web.getUrl()).getPath());}
-            private void theme(){boolean l=light();getWindow().setStatusBarColor(l?0xfffff9ec:DARK);getWindow().setNavigationBarColor(l?0xfffff9ec:DARK);getWindow().getDecorView().setSystemUiVisibility(l?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0)):0);if(nav!=null)styleNav();
+            private void theme(){boolean l=light();getWindow().setStatusBarColor(l?0xfffff9ec:DARK);getWindow().setNavigationBarColor(l?0xfffff9ec:DARK);getWindow().getDecorView().setSystemUiVisibility(l?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0)):0);if(nav!=null)styleNav();if(root!=null)root.setBackgroundColor(bg());if(settingsDialog!=null&&settingsDialog.isShowing())applySettingsWindow();
               if(page())web.evaluateJavascript("try{document.documentElement.classList.toggle('day',"+l+");localStorage.setItem('afAdminTheme','"+(l?"light":"dark")+"')}catch(e){}",null);}
             private int surface(){return light()?0xfffffdf7:0xff171513;}
             private int bg(){return light()?0xfff7f3e8:0xff0c0c0d;}
@@ -232,7 +233,7 @@ jobs:
             private int line(){return light()?0xffe8ddc0:0xff3a3020;}
             private GradientDrawable panel(int color,int border,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(border!=0)d.setStroke(dp(1),border);return d;}
             private Drawable tapBackground(int color,int border,int radius){return new RippleDrawable(ColorStateList.valueOf(light()?0x227b5900:0x33ffce60),panel(color,border,radius),null);}
-            private void styleNav(){if(nav==null)return;nav.setVisibility(adminReady?View.VISIBLE:View.GONE);if(swipe!=null)swipe.setEnabled(adminReady);nav.setBackgroundColor(surface());String[] labels=urdu()?new String[]{"Home","Orders","AI Chat","Alerts","Settings"}:new String[]{"Home","Orders","AI Chat","Alerts","Settings"};
+            private void styleNav(){if(nav==null)return;nav.setVisibility(adminReady?View.VISIBLE:View.GONE);nav.setBackgroundColor(surface());String[] labels=urdu()?new String[]{"Home","Orders","AI Chat","Alerts","Settings"}:new String[]{"Home","Orders","AI Chat","Alerts","Settings"};
               for(int i=0;i<nav.getChildCount();i++){TextView b=(TextView)nav.getChildAt(i);String label=labels[i];if(i==3&&!unread.isEmpty())label+=" "+unread;else if(i==4&&panelUpdate)label+=" •";
                 b.setText(label);b.setTextColor(i==selectedNav?accent():muted());Drawable d=b.getCompoundDrawables()[1];if(d!=null)d.setTint(i==selectedNav?accent():muted());b.setBackground(tapBackground(i==selectedNav?(light()?0xffffefc7:0xff302615):surface(),0,10));}
             }
@@ -251,18 +252,61 @@ jobs:
             }
             private TextView label(String value,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);return t;}
             private AlertDialog.Builder themedDialog(){return new AlertDialog.Builder(new ContextThemeWrapper(this,light()?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert));}
+
+            private void applyAppMenuLayout(){if(page()&&!loadFailed)web.evaluateJavascript("(function(){\n if(!document.getElementById('afNativeAppOnlyMenuStyle')){\n  var style=document.createElement('style');style.id='afNativeAppOnlyMenuStyle';\n  style.textContent='#adminMenuToggle,#adminMenu,#afWebBottom{display:none!important}html,body{overscroll-behavior-y:none!important}#afNativeProfileSheet{position:fixed;inset:0;z-index:9990;background:var(--bg);color:var(--white);overflow:auto;padding:20px;box-sizing:border-box}#afNativeProfileSheet .afNativeProfileCard{max-width:480px;margin:0 auto;padding:20px;border:1px solid var(--edge);border-radius:20px;background:var(--surface)}#afNativeProfileSheet .afNativeProfileHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}#afNativeProfileSheet .afNativeProfileHead h2{margin:0}#afNativeProfileSheet .dpControls button{flex:1;min-height:48px}#afNativeProfileSheet #adminProfile{border-bottom:0;margin:0}#afNativeProfileSheet #dpNote{display:block;margin-top:12px}';\n  (document.head||document.documentElement).appendChild(style);\n }\n if(!window.afNativeAppMenuBound){\n  window.afNativeAppMenuBound=true;\n  document.addEventListener('click',function(e){var hit=e.target.closest&&e.target.closest('#adminIdentity,#adminMenuToggle');if(!hit)return;if(typeof access==='undefined'||!access.admin)return;e.preventDefault();e.stopImmediatePropagation();if(typeof closeAdminMenu==='function')closeAdminMenu();try{window.AFNativePush.postMessage('settings')}catch(_){}},true);\n  window.afNativeCloseProfile=function(backToSettings){var sheet=document.getElementById('afNativeProfileSheet');if(!sheet)return false;var profile=document.getElementById('adminProfile'),menu=document.getElementById('adminMenu');if(profile&&menu)menu.insertBefore(profile,menu.firstChild);sheet.remove();if(backToSettings){try{window.AFNativePush.postMessage('settings')}catch(_){}}return true;};\n  window.afNativeOpenProfile=function(){if(typeof access==='undefined'||!access.admin)return false;if(document.getElementById('afNativeProfileSheet'))return true;var profile=document.getElementById('adminProfile');if(!profile||profile.hidden)return false;if(typeof closeAdminMenu==='function')closeAdminMenu();var sheet=document.createElement('section');sheet.id='afNativeProfileSheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Admin profile');var card=document.createElement('div');card.className='afNativeProfileCard';var head=document.createElement('div');head.className='afNativeProfileHead';var h=document.createElement('h2');h.textContent='Admin profile';var close=document.createElement('button');close.className='btn';close.type='button';close.textContent='×';close.setAttribute('aria-label','Back to settings');close.onclick=function(){window.afNativeCloseProfile(true)};head.append(h,close);card.append(head,profile);sheet.append(card);document.body.append(sheet);return true;};\n }\n if(typeof closeAdminMenu==='function')closeAdminMenu();\n})()",null);}
+            private void loadSettingsMenu(){
+              if(!page()||locked||!adminReady)return;WebView current=web;Dialog opened=settingsDialog;
+              current.evaluateJavascript("(function(){\n if(typeof access==='undefined'||!access.admin)return null;\n var menu=document.getElementById('adminMenu'),nav=document.getElementById('opNav');if(!menu||!nav)return null;\n var rows=[],group='Account controls';function add(b,g){var action=b.getAttribute('onclick'),name=(b.textContent||'').trim();if(!action||!name||b.disabled||b.hidden||b.classList.contains('themeBtn')||action.indexOf('installAdminApp(')>=0)return;rows.push({group:g,label:name,action:action});}\n Array.from(menu.children).forEach(function(b){if(b.tagName==='BUTTON'&&!/logout\\(/.test(b.getAttribute('onclick')||''))add(b,'Account controls');});\n group='More controls';Array.from(nav.children).forEach(function(el){if(el.tagName==='B')group=el.textContent.trim();else if(el.tagName==='BUTTON'){var fn=el.getAttribute('onclick')||'';add(el,/^(opsTab\\('[^']+'\\))$/.test(fn)?group:'More controls');}});\n Array.from(menu.children).forEach(function(b){if(b.tagName==='BUTTON'&&/logout\\(/.test(b.getAttribute('onclick')||''))add(b,'More controls');});\n var name=typeof adminProfile!=='undefined'&&adminProfile?String(adminProfile.name||''):'';var role=document.querySelector('#dpInfo .afRole');\n return {rows:rows,name:name,role:role?role.textContent.trim():''};\n})()",v->{
+                if(web!=current||settingsDialog!=opened||opened==null||!opened.isShowing()||locked)return;
+                try{JSONObject result=new JSONObject(v);org.json.JSONArray rows=result.optJSONArray("rows");if(rows!=null){adminMenuData=rows;nativeProfileName=result.optString("name");nativeProfileRole=result.optString("role");menuLoaded=true;renderSettings();}}catch(Exception e){menuLoaded=false;renderSettings();}
+              });
+            }
+            private void runLiveMenuAction(String action){
+              if(!page()||locked||!adminReady)return;if(settingsDialog!=null)settingsDialog.dismiss();
+              web.evaluateJavascript("(function(){if(typeof access==='undefined'||!access.admin)return false;var buttons=Array.from(document.querySelectorAll('#adminMenu > button,#opNav > button'));var matched=buttons.find(function(b){return b.getAttribute('onclick')==="+JSONObject.quote(action)+"&&!b.disabled&&!b.hidden});if(!matched)return false;if(typeof closeAdminMenu==='function')closeAdminMenu();matched.click();return true;})()",v->{if(!"true".equals(v))toast("Admin menu changed. Open Settings again.");});
+            }
+            private void openProfileEditor(){
+              if(!page()||locked||!adminReady)return;if(settingsDialog!=null)settingsDialog.dismiss();applyAppMenuLayout();
+              web.evaluateJavascript("Boolean(typeof window.afNativeOpenProfile==='function'&&window.afNativeOpenProfile())",v->{if(!"true".equals(v)){toast("Profile is loading. Try again.");settings();}});
+            }
+            private void renderLiveMenu(){
+              LinearLayout profile=group(tr("ADMIN ACCOUNT","ADMIN ACCOUNT"));
+              settingRow(profile,R.drawable.ic_af_notification,nativeProfileName.isEmpty()?tr("Admin profile","Admin profile"):nativeProfileName,tr("Profile photo, update or remove DP","Profile photo update ya remove karein"),nativeProfileRole.isEmpty()?"Open":nativeProfileRole,()->openProfileEditor());
+              if(!menuLoaded){
+                settingRow(profile,R.drawable.nav_settings,tr("Live admin menu","Live admin menu"),tr("Load available sections from the website.","Website se menu options load karein."),"Load",()->loadSettingsMenu());return;
+              }
+              java.util.LinkedHashMap<String,ArrayList<JSONObject>> groups=new java.util.LinkedHashMap<>();
+              for(int i=0;i<adminMenuData.length();i++){JSONObject entry=adminMenuData.optJSONObject(i);if(entry==null)continue;String title=entry.optString("group","More controls");if(!groups.containsKey(title))groups.put(title,new ArrayList<>());groups.get(title).add(entry);}
+              ArrayList<JSONObject> account=groups.remove("Account controls");if(account!=null)for(JSONObject entry:account)settingRow(profile,R.drawable.nav_settings,entry.optString("label"),"","›",()->runLiveMenuAction(entry.optString("action")));
+              LinearLayout sections=group(tr("ADMIN PANEL SECTIONS","ADMIN PANEL SECTIONS"));
+              for(java.util.Map.Entry<String,ArrayList<JSONObject>> pair:groups.entrySet()){
+                final String name=pair.getKey();final ArrayList<JSONObject> entries=pair.getValue();boolean expanded=expandedMenuGroups.contains(name);
+                int icon="Business".equals(name)?R.drawable.nav_orders:"Support".equals(name)?R.drawable.nav_chat:"Account".equals(name)?R.drawable.ic_af_notification:R.drawable.nav_settings;
+                settingRow(sections,icon,name,entries.size()+" "+tr("options","options"),expanded?"▾":"›",()->{if(!expandedMenuGroups.add(name))expandedMenuGroups.remove(name);renderSettings();});
+                if(expanded){LinearLayout inset=new LinearLayout(this);inset.setOrientation(LinearLayout.VERTICAL);inset.setPadding(dp(18),0,dp(2),dp(5));sections.addView(inset,new LinearLayout.LayoutParams(-1,-2));for(JSONObject entry:entries)settingRow(inset,icon,entry.optString("label"),"","›",()->runLiveMenuAction(entry.optString("action")));}
+              }
+            }
+            private void applySettingsWindow(){
+              if(settingsDialog==null||settingsDialog.getWindow()==null)return;android.view.Window window=settingsDialog.getWindow();
+              window.setBackgroundDrawable(new ColorDrawable(bg()));window.setStatusBarColor(bg());window.setNavigationBarColor(bg());
+              window.getDecorView().setSystemUiVisibility(light()?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0):0);
+              if(prefs.getBoolean("secure",false))window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+              if(Build.VERSION.SDK_INT>=30&&settingsScroll!=null){window.setDecorFitsSystemWindows(false);settingsScroll.setOnApplyWindowInsetsListener((v,insets)->{Insets p=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});settingsScroll.requestApplyInsets();}
+            }
             private void settings(){if(locked||!adminReady||isFinishing())return;lastInteraction=SystemClock.elapsedRealtime();if(settingsDialog!=null&&settingsDialog.isShowing())return;
+              menuLoaded=false;adminMenuData=new org.json.JSONArray();nativeProfileName="";nativeProfileRole="";expandedMenuGroups.clear();
               settingsDialog=new Dialog(this,light()?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);
               settingsScroll=new ScrollView(this);settingsScroll.setFillViewport(true);settingsScroll.setOnTouchListener((v,e)->{lastInteraction=SystemClock.elapsedRealtime();return false;});settingsBody=new LinearLayout(this);settingsBody.setOrientation(LinearLayout.VERTICAL);settingsBody.setPadding(dp(18),dp(18),dp(18),dp(24));settingsScroll.addView(settingsBody,new ScrollView.LayoutParams(-1,-2));
               settingsDialog.setContentView(settingsScroll);settingsDialog.setOnDismissListener(d->{settingsDialog=null;settingsBody=null;settingsScroll=null;pushValue=null;});settingsDialog.show();
-              if(settingsDialog.getWindow()!=null){settingsDialog.getWindow().setLayout(-1,-1);settingsDialog.getWindow().setBackgroundDrawable(new ColorDrawable(bg()));settingsDialog.getWindow().setStatusBarColor(bg());settingsDialog.getWindow().setNavigationBarColor(bg());if(Build.VERSION.SDK_INT>=23)settingsDialog.getWindow().getDecorView().setSystemUiVisibility(light()?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0):0);}
-              renderSettings();settingsBody.setAlpha(0f);settingsBody.animate().alpha(1f).setDuration(190).start();
+              if(settingsDialog.getWindow()!=null){settingsDialog.getWindow().setLayout(-1,-1);applySettingsWindow();}
+              renderSettings();settingsBody.setAlpha(0f);settingsBody.animate().alpha(1f).setDuration(190).start();loadSettingsMenu();
             }
             private LinearLayout group(String title){TextView h=label(title,13,accent(),true);h.setPadding(dp(4),dp(19),dp(4),dp(9));settingsBody.addView(h);LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(6),dp(3),dp(6),dp(3));box.setBackground(panel(surface(),line(),16));settingsBody.addView(box,new LinearLayout.LayoutParams(-1,-2));return box;}
-            private TextView settingRow(LinearLayout group,int icon,String title,String desc,String value,Runnable click){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(68));row.setPadding(dp(11),dp(10),dp(11),dp(10));row.setBackground(tapBackground(surface(),0,12));ImageView im=new ImageView(this);im.setImageResource(icon);im.setColorFilter(accent());LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(24),dp(24));ip.setMargins(0,0,dp(13),0);row.addView(im,ip);LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.addView(label(title,15,ink(),true));TextView detail=label(desc,12,muted(),false);detail.setPadding(0,dp(4),0,0);words.addView(detail);row.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView tail=label(value,12,accent(),true);tail.setGravity(Gravity.CENTER);tail.setPadding(dp(9),dp(6),dp(9),dp(6));tail.setBackground(panel(light()?0xfffff0ce:0xff322819,0,10));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.setMargins(dp(9),0,0,0);row.addView(tail,tp);if(group.getChildCount()>0){View div=new View(this);div.setBackgroundColor(line());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(dp(48),0,dp(8),0);group.addView(div,lp);}group.addView(row,new LinearLayout.LayoutParams(-1,-2));row.setOnClickListener(v->{lastInteraction=SystemClock.elapsedRealtime();v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);click.run();});return tail;}
+            private TextView settingRow(LinearLayout group,int icon,String title,String desc,String value,Runnable click){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(68));row.setPadding(dp(11),dp(10),dp(11),dp(10));row.setBackground(tapBackground(surface(),0,12));ImageView im=new ImageView(this);im.setImageResource(icon);im.setColorFilter(accent());LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(24),dp(24));ip.setMargins(0,0,dp(13),0);row.addView(im,ip);LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.addView(label(title,15,ink(),true));TextView detail=label(desc,12,muted(),false);detail.setPadding(0,dp(4),0,0);if(!desc.isEmpty())words.addView(detail);row.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView tail=label(value,12,accent(),true);tail.setGravity(Gravity.CENTER);tail.setPadding(dp(9),dp(6),dp(9),dp(6));tail.setBackground(panel(light()?0xfffff0ce:0xff322819,0,10));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.setMargins(dp(9),0,0,0);row.addView(tail,tp);if(group.getChildCount()>0){View div=new View(this);div.setBackgroundColor(line());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(dp(48),0,dp(8),0);group.addView(div,lp);}group.addView(row,new LinearLayout.LayoutParams(-1,-2));row.setOnClickListener(v->{lastInteraction=SystemClock.elapsedRealtime();v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);click.run();});return tail;}
             private String onOff(String key){return prefs.getBoolean(key,false)?tr("On","On"):tr("Off","Off");}
             private void renderSettings(){if(settingsBody==null||settingsScroll==null)return;int scroll=settingsScroll.getScrollY();settingsBody.removeAllViews();settingsBody.setBackgroundColor(bg());settingsScroll.setBackgroundColor(bg());LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.af_logo);logo.setContentDescription("AF TOP-UPS");head.addView(logo,new LinearLayout.LayoutParams(dp(59),dp(59)));LinearLayout title=new LinearLayout(this);title.setOrientation(LinearLayout.VERTICAL);title.setPadding(dp(12),0,0,0);title.addView(label("AF TOP-UPS",20,accent(),true));title.addView(label(tr("App settings","App ki settings"),14,muted(),false));head.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView close=label("×",28,ink(),true);close.setGravity(Gravity.CENTER);close.setBackground(tapBackground(surface(),line(),14));close.setContentDescription("Close settings");head.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));close.setOnClickListener(v->{if(settingsDialog!=null)settingsDialog.dismiss();});settingsBody.addView(head);
               LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);hero.setPadding(dp(18),dp(16),dp(18),dp(16));hero.setBackground(panel(light()?0xffffefc4:0xff302410,line(),18));TextView ht=label(tr("Live admin panel","Live admin panel"),18,accent(),true);hero.addView(ht);TextView hd=label(tr("Website updates appear when you reopen or refresh the panel. Native features update separately.","Website ki changes reopen ya refresh karne par milti hain. Native features ki update alag hoti hai."),13,ink(),false);hd.setPadding(0,dp(6),0,0);hero.addView(hd);TextView version=label("V"+APP_VERSION+(panelUpdate?"  •  Panel update available":"  •  Connected shell"),12,accent(),true);version.setPadding(0,dp(10),0,0);hero.addView(version);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(18);settingsBody.addView(hero,hp);
+              renderLiveMenu();
               LinearLayout appearance=group(tr("APPEARANCE","DESIGN"));
               settingRow(appearance,R.drawable.nav_settings,tr("Theme","Theme"),tr("Match your phone or choose a theme.","Phone ke theme ke mutabiq ya apni pasand."),prefs.getString("theme","system").toUpperCase(Locale.ROOT),()->themedDialog().setTitle(tr("App theme","App theme")).setItems(new String[]{"System","Light","Dark"},(d,n)->{prefs.edit().putString("theme",new String[]{"system","light","dark"}[n]).apply();theme();renderSettings();}).show());
               settingRow(appearance,R.drawable.nav_chat,tr("Language","Zabaan"),tr("Native app settings language.","App ki settings ki zabaan."),urdu()?"Roman Urdu":"English",()->themedDialog().setTitle("App language").setItems(new String[]{"English","Roman Urdu"},(d,n)->{prefs.edit().putBoolean("urdu",n==1).apply();styleNav();renderSettings();}).show());
@@ -286,7 +330,7 @@ jobs:
             }
             private void toggleCategory(String key){prefs.edit().putBoolean(key,!prefs.getBoolean(key,true)).putLong("lastSync",0).apply();if(prefs.getBoolean("push",false))registerPush();renderSettings();}
             private void pushStatus(String value){prefs.edit().putString("pushStatus",value).apply();if(pushValue!=null)pushValue.setText(prefs.getBoolean("push",false)?value:"Off");}
-            private void refresh(){if(web==null)return;themedDialog().setTitle("Load latest live admin panel?").setMessage("Unsaved replies or edits may be lost. Your orders and login stay saved.").setPositiveButton("Refresh",(d,i)->loadLatest()).setNegativeButton("Cancel",(d,i)->swipe.setRefreshing(false)).setOnCancelListener(d->swipe.setRefreshing(false)).show();}
+            private void refresh(){if(web==null)return;themedDialog().setTitle("Load latest live admin panel?").setMessage("Unsaved replies or edits may be lost. Your orders and login stay saved.").setPositiveButton("Refresh",(d,i)->loadLatest()).setNegativeButton("Cancel",null).show();}
             private void checkVersion(){new Thread(()->{HttpsURLConnection c=null;try{c=(HttpsURLConnection)new URL("https://www.aftopups.com/admin-app-version.json").openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(false);if(c.getResponseCode()!=200)throw new Exception();byte[] b=new byte[4096];int n;StringBuilder s=new StringBuilder();try(InputStream in=c.getInputStream()){while((n=in.read(b))!=-1){s.append(new String(b,0,n,java.nio.charset.StandardCharsets.UTF_8));if(s.length()>16384)throw new Exception();}}JSONObject v=new JSONObject(s.toString());String msg=v.optInt("versionCode",APP_CODE)>APP_CODE?"New native APK "+v.optString("versionName")+" available. Website updates don't require an APK.":"You have the latest published APK.";runOnUiThread(()->toast(msg));}catch(Exception e){runOnUiThread(()->toast("Unable to check native release. Installed: "+APP_VERSION));}finally{if(c!=null)c.disconnect();}},"AFVersion").start();}
             private String installId(){String id=prefs.getString("installation","");if(id.isEmpty()){id=UUID.randomUUID().toString();prefs.edit().putString("installation",id).apply();}return id;}
             private void registerPush(){if(!page()||!adminReady||registerBusy||!prefs.getBoolean("push",false))return;if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){pushStatus("Permission required");return;}registerBusy=true;prefs.edit().putLong("lastSync",SystemClock.elapsedRealtime()).apply();pushStatus("Connecting");AdminMessaging.channels(this);FirebaseMessaging.getInstance().setAutoInitEnabled(true);FirebaseMessaging.getInstance().getToken().addOnCompleteListener(this,t->{registerBusy=false;if(!t.isSuccessful()||!page()||!prefs.getBoolean("push",false)){pushStatus("Registration pending");return;}registeredToken=t.getResult();String cats="["+ (prefs.getBoolean("order",true)?"'order',":"")+(prefs.getBoolean("chat",true)?"'chat',":"")+(prefs.getBoolean("refund",true)?"'refund',":"")+"]";web.evaluateJavascript("if(typeof afNativeRegister==='function'&&typeof access!=='undefined'&&access.admin)afNativeRegister("+JSONObject.quote(registeredToken)+","+JSONObject.quote(installId())+","+cats+");",null);});}
@@ -342,7 +386,7 @@ jobs:
               try{
                 web=new WebView(this);
                 shell=new LinearLayout(this);shell.setOrientation(LinearLayout.VERTICAL);root.addView(shell,0,new FrameLayout.LayoutParams(-1,-1));
-                swipe=new SwipeRefreshLayout(this);swipe.setEnabled(false);swipe.setColorSchemeColors(GOLD);swipe.addView(web,new ViewGroup.LayoutParams(-1,-1));swipe.setOnChildScrollUpCallback((layout,child)->web!=null&&web.canScrollVertically(-1));swipe.setOnRefreshListener(()->refresh());shell.addView(swipe,new LinearLayout.LayoutParams(-1,0,1));makeNav();
+                shell.addView(web,new LinearLayout.LayoutParams(-1,0,1));makeNav();
                 web.setBackgroundColor(DARK);
                 setupWebView();
                 root.requestApplyInsets();
@@ -414,11 +458,11 @@ jobs:
                 }
                 @Override public boolean shouldOverrideUrlLoading(WebView v,String url){return route(Uri.parse(url),true);}
                 @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap b){
-                  if(own(Uri.parse(url))){loadFailed=false;progress.setVisibility(View.VISIBLE);progress.setProgress(5);}
+                  if(own(Uri.parse(url))){loadFailed=false;if(!"/admin.html".equals(Uri.parse(url).getPath())){adminReady=false;styleNav();}progress.setVisibility(View.VISIBLE);progress.setProgress(5);}
                 }
                 @Override public void onPageFinished(WebView v,String url){
                   if(!loadFailed&&own(Uri.parse(url))){cover.setVisibility(View.GONE);progress.setVisibility(View.GONE);}
-                  if(swipe!=null)swipe.setRefreshing(false);if(firstPage){firstPage=false;v.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);checkPanelRevision(false);}if(adminReady)theme();syncAdmin();CookieManager.getInstance().flush();
+                  applyAppMenuLayout();if(firstPage){firstPage=false;v.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);checkPanelRevision(false);}if(adminReady)theme();syncAdmin();CookieManager.getInstance().flush();
                 }
                 @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError error){
                   if(req.isForMainFrame())showFailure("Internet connection unavailable. Check Wi-Fi or mobile data and try again.");
@@ -574,9 +618,10 @@ jobs:
             }
             @Override public void onBackPressed(){
               if(locked){finish();return;}
-              if(web!=null&&web.canGoBack()){web.goBack();return;}
-              super.onBackPressed();
+              if(page()){web.evaluateJavascript("Boolean(typeof window.afNativeCloseProfile==='function'&&window.afNativeCloseProfile(true))",v->{if(!\"true\".equals(v))normalBack();});return;}
+              normalBack();
             }
+            private void normalBack(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
             @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);super.onSaveInstanceState(out);}
             @Override public void onConfigurationChanged(Configuration cfg){super.onConfigurationChanged(cfg);root.requestApplyInsets();theme();}
             @Override protected void onPause(){super.onPause();active=false;handler.removeCallbacks(tick);pausedAt=SystemClock.elapsedRealtime();if(web!=null){web.onPause();CookieManager.getInstance().flush();}}
