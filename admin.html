@@ -256,6 +256,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
   <div class="brand">AF <span>TOP-UPS</span> <small style="color:var(--soft,#777);font-size:11px">ADMIN</small></div>
   <div class="navRight">
     <button id="adminIdentity" class="adminName" aria-label="Profile and menu" onclick="event.stopPropagation();toggleAdminMenu()">ADMIN</button>
+    <button id="afNativeRefresh" type="button" aria-label="Refresh live admin panel" title="Refresh live admin panel" onclick="afNativeManualRefresh()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 6.7M20 4v7h-7"/></svg></button>
     <button type="button" class="btn" id="alertBell" aria-expanded="false" aria-controls="alertList" aria-label="Admin notifications" onclick="toggleAlerts()">🔔<span id="alertCount" hidden></span></button>
     <div id="alertToast" class="hidden" role="status" aria-live="polite"></div>
     <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Admin menu" aria-controls="adminMenu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
@@ -278,12 +279,22 @@ input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
 <div id="alertList" class="hidden" role="dialog" aria-modal="true" aria-labelledby="afAlertTitle" onclick="if(event.target===this)closeAlerts()">
  <section class="afAlertCard">
   <div class="afAlertHeader"><div class="afAlertIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg></div><div class="afAlertTitleBlock"><h2 id="afAlertTitle">Notifications</h2><span id="afAlertSummary">Loading notifications…</span></div><button class="afAlertClose" type="button" aria-label="Close notifications" onclick="closeAlerts()">×</button></div>
-  <div class="afAlertActions"><button class="afAlertAction" type="button" onclick="refreshAlerts()">↻ Refresh</button><button class="afAlertAction afMarkRead" type="button" onclick="readAlerts()">✓ Mark all read</button></div>
+  <div class="afAlertActions"><button class="afAlertAction" type="button" onclick="refreshAlerts()">↻ Refresh</button><button class="afAlertAction afAlertSound" type="button" onclick="openAdminSoundPicker()">♫ Sound</button><button class="afAlertAction afMarkRead" type="button" onclick="readAlerts()">✓ Mark all read</button></div>
   <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button></div>
   <div id="alertRows" class="afAlertRows" aria-live="polite"></div>
  </section>
 </div>
 
+<dialog id="afAdminSoundDialog" aria-labelledby="afAdminSoundTitle" oncancel="event.preventDefault();closeAdminSoundPicker()">
+ <div class="afSoundHead"><div><h2 id="afAdminSoundTitle">Notification sound</h2><small>Admin Panel · This device</small></div><button class="afSoundClose" type="button" aria-label="Close notification sound settings" onclick="closeAdminSoundPicker()">×</button></div>
+ <div class="afSoundBody">
+  <div class="afSoundSettingsRow"><strong>Foreground alerts</strong><button id="afAdminSoundToggle" type="button" class="btn" onclick="afToggleAdminSoundPicker()">Sound ON</button></div>
+  <div class="afSoundVolumeRow"><label for="afAdminSoundVolume">Volume <span id="afAdminSoundVolumeLabel">85%</span></label><input id="afAdminSoundVolume" type="range" min="10" max="100" step="5" value="85" oninput="afSetAdminVolume(Number(this.value)/100)"></div>
+  <div id="afAdminSoundOptions" role="group" aria-label="Choose notification sound"></div>
+  <div class="afCustomSoundBox"><h3>Custom sound</h3><p id="afAdminSoundFileName">MP3, WAV, M4A, OGG and other supported audio · Max 5 MB</p><div class="afCustomSoundActions"><button type="button" class="btn" onclick="pickCustomSound()">Choose audio file</button><button id="afRemoveAdminCustom" type="button" class="btn red" hidden onclick="removeCustomSound()">Remove</button></div><input id="afCustomSoundFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac,.opus,.webm" hidden onchange="saveCustomSound(this.files?.[0])"><p style="margin:8px 0 0">Custom sound plays for up to 8 seconds. Saved locally on this device.</p></div>
+ </div>
+ <div class="afSoundFoot"><p id="afAdminSoundDialogStatus" role="status" aria-live="polite"></p><button type="button" class="btn primary" onclick="testNotificationSound()">▶ Test sound</button></div>
+</dialog>
 <nav id="afV4Sidebar" class="afV4Sidebar" aria-label="Desktop admin navigation" hidden></nav>
 <nav id="afWebBottom" class="afWebBottom" aria-label="Quick admin navigation" hidden><button type="button" data-tab="Overview" onclick="opsTab('Overview')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3Z"/></svg><span>Home</span></button><button type="button" data-tab="Orders" onclick="opsTab('Orders')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2-4-2V5a2 2 0 0 1 2-2ZM8 8h8M8 12h8M8 16h4"/></svg><span>Orders</span></button><button type="button" data-tab="AI Chats" onclick="opsTab('AI Chats')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 10h10M7 14h6"/></svg><span>AI Chat</span></button><button type="button" id="afWebAlerts" aria-label="Notifications" aria-controls="alertList" aria-expanded="false" onclick="event.stopPropagation();toggleAlerts()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg><span>Alerts</span><b id="afWebAlertsCount" hidden></b></button><button type="button" id="afWebMenu" aria-controls="adminMenu" aria-expanded="false" onclick="event.stopPropagation();toggleAdminMenu()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button></nav>
 <div id="afGlobalShade" class="afSearchShade" hidden><section class="afSearchCard" role="dialog" aria-modal="true" aria-labelledby="afGlobalTitle"><div class="afSearchTitle"><h2 id="afGlobalTitle">Admin search</h2><button class="btn" type="button" onclick="afCloseGlobalSearch()" aria-label="Close search">×</button></div><input id="afGlobalInput" class="afSearchInput" placeholder="Order no, player ID, customer, section…" autocomplete="off" maxlength="120"><div id="afGlobalResults" class="afSearchResults" aria-live="polite"></div></section></div>
@@ -613,7 +624,8 @@ async function launchPanel(){
   if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
   if(access.admin&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chat||'')){await opsTab('AI Chats');await openAiChatAdmin(chat);history.replaceState(null,'',location.pathname);return}
   if(access.admin&&links.get('tab')==='refunds'){await opsTab('Refunds');history.replaceState(null,'',location.pathname);return}
-  opsTab(access.report?'Overview':'Tickets').catch(e=>console.warn('Panel section load:',e));
+  let resumeTab='';if(access.admin&&window.AFNativePush&&links.has('refresh')){try{resumeTab=sessionStorage.getItem('af_native_refresh_tab')||'';sessionStorage.removeItem('af_native_refresh_tab')}catch{}}
+  opsTab(resumeTab&&afSearchSections.includes(resumeTab)?resumeTab:access.report?'Overview':'Tickets').catch(e=>console.warn('Panel section load:',e));
  }catch(e){console.error('Admin panel launch:',e);showLogin(e?.message||'Admin panel load nahi ho saka.')}
 }
 async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
@@ -797,9 +809,8 @@ function showAdminSettings(){
  group('Notifications',[
   afWebSetting('Order sound','Play sound for new orders',soundOn?'On':'Off','toggleSound();showAdminSettings()'),
   afWebSetting('Browser background alerts','Website push notification permission',phoneAlerts?'On':'Off','phoneToggle().then(showAdminSettings)'),
-  afWebSetting('Custom notification sound','Select your own audio file','Choose','pickCustomSound()'),
-  afWebSetting('Test sound','Preview the order notification','Test','testNotificationSound()'),
-  afWebSetting('Remove custom sound','Return to default sound','Reset','removeCustomSound().then(showAdminSettings)')])+
+  afWebSetting('Notification sounds','Choose a preset or upload custom audio',afAdminSoundName(),'openAdminSoundPicker()'),
+  afWebSetting('Test sound','Preview the selected notification','Test','testNotificationSound()')])+
  group('Account & security',[
   afWebSetting('Security / passkeys','Manage admin authentication','Open',"opsTab('Security')"),
   afWebSetting('Staff permissions','Manage permitted staff actions','Open',"opsTab('Staff Access')"),
@@ -810,7 +821,7 @@ function showAdminSettings(){
   afWebSetting('Store design','Website logo, banner and maintenance settings','Open',"opsTab('Design')"),
   afWebSetting('Website notifications','Customer notices and promotions','Open',"opsTab('Website Notifications')"),
   ...(window.AFNativePush?[]:[afWebSetting('Install admin web app','Browser installation option','Install','installAdminApp()')])
- ])+'</div><input id="afCustomSoundFile" type="file" accept="audio/*" hidden onchange="saveCustomSound(this.files?.[0])"><small id="afCustomSoundStatus" style="display:block;color:var(--af-muted)"></small></div>';
+ ])+'</div></div>';
 }
 async function showOfferSettings(){
  if(!access.admin)return;
@@ -870,39 +881,137 @@ async function phoneToggle(){
   await alert('Background alerts enabled on this device. Sound and delivery depend on your phone notification settings.')
  }catch(e){phoneAlerts=false;await alert('Background alerts enable nahi huay: '+e.message)}finally{pushBusy=false;opMenu()}
 }
+/* Admin foreground notification preferences, stored independently per browser. */
+const afAdminSoundOptions=[
+ {id:'default',name:'Order Pulse',desc:'Original AF TOP-UPS sound'},
+ {id:'bell',name:'Soft Bell',desc:'Gentle single chime'},
+ {id:'double',name:'Double Ping',desc:'Two clean pings'},
+ {id:'glass',name:'Crystal',desc:'Bright, short alert'},
+ {id:'digital',name:'Digital Pulse',desc:'Quick electronic signal'},
+ {id:'warm',name:'Warm Pop',desc:'Soft low tone'},
+ {id:'triple',name:'Triple Alert',desc:'Three distinct pulses'},
+ {id:'custom',name:'Custom Sound',desc:'Your own audio file'}
+];
+let afSoundChoice='auto',afSoundVolume=.85,afSoundAudio=null,afSoundTimer=null,afSoundOscillators=[],afSoundEpoch=0,afSoundSaveBusy=false;
+try{const v=localStorage.getItem('af_admin_sound_choice');if(afAdminSoundOptions.some(x=>x.id===v))afSoundChoice=v;const vol=localStorage.getItem('af_admin_sound_volume');if(vol!==null&&Number.isFinite(Number(vol)))afSoundVolume=Math.min(1,Math.max(.1,Number(vol)))}catch{}
+function afAdminCurrentSound(){return afSoundChoice==='auto'?(customSoundURL?'custom':'default'):afSoundChoice==='custom'&&!customSoundURL?'default':afSoundChoice}
+function afAdminSoundName(){return afAdminSoundOptions.find(x=>x.id===afAdminCurrentSound())?.name||'Order Pulse'}
+function afStoreAdminSound(){
+ try{localStorage.setItem('af_admin_sound_choice',afSoundChoice);localStorage.setItem('af_admin_sound_volume',String(afSoundVolume))}catch{}
+}
+function afSetAdminSoundStatus(message){const e=$a('afAdminSoundDialogStatus');if(e)e.textContent=message||''}
+function afStopAdminSound(){
+ afSoundEpoch++;
+ if(afSoundTimer){clearTimeout(afSoundTimer);afSoundTimer=null}
+ if(afSoundAudio){try{afSoundAudio.pause();afSoundAudio.currentTime=0}catch{}afSoundAudio=null}
+ if(pulsePlaying){try{pulsePlaying.stop()}catch{}pulsePlaying=null}
+ for(const node of afSoundOscillators){try{node.stop()}catch{}}afSoundOscillators=[];
+}
+function afSetAdminSoundChoice(id,preview=true){
+ if(!afAdminSoundOptions.some(o=>o.id===id)||id==='custom'&&!customSoundURL)return;
+ afStopAdminSound();afSoundChoice=id;afStoreAdminSound();afRenderAdminSoundPicker();afSetAdminSoundStatus('Sound saved on this device.');
+ if(preview&&soundOn)chime().then(ok=>{if(!ok&&$a('afAdminSoundDialog')?.open)afSetAdminSoundStatus('Tap Test sound if your browser blocks audio.')});
+}
+function afSetAdminVolume(value){const next=Number(value);if(!Number.isFinite(next))return;afSoundVolume=Math.max(.1,Math.min(1,next));afStoreAdminSound();if(afSoundAudio)afSoundAudio.volume=afSoundVolume;const text=$a('afAdminSoundVolumeLabel');if(text)text.textContent=Math.round(afSoundVolume*100)+'%'}
+function afRenderAdminSoundPicker(){
+ const list=$a('afAdminSoundOptions'),dialog=$a('afAdminSoundDialog');
+ if(!list||!dialog?.open)return;
+ const selected=afAdminCurrentSound();list.replaceChildren();
+ for(const option of afAdminSoundOptions){
+  if(option.id==='custom'&&!customSoundURL)continue;
+  const btn=document.createElement('button');btn.type='button';btn.className='afSoundOption';btn.setAttribute('aria-pressed',String(selected===option.id));
+  const icon=document.createElement('span');icon.className='afSoundOptionIcon';icon.setAttribute('aria-hidden','true');icon.textContent=option.id==='custom'?'♪':'♫';
+  const info=document.createElement('span');info.className='afSoundOptionInfo';const label=document.createElement('b');label.textContent=option.name;const desc=document.createElement('small');desc.textContent=option.id==='custom'?(customSoundBlob?.name||'Uploaded audio'):option.desc;info.append(label,desc);
+  const mark=document.createElement('span');mark.className='afSoundChoiceMark';mark.setAttribute('aria-hidden','true');mark.textContent=selected===option.id?'✓':'';
+  btn.append(icon,info,mark);btn.onclick=()=>afSetAdminSoundChoice(option.id);list.append(btn);
+ }
+ const toggle=$a('afAdminSoundToggle');toggle.textContent=soundOn?'Sound ON':'Sound OFF';toggle.setAttribute('aria-pressed',String(soundOn));
+ $a('afAdminSoundVolume').value=String(Math.round(afSoundVolume*100));$a('afAdminSoundVolumeLabel').textContent=Math.round(afSoundVolume*100)+'%';
+ $a('afRemoveAdminCustom').hidden=!customSoundURL;
+ $a('afAdminSoundFileName').textContent=customSoundBlob?.name||'MP3, WAV, M4A, OGG and other supported audio · Max 5 MB';
+}
+function openAdminSoundPicker(){
+ if(!access.admin)return;
+ closeAlerts();const dialog=$a('afAdminSoundDialog');if(!dialog.open)dialog.showModal();afRenderAdminSoundPicker();afSetAdminSoundStatus('');
+}
+function closeAdminSoundPicker(){
+ afStopAdminSound();const dialog=$a('afAdminSoundDialog');if(dialog?.open)dialog.close();
+ if(panelKey==='Admin Panel Settings')showAdminSettings();
+}
+function afToggleAdminSoundPicker(){toggleSound();afRenderAdminSoundPicker()}
+function afScheduleTone(id){
+ if(!sctx||sctx.state!=='running')return false;
+ // Brief, original notification sound effects, not recorded music.
+ const patterns={
+  bell:[[920,0,.24,'sine']],
+  double:[[1040,0,.12,'sine'],[1040,.19,.15,'sine']],
+  glass:[[1450,0,.12,'sine'],[1750,0,.08,'sine']],
+  digital:[[780,0,.08,'triangle'],[1180,.12,.09,'triangle']],
+  warm:[[460,0,.21,'sine'],[620,0,.09,'sine']],
+  triple:[[880,0,.10,'triangle'],[880,.16,.10,'triangle'],[880,.32,.14,'triangle']]
+ };
+ const pattern=patterns[id]||patterns.double;
+ for(const [hz,delay,duration,type] of pattern){
+  const osc=sctx.createOscillator(),gain=sctx.createGain(),at=sctx.currentTime+.02+delay;osc.type=type;osc.frequency.value=hz;
+  gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(Math.max(.0001,.24*afSoundVolume),at+.009);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+  osc.connect(gain);gain.connect(sctx.destination);osc.onended=()=>{afSoundOscillators=afSoundOscillators.filter(x=>x!==osc);try{osc.disconnect();gain.disconnect()}catch{}};
+  afSoundOscillators.push(osc);osc.start(at);osc.stop(at+duration+.015);
+ }
+ return true;
+}
+let afNativeRefreshBusy=false;
+async function afNativeManualRefresh(){
+ if(!window.AFNativePush||!access.admin||afNativeRefreshBusy)return;
+ afNativeRefreshBusy=true;
+ try{
+  if(!await confirm('Load the latest Admin Panel? Unsaved replies or edits may be lost. Your login and saved orders will remain.'))return;
+  const url=new URL(location.href);
+  if(url.pathname!=='/admin.html')return;
+  try{sessionStorage.setItem('af_native_refresh_tab',panelKey||'Overview')}catch{}
+  url.searchParams.delete('order');url.searchParams.delete('chat');url.searchParams.delete('tab');
+  url.searchParams.set('refresh',String(Date.now()));url.hash='';
+  $a('afNativeRefresh').disabled=true;location.replace(url.href);
+ }finally{afNativeRefreshBusy=false}
+}
+
 let pulseBuffer,pulsePlaying;
 const pulseURL='./af-media/order-pulse.mp3';
 function unlockSound(){
- if(!soundOn||!window.AudioContext)return;
- try{if(!sctx)sctx=new AudioContext();
- if(!pulseBuffer)pulseBuffer=fetch(pulseURL).then(r=>{if(!r.ok)throw Error('Audio');return r.arrayBuffer()}).then(bytes=>sctx.decodeAudioData(bytes)).catch(()=>{pulseBuffer=null;return null});
- if(sctx.state==='suspended')sctx.resume().catch(console.warn)}catch{}
+ if(!soundOn||!(window.AudioContext||window.webkitAudioContext))return;
+ try{
+  if(!sctx){const Context=window.AudioContext||window.webkitAudioContext;sctx=new Context()}
+  if(afAdminCurrentSound()==='default'&&!pulseBuffer)pulseBuffer=fetch(pulseURL).then(r=>{if(!r.ok)throw Error('Audio');return r.arrayBuffer()}).then(bytes=>sctx.decodeAudioData(bytes)).catch(()=>{pulseBuffer=null;return null});
+  if(sctx.state==='suspended'||sctx.state==='interrupted')return sctx.resume().catch(()=>{});
+ }catch{}
 }
 document.addEventListener('click',unlockSound,true);
 document.addEventListener('keydown',unlockSound,true);
 function toggleSound(){
  soundOn=!soundOn;
  try{localStorage.setItem('af_sound',soundOn?'on':'off')}catch{}
- if(soundOn){unlockSound();chime()}else if(pulsePlaying){pulsePlaying.stop();pulsePlaying=null}opMenu()
+ if(soundOn){unlockSound();chime()}else afStopAdminSound();opMenu();afRenderAdminSoundPicker()
 }
 async function chime(){
- if(!soundOn)return;
- if(customSoundURL){try{const a=new Audio(customSoundURL);a.volume=.9;await a.play();return}catch{}}
- unlockSound();
- const buffer=await pulseBuffer;
- if(!soundOn)return;
- if(!buffer){fallbackChime();return}
- if(pulsePlaying)pulsePlaying.stop();
- const source=sctx.createBufferSource();source.buffer=buffer;source.connect(sctx.destination);
- source.onended=()=>{if(pulsePlaying===source)pulsePlaying=null};pulsePlaying=source;source.start()
-}
-function fallbackChime(){
- if(!soundOn||!sctx)return;
- [660,880,1175,880,1175].forEach((hz,i)=>{
- const a=sctx.createOscillator(),g=sctx.createGain(),t=sctx.currentTime+i*.22;
- a.frequency.value=hz;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.4,t+.015);
- g.gain.exponentialRampToValueAtTime(.001,t+.44);a.connect(g).connect(sctx.destination);a.start(t);a.stop(t+.46)
- })
+ if(!soundOn)return false;
+ afStopAdminSound();const epoch=afSoundEpoch,choice=afAdminCurrentSound();
+ try{
+  if(choice==='custom'&&customSoundURL){
+   const a=new Audio(customSoundURL);a.volume=afSoundVolume;afSoundAudio=a;
+   a.addEventListener('ended',()=>{if(afSoundAudio===a){if(afSoundTimer)clearTimeout(afSoundTimer);afSoundTimer=null;afSoundAudio=null}},{once:true});
+   const playing=a.play();if(playing)await Promise.race([playing,new Promise((_,reject)=>setTimeout(()=>reject(Error('Audio playback timed out')),1800))]);
+   if(epoch!==afSoundEpoch||!soundOn){a.pause();return false}
+   afSoundTimer=setTimeout(()=>{if(afSoundAudio===a)afStopAdminSound()},8000);return true;
+  }
+  const unlocked=unlockSound();
+  if(unlocked)await Promise.race([unlocked,new Promise(resolve=>setTimeout(resolve,700))]);
+  if(epoch!==afSoundEpoch||!soundOn||!sctx||sctx.state!=='running')return false;
+  if(choice!=='default')return afScheduleTone(choice);
+  const buffer=await pulseBuffer;if(epoch!==afSoundEpoch||!soundOn)return false;
+  if(!buffer)return afScheduleTone('double');
+  const source=sctx.createBufferSource(),gain=sctx.createGain();source.buffer=buffer;gain.gain.value=afSoundVolume;source.connect(gain);gain.connect(sctx.destination);
+  source.onended=()=>{if(pulsePlaying===source)pulsePlaying=null;try{source.disconnect();gain.disconnect()}catch{}};
+  pulsePlaying=source;source.start();return true;
+ }catch(e){if(epoch===afSoundEpoch)afStopAdminSound();return false}
 }
 let readSet=new Set(),alertTimer,adminNotifyTimer,adminNotifyReady=false,adminNotifyBusy=false;
 let chatNotifySet=new Set(),refundNotifySet=new Set(),customSoundURL='',customSoundBlob=null,customSoundDB=null;
@@ -1062,23 +1171,42 @@ async function customSoundDBOpen(){
  customSoundDB=await new Promise((resolve,reject)=>{const r=indexedDB.open('af_admin_settings',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
  return customSoundDB
 }
+async function afCheckCustomSound(file){
+ if(!file||!file.size||file.size>5*1024*1024)throw Error('Select an audio file up to 5 MB.');
+ if(!String(file.type||'').startsWith('audio/')&&!/\.(mp3|wav|m4a|ogg|aac|flac|opus|webm)$/i.test(file.name||''))throw Error('Please choose an audio file.');
+ const url=URL.createObjectURL(file),audio=new Audio();audio.preload='metadata';
+ try{await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>finish(Error('Audio format could not be checked. Try MP3 or WAV.')),5000);
+   const finish=err=>{clearTimeout(timer);audio.onloadedmetadata=null;audio.onerror=null;err?reject(err):resolve()};
+   audio.onloadedmetadata=()=>Number.isFinite(audio.duration)&&audio.duration>0?finish():finish(Error('Audio has no playable duration.'));
+   audio.onerror=()=>finish(Error('This audio format is not supported on your device.'));audio.src=url;
+ })}finally{audio.removeAttribute('src');try{audio.load()}catch{}URL.revokeObjectURL(url)}
+}
 async function saveCustomSound(file){
- if(!file)return;
- if(!file.type.startsWith('audio/'))return alert('Audio file select karein.');
- if(file.size>5*1024*1024)return alert('Sound file 5 MB se chhoti honi chahiye.');
+ if(!file||afSoundSaveBusy)return;afSoundSaveBusy=true;afSetAdminSoundStatus('Checking audio…');
  try{
-  const dbx=await customSoundDBOpen();await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readwrite');tx.objectStore('kv').put(file,'notification_sound');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
-  await loadCustomSound();await alert('Custom notification sound set ho gaya.');await testNotificationSound();if(panelKey==='Settings')showAdminSettings();
- }catch(e){await alert('Custom sound save nahi hua: '+e.message)}
+  await afCheckCustomSound(file);
+  const dbx=await customSoundDBOpen();await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readwrite');tx.objectStore('kv').put(file,'notification_sound');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Storage unavailable'))});
+  await loadCustomSound();if(!customSoundURL)throw Error('Saved audio could not be loaded.');
+  afSetAdminSoundChoice('custom',false);afSetAdminSoundStatus('Custom sound saved. Tap Test sound to preview.');
+ }catch(e){afSetAdminSoundStatus('Could not save sound: '+e.message)}finally{afSoundSaveBusy=false;const f=$a('afCustomSoundFile');if(f)f.value=''}
 }
 async function loadCustomSound(){
- try{const dbx=await customSoundDBOpen();const file=await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readonly'),q=tx.objectStore('kv').get('notification_sound');q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error)});if(customSoundURL)URL.revokeObjectURL(customSoundURL);customSoundURL=file?URL.createObjectURL(file):'';customSoundBlob=file||null}catch{}
+ try{const dbx=await customSoundDBOpen();const file=await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readonly'),q=tx.objectStore('kv').get('notification_sound');q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error)});if(customSoundURL)URL.revokeObjectURL(customSoundURL);customSoundURL=file?URL.createObjectURL(file):'';customSoundBlob=file||null;afRenderAdminSoundPicker()}catch{}
 }
 async function removeCustomSound(){
- try{const dbx=await customSoundDBOpen();await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readwrite');tx.objectStore('kv').delete('notification_sound');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});if(customSoundURL)URL.revokeObjectURL(customSoundURL);customSoundURL='';customSoundBlob=null;await alert('Custom sound remove ho gaya. Ab default sound use hogi.')}catch(e){await alert('Custom sound remove nahi hua: '+e.message)}
+ if(afSoundSaveBusy)return;afSoundSaveBusy=true;
+ try{const dbx=await customSoundDBOpen();await new Promise((resolve,reject)=>{const tx=dbx.transaction('kv','readwrite');tx.objectStore('kv').delete('notification_sound');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Storage unavailable'))});
+  const selected=afAdminCurrentSound();afStopAdminSound();if(customSoundURL)URL.revokeObjectURL(customSoundURL);customSoundURL='';customSoundBlob=null;if(selected==='custom'){afSoundChoice='default';afStoreAdminSound()}
+  afRenderAdminSoundPicker();afSetAdminSoundStatus('Custom sound removed.');
+ }catch(e){afSetAdminSoundStatus('Could not remove sound: '+e.message)}finally{afSoundSaveBusy=false}
 }
-async function pickCustomSound(){const f=$a('afCustomSoundFile');if(f){f.value='';f.click()}}
-async function testNotificationSound(){if(!soundOn)return alert('Sound OFF hai. Pehle Sound ON karein.');try{if(customSoundURL){const a=new Audio(customSoundURL);a.volume=.9;await a.play()}else await chime()}catch(e){await alert('Sound play nahi ho saka. Page par ek dafa tap karke dobara Test karein.')}}
+function pickCustomSound(){const f=$a('afCustomSoundFile');if(f&&!afSoundSaveBusy){f.value='';f.click()}}
+async function testNotificationSound(){
+ const dialog=$a('afAdminSoundDialog'),message=txt=>{if(dialog?.open)afSetAdminSoundStatus(txt);else return alert(txt)};
+ if(!soundOn)return message('Sound is OFF. Turn it ON to preview.');
+ const ok=await chime();if(ok){if(dialog?.open)afSetAdminSoundStatus('Playing '+afAdminSoundName()+'.')}else await message('Sound could not play. Tap Test sound again or check browser audio settings.');
+}
 loadCustomSound().catch(()=>{});
 
 document.addEventListener('click',e=>{if(!e.target.closest('#alertBell,#afWebAlerts,#alertList,#alertToast'))closeAlerts()});
@@ -2892,5 +3020,32 @@ start().catch(e=>{
  refresh();
 })();
 </script>
+<style id="afAdminSoundRefreshTheme">
+/* Admin-only sound controls and the Android live-page refresh shortcut. */
+#afNativeRefresh{display:none}
+body.afNativeShell #afNativeRefresh{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:0 0 42px;padding:0;border:1px solid var(--af-border);border-radius:12px;color:var(--af-accent);background:var(--af-tint);cursor:pointer}
+body.afNativeShell #afNativeRefresh svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.afNativeShell #afNativeRefresh:disabled{opacity:.6}
+body.afNativeShell #afNativeRefresh:focus-visible{outline:2px solid var(--af-accent);outline-offset:2px}
+@media(max-width:380px){body.afNativeShell #afNativeRefresh{width:36px;height:38px;flex-basis:36px}body.afNativeShell #afNativeRefresh svg{width:19px;height:19px}}
+.afAlertActions .afAlertSound{white-space:nowrap;flex:1}.afAlertActions .afAlertAction{min-width:0}
+@media(max-width:370px){.afAlertActions{gap:5px}.afAlertActions .afAlertAction{font-size:11px;padding:7px 5px}}
+#afAdminSoundDialog{position:fixed;inset:0;margin:auto;width:min(94vw,470px);max-width:calc(100% - 20px);max-height:88vh;padding:0;border:1px solid var(--af-border);border-radius:22px;background:var(--af-card);color:var(--af-ink);box-shadow:0 24px 80px #0008;overflow:hidden}
+#afAdminSoundDialog[open]{display:flex;flex-direction:column;animation:afSelectAppear .16s ease-out}
+#afAdminSoundDialog::backdrop{background:#080605a8;backdrop-filter:blur(4px)}
+.afSoundHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border-bottom:1px solid var(--af-border);background:var(--af-tint);flex:none}
+.afSoundHead h2{margin:0;color:var(--af-accent);font-size:19px}.afSoundHead small{display:block;font-size:12px;color:var(--af-muted);margin-top:4px}
+.afSoundClose{width:40px;height:40px;flex:0 0 40px;border:1px solid var(--af-border);border-radius:11px;background:var(--af-card);color:var(--af-ink);font:inherit;font-size:23px;font-weight:800;cursor:pointer}
+.afSoundBody{padding:14px 16px;overflow:auto;min-height:0;overscroll-behavior:contain}.afSoundSettingsRow{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:0 0 14px}.afSoundSettingsRow strong{font-size:13px;color:var(--af-ink)}.afSoundSettingsRow button{min-height:42px}.afSoundVolumeRow{display:grid;gap:9px;margin:0 0 16px}.afSoundVolumeRow label{display:flex;justify-content:space-between;font-size:13px;font-weight:750;color:var(--af-ink)}.afSoundVolumeRow input{width:100%;accent-color:var(--af-accent);cursor:pointer}
+#afAdminSoundOptions{display:grid;gap:8px}.afSoundOption{display:flex;align-items:center;gap:12px;min-height:56px;width:100%;background:var(--af-card);border:1px solid var(--af-border);border-radius:13px;padding:9px 11px;color:var(--af-ink);font:inherit;text-align:left;cursor:pointer}
+.afSoundOption[aria-pressed=true]{background:var(--af-tint);border-color:var(--af-accent);box-shadow:inset 0 0 0 1px var(--af-accent)}
+.afSoundOptionIcon{display:grid;place-items:center;width:35px;height:36px;flex:0 0 35px;border-radius:10px;color:var(--af-accent);background:var(--af-tint);border:1px solid var(--af-border);font-size:19px;font-weight:800}
+.afSoundOptionInfo{flex:1;min-width:0}.afSoundOptionInfo b{display:block;font-size:14px}.afSoundOptionInfo small{display:block;color:var(--af-muted);font-size:11px;overflow-wrap:anywhere;margin-top:3px}.afSoundChoiceMark{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border:1px solid var(--af-border);border-radius:50%;font-size:14px;font-weight:900}
+.afSoundOption[aria-pressed=true] .afSoundChoiceMark{background:#edc350;color:#151006;border-color:#d9aa37}.day .afSoundOption[aria-pressed=true] .afSoundChoiceMark{background:#885909;color:white;border-color:#885909}
+.afCustomSoundBox{border:1px solid var(--af-border);background:var(--af-tint);border-radius:13px;margin:15px 0 0;padding:13px}.afCustomSoundBox h3{font-size:14px;color:var(--af-accent);margin:0 0 6px}.afCustomSoundBox p{font-size:12px;line-height:1.4;color:var(--af-muted);margin:0 0 9px;overflow-wrap:anywhere}.afCustomSoundActions{display:flex;gap:7px;flex-wrap:wrap}.afCustomSoundActions button{min-height:42px;flex:1}.afSoundFoot{padding:10px 16px 14px;border-top:1px solid var(--af-border);flex:none}
+#afAdminSoundDialogStatus{min-height:16px;color:var(--af-muted);font-size:12px;margin:0 0 8px;line-height:1.35;overflow-wrap:anywhere}.afSoundFoot .btn{width:100%;min-height:46px}
+#afAdminSoundDialog button:focus-visible{outline:2px solid var(--af-accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#afAdminSoundDialog[open]{animation:none}}
+</style>
 </body>
 </html>
