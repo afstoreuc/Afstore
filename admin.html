@@ -1202,14 +1202,50 @@ function afOrderGames(o){
  }
  return [...new Set(vals.map(afGameKey).filter(Boolean))];
 }
+function afNativeUidPayload(order,game,portal){
+ if(!order||order.status!=='approved'||!portal)return null;
+ const games=afOrderGames(order),key=afGameKey(game),uid=String(order.player_id||'').trim();
+ if(games.length!==1||games[0]!==key||!/^[0-9]{4,20}$/.test(uid))return null;
+ try{
+  const url=new URL(portal.url);
+  if(url.protocol!=='https:'||url.username||url.password||url.port&&url.port!=='443')return null;
+  const host=url.hostname.toLowerCase(),path=url.pathname.toLowerCase();
+  const known=key==='pubg mobile'&&['midasbuy.com','www.midasbuy.com'].includes(host)&&/^\/(?:midasbuy|campaign|payermax)\/pk\/(?:vip|buy)\/pubgm\/?$/.test(path)
+    ||key==='free fire'&&['topup.pk','www.topup.pk'].includes(host)&&path==='/'&&url.searchParams.getAll('app').length===1&&url.searchParams.get('app')==='100067';
+  return known?{action:'open-approved',uid,game:key,url:url.href}:null;
+ }catch(_){return null}
+}
+function afSendNativeSupplier(order,game,portal){
+ const payload=afNativeUidPayload(order,game,portal);
+ if(!payload||typeof window.AFNativeSupplier?.postMessage!=='function'||!access.admin)return false;
+ try{window.AFNativeSupplier.postMessage(JSON.stringify(payload));return true}catch(_){return false}
+}
+function afOpenOrderSupplier(event,link){
+ const order=orders.find(o=>o.id===link.dataset.afOrderId),game=afGameKey(link.dataset.afGame),portal=afSupplierForGame(game);
+ if(order?.status==='approved'&&portal&&afSendNativeSupplier(order,game,portal)){
+  event.preventDefault();return false;
+ }
+ // Existing browsers and unsupported suppliers continue to open normally.
+ // The user can paste the order UID themselves instead of submitting it automatically.
+ if(order?.status==='approved')afCopySupplierPlayerId(order.id);
+ return true;
+}
+function afAutoOpenApprovedSupplier(order){
+ if(!access.admin||panelKey!=='Orders'||order?.status!=='approved')return false;
+ const games=afOrderGames(order);
+ if(games.length!==1)return false;
+ return afSendNativeSupplier(order,games[0],afSupplierForGame(games[0]));
+}
+
 function afOrderSupplierActions(o){
  const result=[],seen=new Set();
  for(const game of afOrderGames(o)){
   const p=afSupplierForGame(game);
   if(!p||seen.has(p.row.id))continue;
   seen.add(p.row.id);
-  const copy=game==='free fire'?' data-af-order-id="'+esc(o.id)+'" onclick="afCopySupplierPlayerId(this.dataset.afOrderId)"':'';
-  result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+'"'+copy+'>↗ Supplier · '+esc(p.row.name)+'</a>');
+  const auto=afNativeUidPayload(o,game,p)&&typeof window.AFNativeSupplier?.postMessage==='function';
+  const attrs=' data-af-order-id="'+esc(o.id)+'" data-af-game="'+esc(game)+'" onclick="return afOpenOrderSupplier(event,this)"';
+  result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+(auto?' · Fill UID only':'')+'"'+attrs+'>↗ Supplier · '+esc(p.row.name)+(auto?' · Auto UID':'')+'</a>');
  }
  return result;
 }
@@ -2431,7 +2467,8 @@ async function setStatus(id,status){
  try{
  if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
  const freeFireUrl=afFreeFireSupplierURL();
- const freeFireTab=(status==='approved'&&order.status==='pending'&&isFreeFireOrder(order)&&freeFireUrl)?window.open('about:blank','_blank'):null;
+ const hasNativeSupplier=typeof window.AFNativeSupplier?.postMessage==='function';
+ const freeFireTab=(!hasNativeSupplier&&status==='approved'&&order.status==='pending'&&isFreeFireOrder(order)&&freeFireUrl)?window.open('about:blank','_blank'):null;
  const patch={status};
  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
@@ -2473,6 +2510,11 @@ async function setStatus(id,status){
  }
  }
  await loadOrders();
+ if(action==='payment-approved'&&hasNativeSupplier&&access.admin&&panelKey==='Orders'){
+   await afRefreshSupplierRows();
+   const approved=orders.find(o=>o.id===id);
+   if(approved?.status==='approved')afAutoOpenApprovedSupplier(approved);
+ }
  }finally{orderStatusBusy.delete(id)}
 }
 async function resendDeliveryEmail(id){
