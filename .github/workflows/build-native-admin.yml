@@ -618,7 +618,7 @@ jobs:
             }
             @Override public void onBackPressed(){
               if(locked){finish();return;}
-              if(page()){web.evaluateJavascript("Boolean(typeof window.afNativeCloseProfile==='function'&&window.afNativeCloseProfile(true))",v->{if(!\"true\".equals(v))normalBack();});return;}
+              if(page()){web.evaluateJavascript("Boolean(typeof window.afNativeCloseProfile==='function'&&window.afNativeCloseProfile(true))",v->{if(!"true".equals(v))normalBack();});return;}
               normalBack();
             }
             private void normalBack(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
