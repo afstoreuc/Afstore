@@ -45,8 +45,8 @@ jobs:
               applicationId 'com.aftopups.adminapp'
               minSdk 23
               targetSdk 35
-              versionCode 3
-              versionName '3.0.0'
+              versionCode 4
+              versionName '3.1.0'
             }
             buildTypes { release { minifyEnabled false } }
             compileOptions {
@@ -56,9 +56,7 @@ jobs:
           }
           dependencies {
             implementation 'androidx.webkit:webkit:1.14.0'
-            implementation 'androidx.appcompat:appcompat:1.7.0'
-            implementation 'androidx.biometric:biometric:1.1.0'
-            implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+              implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
             implementation 'com.google.firebase:firebase-messaging:24.1.2'
             implementation 'androidx.credentials:credentials:1.6.0-beta02'
             implementation 'androidx.credentials:credentials-play-services-auth:1.6.0-beta02'
@@ -78,7 +76,7 @@ jobs:
             <uses-feature android:name="android.hardware.microphone" android:required="false"/>
             <application android:label="AF TOP-UPS Admin" android:icon="@drawable/af_logo"
               android:allowBackup="false" android:usesCleartextTraffic="false"
-              android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+              android:theme="@android:style/Theme.Material.NoActionBar"
               android:enableOnBackInvokedCallback="false">
               <meta-data android:name="asset_statements" android:resource="@string/asset_statements"/>
               <service android:name=".AdminMessaging" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter></service>
@@ -108,9 +106,9 @@ jobs:
           import android.graphics.drawable.GradientDrawable;
           import android.view.ViewGroup;
           import android.view.WindowManager;
-          import androidx.fragment.app.FragmentActivity;
-          import androidx.biometric.BiometricPrompt;
-          import androidx.biometric.BiometricManager;
+          import android.hardware.biometrics.BiometricPrompt;
+          import android.hardware.biometrics.BiometricManager;
+          import android.os.CancellationSignal;
           import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
           import com.google.firebase.messaging.FirebaseMessaging;
           import android.app.AlertDialog;
@@ -165,7 +163,7 @@ jobs:
           import java.util.Locale;
           import javax.net.ssl.HttpsURLConnection;
           
-          public final class MainActivity extends FragmentActivity {
+          public final class MainActivity extends Activity {
             private static final String ADMIN = "https://www.aftopups.com/admin.html";
             private static final String STORAGE_HOST = "exeafeygfhvgqoapqipl.supabase.co";
             private static final int DARK = Color.rgb(12,12,13);
@@ -179,7 +177,7 @@ jobs:
             private SharedPreferences prefs;
             private final Handler handler=new Handler(Looper.getMainLooper());
             private long lastInteraction=0,pausedAt=0;
-            private boolean active,authenticating,locked,enableAfterAuth,adminReady,registerBusy;
+            private boolean active,authenticating,locked,enableAfterAuth,adminReady,registerBusy,firstPage=true;
             private String registeredToken="";
             private final Runnable tick=new Runnable(){public void run(){
               if(!active)return;
@@ -192,17 +190,17 @@ jobs:
             private boolean page(){return web!=null&&web.getUrl()!=null&&own(Uri.parse(web.getUrl()))&&"/admin.html".equals(Uri.parse(web.getUrl()).getPath());}
             private void theme(){boolean l=light();getWindow().setStatusBarColor(l?0xfffff9ec:DARK);getWindow().setNavigationBarColor(l?0xfffff9ec:DARK);getWindow().getDecorView().setSystemUiVisibility(l?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0)):0);if(nav!=null)styleNav();
               if(page())web.evaluateJavascript("try{document.documentElement.classList.toggle('day',"+l+");localStorage.setItem('afAdminTheme','"+(l?"light":"dark")+"')}catch(e){}",null);}
-            private void styleNav(){nav.setBackgroundColor(light()?0xfffffbef:0xff171513);for(int i=0;i<nav.getChildCount();i++){TextView b=(TextView)nav.getChildAt(i);b.setTextColor(light()?0xff624607:0xffffd66d);b.setAlpha(i==4||adminReady?1f:.45f);}}
+            private void styleNav(){if(nav==null)return;nav.setVisibility(adminReady?View.VISIBLE:View.GONE);if(swipe!=null)swipe.setEnabled(adminReady);nav.setBackgroundColor(light()?0xfffffbef:0xff171513);for(int i=0;i<nav.getChildCount();i++){TextView b=(TextView)nav.getChildAt(i);b.setTextColor(light()?0xff624607:0xffffd66d);b.setAlpha(i==4||adminReady?1f:.45f);}}
             private void makeNav(){nav=new LinearLayout(this);nav.setOrientation(LinearLayout.HORIZONTAL);String[] labels={tr("Home","Home"),tr("Orders","Orders"),"AI Chat",tr("Alerts","Alerts"),tr("Settings","Settings")};String[] icons={"⌂","▤","◈","♢","⚙"};String[] actions={"opsTab('Overview')","opsTab('Orders')","opsTab('AI Chats')","toggleAlerts()",""};for(int i=0;i<labels.length;i++){final int n=i;TextView b=new TextView(this);b.setText(icons[i]+"\n"+labels[i]);b.setGravity(Gravity.CENTER);b.setTextSize(12);b.setTypeface(null,Typeface.BOLD);b.setContentDescription(labels[i]);b.setOnClickListener(v->{if(n==4){settings();return;}if(!adminReady||locked||!page()){toast("Admin login required.");return;}web.evaluateJavascript("if(typeof access!=='undefined'&&access.admin){"+actions[n]+"}",null);});nav.addView(b,new LinearLayout.LayoutParams(0,dp(58),1));}styleNav();shell.addView(nav,new LinearLayout.LayoutParams(-1,dp(58)));}
-            private void syncAdmin(){if(!page()||locked)return;web.evaluateJavascript("Boolean(typeof access!=='undefined'&&access.admin)",v->{boolean ready="true".equals(v);if(adminReady!=ready){adminReady=ready;styleNav();}if(ready&&prefs.getBoolean("push",false)&&!registerBusy&&SystemClock.elapsedRealtime()-prefs.getLong("lastSync",0)>60000L)registerPush();});}
+            private void syncAdmin(){if(!page()||locked||!active||loadFailed)return;WebView current=web;current.evaluateJavascript("Boolean(typeof access!=='undefined'&&access.admin&&document.getElementById('appView')&&!document.getElementById('appView').classList.contains('hidden'))",v->{if(web!=current||!active||locked)return;boolean ready="true".equals(v);if(adminReady!=ready){adminReady=ready;styleNav();}if(ready&&prefs.getBoolean("push",false)&&!registerBusy&&SystemClock.elapsedRealtime()-prefs.getLong("lastSync",0)>60000L)registerPush();});}
             private void privacy(){if(prefs.getBoolean("secure",false))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);}
             private void showLock(){if(locked)return;locked=true;lockLayer=new LinearLayout(this);lockLayer.setOrientation(LinearLayout.VERTICAL);lockLayer.setGravity(Gravity.CENTER);lockLayer.setPadding(dp(28),dp(28),dp(28),dp(28));lockLayer.setBackgroundColor(DARK);ImageView im=new ImageView(this);im.setImageResource(R.drawable.af_logo);lockLayer.addView(im,new LinearLayout.LayoutParams(dp(96),dp(96)));TextView title=new TextView(this);title.setText("AF TOP-UPS • Admin locked");title.setTextColor(GOLD);title.setTextSize(20);title.setGravity(Gravity.CENTER);lockLayer.addView(title,new LinearLayout.LayoutParams(-1,dp(70)));Button unlock=new Button(this);unlock.setText("Unlock with phone security");unlock.setOnClickListener(v->authenticate(false));lockLayer.addView(unlock,new LinearLayout.LayoutParams(-1,dp(54)));root.addView(lockLayer,new FrameLayout.LayoutParams(-1,-1));}
             private void unlocked(){authenticating=false;lastInteraction=SystemClock.elapsedRealtime();pausedAt=0;if(enableAfterAuth){prefs.edit().putBoolean("lock",true).apply();enableAfterAuth=false;toast("App lock enabled.");}locked=false;if(lockLayer!=null){root.removeView(lockLayer);lockLayer=null;}syncAdmin();}
             private void authenticate(boolean enable){if(authenticating)return;KeyguardManager km=(KeyguardManager)getSystemService(KEYGUARD_SERVICE);if(km==null||!km.isDeviceSecure()){toast("Set a PIN, pattern or fingerprint in Android Settings first.");return;}enableAfterAuth=enable;authenticating=true;
-              if(Build.VERSION.SDK_INT>=30){BiometricPrompt prompt=new BiometricPrompt(this,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){@Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r){unlocked();}@Override public void onAuthenticationError(int code,CharSequence msg){authenticating=false;enableAfterAuth=false;}});prompt.authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("AF TOP-UPS Admin").setSubtitle("Confirm phone security").setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL).build());}
+              if(Build.VERSION.SDK_INT>=30){try{BiometricPrompt prompt=new BiometricPrompt.Builder(this).setTitle("AF TOP-UPS Admin").setSubtitle("Confirm phone security").setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL).build();prompt.authenticate(new CancellationSignal(),getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){@Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r){unlocked();}@Override public void onAuthenticationError(int code,CharSequence msg){authenticating=false;enableAfterAuth=false;}});}catch(Exception e){authenticating=false;enableAfterAuth=false;toast("Phone security unavailable. Try again.");}}
               else{try{Intent intent=km.createConfirmDeviceCredentialIntent("AF TOP-UPS Admin","Confirm phone security");if(intent==null)throw new IllegalStateException();startActivityForResult(intent,2099);}catch(Exception e){authenticating=false;enableAfterAuth=false;toast("Device security unavailable.");}}
             }
-            private void settings(){String[] options={tr("Theme","Theme")+" · "+prefs.getString("theme","system"),"App lock · "+(prefs.getBoolean("lock",false)?"On":"Off"),"Lock timeout · "+prefs.getInt("timeout",2)+" min","Screenshot protection · "+(prefs.getBoolean("secure",false)?"On":"Off"),"Native push · "+(prefs.getBoolean("push",false)?prefs.getString("pushStatus","Connecting"):"Off"),"Notification categories & sounds","Language · "+(urdu()?"Roman Urdu":"English"),"Refresh live panel","Clear web cache","Check for app updates","Version 3.0.0"};
+            private void settings(){String[] options={tr("Theme","Theme")+" · "+prefs.getString("theme","system"),"App lock · "+(prefs.getBoolean("lock",false)?"On":"Off"),"Lock timeout · "+prefs.getInt("timeout",2)+" min","Screenshot protection · "+(prefs.getBoolean("secure",false)?"On":"Off"),"Native push · "+(prefs.getBoolean("push",false)?prefs.getString("pushStatus","Connecting"):"Off"),"Notification categories & sounds","Language · "+(urdu()?"Roman Urdu":"English"),"Refresh live panel","Clear web cache","Check for app updates","Version 3.1.0"};
               new AlertDialog.Builder(this).setTitle("AF TOP-UPS Settings").setItems(options,(d,i)->{switch(i){
                 case 0: new AlertDialog.Builder(this).setTitle("App theme").setItems(new String[]{"System","Light","Dark"},(x,n)->{prefs.edit().putString("theme",new String[]{"system","light","dark"}[n]).apply();theme();}).show();break;
                 case 1: if(prefs.getBoolean("lock",false)){prefs.edit().putBoolean("lock",false).apply();toast("App lock disabled.");}else authenticate(true);break;
@@ -216,7 +214,7 @@ jobs:
                 case 9:checkVersion();break;
               }}).setNegativeButton("Close",null).show();}
             private void refresh(){if(web==null)return;new AlertDialog.Builder(this).setTitle("Refresh admin panel?").setMessage("Unsaved replies may be lost.").setPositiveButton("Refresh",(d,i)->web.reload()).setNegativeButton("Cancel",(d,i)->swipe.setRefreshing(false)).setOnCancelListener(d->swipe.setRefreshing(false)).show();}
-            private void checkVersion(){new Thread(()->{HttpsURLConnection c=null;try{c=(HttpsURLConnection)new URL("https://www.aftopups.com/admin-app-version.json").openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(false);if(c.getResponseCode()!=200)throw new Exception();byte[] b=new byte[4096];int n;StringBuilder s=new StringBuilder();try(InputStream in=c.getInputStream()){while((n=in.read(b))!=-1){s.append(new String(b,0,n,java.nio.charset.StandardCharsets.UTF_8));if(s.length()>16384)throw new Exception();}}JSONObject v=new JSONObject(s.toString());String msg=v.optInt("versionCode",3)>3?"New app version "+v.optString("versionName")+" is available. Ask the owner for the signed APK.":"You have the latest published version.";runOnUiThread(()->toast(msg));}catch(Exception e){runOnUiThread(()->toast("Unable to check updates. Installed version: 3.0.0"));}finally{if(c!=null)c.disconnect();}},"AFVersion").start();}
+            private void checkVersion(){new Thread(()->{HttpsURLConnection c=null;try{c=(HttpsURLConnection)new URL("https://www.aftopups.com/admin-app-version.json").openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(false);if(c.getResponseCode()!=200)throw new Exception();byte[] b=new byte[4096];int n;StringBuilder s=new StringBuilder();try(InputStream in=c.getInputStream()){while((n=in.read(b))!=-1){s.append(new String(b,0,n,java.nio.charset.StandardCharsets.UTF_8));if(s.length()>16384)throw new Exception();}}JSONObject v=new JSONObject(s.toString());String msg=v.optInt("versionCode",4)>4?"New app version "+v.optString("versionName")+" is available. Ask the owner for the signed APK.":"You have the latest published version.";runOnUiThread(()->toast(msg));}catch(Exception e){runOnUiThread(()->toast("Unable to check updates. Installed version: 3.1.0"));}finally{if(c!=null)c.disconnect();}},"AFVersion").start();}
             private void categorySettings(){String[] labels={"Orders","Customer chats","Refunds"};String[] keys={"order","chat","refund"};boolean[] values=new boolean[3];for(int i=0;i<3;i++)values[i]=prefs.getBoolean(keys[i],true);new AlertDialog.Builder(this).setTitle("Native notification categories").setMultiChoiceItems(labels,values,(d,i,b)->values[i]=b).setPositiveButton("Save",(d,i)->{for(int k=0;k<3;k++)prefs.edit().putBoolean(keys[k],values[k]).apply();prefs.edit().putLong("lastSync",0).apply();if(prefs.getBoolean("push",false))registerPush();}).setNeutralButton("Sound & vibration",(d,i)->{if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));else toast("Notification sounds are managed in Android Settings.");}).setNegativeButton("Cancel",null).show();}
             private String installId(){String id=prefs.getString("installation","");if(id.isEmpty()){id=UUID.randomUUID().toString();prefs.edit().putString("installation",id).apply();}return id;}
             private void registerPush(){if(!page()||!adminReady||registerBusy||!prefs.getBoolean("push",false))return;if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){prefs.edit().putString("pushStatus","Permission required").apply();return;}registerBusy=true;prefs.edit().putLong("lastSync",SystemClock.elapsedRealtime()).putString("pushStatus","Connecting").apply();AdminMessaging.channels(this);FirebaseMessaging.getInstance().setAutoInitEnabled(true);FirebaseMessaging.getInstance().getToken().addOnCompleteListener(this,t->{registerBusy=false;if(!t.isSuccessful()||!page()||!prefs.getBoolean("push",false)){prefs.edit().putString("pushStatus","Registration pending").apply();return;}registeredToken=t.getResult();String cats="["+ (prefs.getBoolean("order",true)?"'order',":"")+(prefs.getBoolean("chat",true)?"'chat',":"")+(prefs.getBoolean("refund",true)?"'refund',":"")+"]";web.evaluateJavascript("if(typeof afNativeRegister==='function'&&typeof access!=='undefined'&&access.admin)afNativeRegister("+JSONObject.quote(registeredToken)+","+JSONObject.quote(installId())+","+cats+");",null);});}
@@ -271,11 +269,12 @@ jobs:
               try{
                 web=new WebView(this);
                 shell=new LinearLayout(this);shell.setOrientation(LinearLayout.VERTICAL);root.addView(shell,0,new FrameLayout.LayoutParams(-1,-1));
-                swipe=new SwipeRefreshLayout(this);swipe.setColorSchemeColors(GOLD);swipe.addView(web,new ViewGroup.LayoutParams(-1,-1));swipe.setOnChildScrollUpCallback((layout,child)->web!=null&&web.canScrollVertically(-1));swipe.setOnRefreshListener(()->refresh());shell.addView(swipe,new LinearLayout.LayoutParams(-1,0,1));makeNav();
+                swipe=new SwipeRefreshLayout(this);swipe.setEnabled(false);swipe.setColorSchemeColors(GOLD);swipe.addView(web,new ViewGroup.LayoutParams(-1,-1));swipe.setOnChildScrollUpCallback((layout,child)->web!=null&&web.canScrollVertically(-1));swipe.setOnRefreshListener(()->refresh());shell.addView(swipe,new LinearLayout.LayoutParams(-1,0,1));makeNav();
                 web.setBackgroundColor(DARK);
                 setupWebView();
                 root.requestApplyInsets();
-                if(state==null||web.restoreState(state)==null){web.loadUrl(ADMIN);openDeep(getIntent());}
+                if(prefs.getInt("webCompatVersion",0)<4){web.clearCache(true);web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);prefs.edit().putInt("webCompatVersion",4).apply();}
+                if(state==null||web.restoreState(state)==null){web.loadUrl(ADMIN+"?app=3.1.0");openDeep(getIntent());}
                 theme();if(prefs.getBoolean("lock",false))showLock();
               }catch(RuntimeException e){
                 showFailure("Android System WebView unavailable. Update it from Google Play, then retry.");
@@ -290,7 +289,7 @@ jobs:
               LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(22);cover.addView(title,tp);
               coverText=new TextView(this);coverText.setText("Opening secure admin panel…");coverText.setGravity(Gravity.CENTER);coverText.setTextColor(Color.WHITE);coverText.setTextSize(14);
               LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(14);cover.addView(coverText,cp);
-              retry=new Button(this);retry.setText("TRY AGAIN");retry.setVisibility(View.GONE);retry.setOnClickListener(v->{if(web==null){recreate();return;}loadFailed=false;retry.setVisibility(View.GONE);coverText.setText("Connecting…");web.loadUrl(ADMIN);});
+              retry=new Button(this);retry.setText("TRY AGAIN");retry.setVisibility(View.GONE);retry.setOnClickListener(v->{if(web==null){recreate();return;}loadFailed=false;retry.setVisibility(View.GONE);coverText.setText("Connecting…");web.clearCache(true);web.loadUrl(ADMIN+"?app=3.1.0&retry="+System.currentTimeMillis());});
               LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(54));rp.topMargin=dp(16);cover.addView(retry,rp);
               root.addView(cover,new FrameLayout.LayoutParams(-1,-1));
               progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);
@@ -345,7 +344,7 @@ jobs:
                 }
                 @Override public void onPageFinished(WebView v,String url){
                   if(!loadFailed&&own(Uri.parse(url))){cover.setVisibility(View.GONE);progress.setVisibility(View.GONE);}
-                  if(swipe!=null)swipe.setRefreshing(false);theme();syncAdmin();CookieManager.getInstance().flush();
+                  if(swipe!=null)swipe.setRefreshing(false);if(firstPage){firstPage=false;v.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);}if(adminReady)theme();syncAdmin();CookieManager.getInstance().flush();
                 }
                 @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError error){
                   if(req.isForMainFrame())showFailure("Internet connection unavailable. Check Wi-Fi or mobile data and try again.");
@@ -506,7 +505,7 @@ jobs:
             @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);super.onSaveInstanceState(out);}
             @Override public void onConfigurationChanged(Configuration cfg){super.onConfigurationChanged(cfg);root.requestApplyInsets();theme();}
             @Override protected void onPause(){super.onPause();active=false;handler.removeCallbacks(tick);pausedAt=SystemClock.elapsedRealtime();if(web!=null){web.onPause();CookieManager.getInstance().flush();}}
-            @Override protected void onResume(){super.onResume();active=true;if(web!=null)web.onResume();if(prefs!=null&&prefs.getBoolean("lock",false)&&!authenticating&&pausedAt>0&&SystemClock.elapsedRealtime()-pausedAt>prefs.getInt("timeout",2)*60000L)showLock();lastInteraction=SystemClock.elapsedRealtime();handler.removeCallbacks(tick);handler.post(tick);}
+            @Override protected void onResume(){super.onResume();active=true;if(web!=null)web.onResume();if(prefs!=null&&prefs.getBoolean("lock",false)&&!authenticating&&pausedAt>0&&SystemClock.elapsedRealtime()-pausedAt>prefs.getInt("timeout",2)*60000L)showLock();lastInteraction=SystemClock.elapsedRealtime();handler.removeCallbacks(tick);handler.postDelayed(tick,1200);}
             @Override protected void onDestroy(){
               if(uploadCallback!=null)uploadCallback.onReceiveValue(null);
               if(micRequest!=null)micRequest.deny();
