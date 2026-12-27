@@ -211,6 +211,30 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 @media(max-width:1059px){body:not(.afNativeShell) .afWebBottom:not([hidden]){position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:18;background:var(--af-card);border-top:1px solid var(--af-border);padding:6px 7px calc(6px + env(safe-area-inset-bottom));gap:4px}body:not(.afNativeShell):not(.staffOnly) main.wrap.dashboard{padding-bottom:87px}.afWebBottom button{border:0;background:transparent;color:var(--af-muted);display:grid;gap:3px;padding:7px 0;place-items:center;border-radius:10px;font-size:11px;font-weight:750;min-height:53px;cursor:pointer}.afWebBottom button svg{width:21px;height:21px}.afWebBottom button.active{background:var(--af-tint);color:var(--af-accent)}}
 @media(prefers-reduced-motion:no-preference){.afSearchCard{animation:afV4In .18s ease-out}@keyframes afV4In{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
 </style>
+<style id="afUnifiedSelectTheme">
+/* Shared selection UI: preserve the actual form controls and their events. */
+select.afSelectSource:not([hidden]){position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%)!important;opacity:0!important;pointer-events:none!important}
+.afSelectTrigger{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;min-width:0;max-width:100%;padding:11px 14px;border:1px solid var(--af-border);border-radius:12px;background:var(--af-card);color:var(--af-ink);font:inherit;font-weight:700;line-height:1.4;text-align:left;cursor:pointer;box-shadow:0 1px 3px #0000000b;transition:border-color .15s,background .15s}
+.afSelectTrigger[hidden]{display:none!important}.afSelectTrigger:disabled{opacity:.48;cursor:not-allowed}.afSelectTrigger:not(:disabled):hover,.afSelectTrigger[aria-expanded=true]{border-color:var(--af-accent);background:var(--af-tint)}
+.afSelectTrigger:focus-visible,.afSelectSheet button:focus-visible,.afSelectSheet input:focus-visible{outline:2px solid var(--af-accent);outline-offset:3px}
+.afSelectTrigger[aria-invalid=true]{border-color:var(--red)}.afSelectText{min-width:0;overflow-wrap:anywhere;flex:1}.afSelectChevron{flex:none;width:8px;height:8px;border-right:2px solid var(--af-accent);border-bottom:2px solid var(--af-accent);transform:rotate(45deg);margin:0 2px 4px 4px}
+.field .afSelectTrigger,label .afSelectTrigger{width:100%;margin-top:4px}.toolbar .afSelectTrigger{min-width:min(154px,100%)}
+.afSelectSheet{position:fixed;inset:0;margin:auto;width:min(92vw,440px);max-width:calc(100% - 24px);max-height:82vh;padding:0;border:1px solid var(--af-border);border-radius:21px;background:var(--af-card);color:var(--af-ink);box-shadow:0 24px 80px #0007;overflow:hidden;z-index:100000}
+.afSelectSheet[open]{display:flex;flex-direction:column;animation:afSelectAppear .16s ease-out}.afSelectSheet::backdrop{background:#080605a6;backdrop-filter:blur(4px)}
+.afSelectFallback{position:fixed;inset:0;z-index:99999;background:#080605a6;backdrop-filter:blur(4px)}
+@keyframes afSelectAppear{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.afSelectHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 17px 13px;border-bottom:1px solid var(--af-border);background:var(--af-tint)}.afSelectHeading{margin:0;color:var(--af-accent);font-size:19px;line-height:1.3;font-weight:850;overflow-wrap:anywhere}
+.afSelectClose{flex:0 0 40px;width:40px;height:40px;border-radius:12px;border:1px solid var(--af-border);background:var(--af-card);color:var(--af-ink);font:inherit;font-size:25px;font-weight:700;line-height:1;cursor:pointer}
+.afSelectSearch{flex:none;margin:12px 15px 0;padding:11px 12px;border-radius:11px;border:1px solid var(--af-border);background:var(--af-bg);color:var(--af-ink);font:inherit;min-height:43px;width:calc(100% - 30px)}
+.afSelectList{display:flex;flex-direction:column;gap:8px;padding:14px 15px 16px;overflow:auto;overscroll-behavior:contain;min-height:0;-webkit-overflow-scrolling:touch}
+.afSelectOption{width:100%;display:flex;align-items:center;gap:10px;background:var(--af-card);color:var(--af-ink);border:1px solid var(--af-border);border-radius:12px;min-height:52px;padding:12px 13px;text-align:left;cursor:pointer;font:inherit;font-weight:700;line-height:1.35}
+.afSelectOption[aria-selected=true]{color:var(--af-ink);background:var(--af-tint);border-color:var(--af-accent);box-shadow:inset 0 0 0 1px var(--af-accent)}.afSelectOption:not(:disabled):hover{border-color:var(--af-accent)}.afSelectOption:disabled{opacity:.45;cursor:not-allowed}
+.afSelectOptionLabel{flex:1;min-width:0;overflow-wrap:anywhere}.afSelectTick{width:23px;height:23px;flex:0 0 23px;border-radius:50%;border:1.5px solid var(--af-border);display:grid;place-items:center;color:transparent;font-weight:900;font-size:15px}.afSelectOption[aria-selected=true] .afSelectTick{color:#171104;background:#f0c250;border-color:#e0b043}.day .afSelectOption[aria-selected=true] .afSelectTick{background:#8b5a08;border-color:#8b5a08;color:white}.afSelectMultiple .afSelectTick{border-radius:7px}
+.afSelectGroup{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--af-muted);padding:5px 3px 0}.afSelectEmpty{color:var(--af-muted);text-align:center;padding:18px 8px;font-size:14px}
+.afSelectFoot{display:flex;align-items:center;gap:9px;border-top:1px solid var(--af-border);padding:12px 15px;flex:none}.afSelectCount{font-size:12px;color:var(--af-muted);flex:1}.afSelectApply{min-height:44px;border:0;border-radius:11px;padding:9px 20px;background:linear-gradient(135deg,#ffe18a,#d99b13);color:#1a1204;font:inherit;font-weight:850;cursor:pointer}
+input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
+@media(prefers-reduced-motion:reduce){.afSelectSheet[open]{animation:none}.afSelectTrigger{transition:none}}
+</style>
 </head>
 <body>
 <div id="loginView" class="login">
@@ -2769,5 +2793,104 @@ start().catch(e=>{
     </div>
   </div>
 </div>
+<script id="afUnifiedSelectThemeScript">
+/* All native admin selects, including dynamically rendered forms. */
+(()=>{
+ const controls=new Map(),skip=new Set(['packGame','fieldGame','afReasonSelect']);
+ const titles={filter:'Order Status',reviewFilter:'Review Status',manualUidPack:'Pack or Service',friendFilter:'Customer Filter',allowed_users:'Selected Customers',uid:'Select Account',pid:'Select Pack',scope:'Apply To',format:'Input Type',kind:'Package Type'};
+ let active=null,queued=false;
+ function element(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!=null)el.textContent=txt;return el}
+ function titleFor(s){
+   if(titles[s.id]||titles[s.name])return titles[s.id]||titles[s.name];
+   if(s.getAttribute('aria-label'))return s.getAttribute('aria-label');
+   const label=s.labels?.[0];if(label){const copy=label.cloneNode(true);copy.querySelectorAll('select,button,input,textarea').forEach(e=>e.remove());const name=copy.textContent.trim();if(name)return name}
+   return s.name?s.name.replace(/[_-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):'Select Option';
+ }
+ function changed(s){s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));}
+ function hidden(s){return s.hidden||s.classList.contains('hidden')||s.style.display==='none'||s.style.visibility==='hidden'}
+ function sync(s,c){
+   const options=Array.from(s.selectedOptions),label=s.multiple?(options.length===0?'None selected':options.length===1?options[0].label:options.length+' selected'):options[0]?.label||'Select Option';
+   if(c.text.textContent!==label)c.text.textContent=label;
+   const name=c.title;if(c.trigger.getAttribute('aria-label')!==name+': '+label)c.trigger.setAttribute('aria-label',name+': '+label);
+   const hide=hidden(s);if(c.trigger.hidden!==hide)c.trigger.hidden=hide;
+   const disabled=s.matches(':disabled');if(c.trigger.disabled!==disabled)c.trigger.disabled=disabled;
+   if(s.validity.valid)c.trigger.removeAttribute('aria-invalid');
+ }
+ function close(restore=true){
+   if(!active)return;const a=active;active=null;
+   a.trigger.setAttribute('aria-expanded','false');a.sheet.remove();a.backdrop?.remove();
+   if(restore&&a.trigger.isConnected)a.trigger.focus({preventScroll:true});
+ }
+ function open(s,c){
+   if(!s.isConnected||s.matches(':disabled')||hidden(s))return;if(active)close(false);
+   const selected=new Set(Array.from(s.options).filter(o=>o.selected));
+   const draft=new Set(selected),sheet=element('dialog','afSelectSheet'+(s.multiple?' afSelectMultiple':''));
+   const heading=element('h2','afSelectHeading',c.title);heading.id='afSelectHeading';
+   sheet.setAttribute('aria-labelledby',heading.id);sheet.setAttribute('aria-modal','true');
+   const head=element('div','afSelectHead'),x=element('button','afSelectClose','×');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>close();head.append(heading,x);sheet.append(head);
+   const list=element('div','afSelectList');list.setAttribute('role','listbox');list.setAttribute('aria-labelledby',heading.id);if(s.multiple)list.setAttribute('aria-multiselectable','true');
+   let search=null,count=null;const all=Array.from(s.options);
+   if(all.length>9){search=element('input','afSelectSearch');search.type='search';search.placeholder='Search options…';search.setAttribute('aria-label','Search options');sheet.append(search)}
+   sheet.append(list);
+   function paint(){
+     const query=(search?.value||'').trim().toLocaleLowerCase();list.replaceChildren();let lastGroup=null,visible=0;
+     for(const o of all){
+       if(o.hidden||o.parentElement?.hidden)continue;
+       const name=o.label||'—',group=o.parentElement?.tagName==='OPTGROUP'?o.parentElement:null;
+       if(query&&!((name+' '+(group?.label||'')).toLocaleLowerCase().includes(query)))continue;
+       if(group&&group!==lastGroup){const g=element('div','afSelectGroup',group.label);g.setAttribute('role','presentation');list.append(g)}lastGroup=group;
+       const b=element('button','afSelectOption');b.type='button';b.disabled=o.disabled||!!group?.disabled;b.setAttribute('role','option');b.setAttribute('aria-selected',String(draft.has(o)));
+       const tick=element('span','afSelectTick','✓');tick.setAttribute('aria-hidden','true');b.append(element('span','afSelectOptionLabel',name),tick);list.append(b);visible++;
+       b.onclick=()=>{
+         if(!s.isConnected||!Array.from(s.options).includes(o))return close();
+         if(s.multiple){if(draft.has(o))draft.delete(o);else draft.add(o);b.setAttribute('aria-selected',String(draft.has(o)));count.textContent=draft.size+' selected';return}
+         const before=s.selectedIndex;s.selectedIndex=o.index;close();sync(s,c);if(before!==s.selectedIndex)changed(s);
+       };
+     }
+     if(!visible)list.append(element('div','afSelectEmpty',query?'No matching options':'No options available'));
+   }
+   if(s.multiple){
+     const foot=element('div','afSelectFoot');count=element('span','afSelectCount',draft.size+' selected');const apply=element('button','afSelectApply','Apply');apply.type='button';foot.append(count,apply);sheet.append(foot);
+     apply.onclick=()=>{if(!s.isConnected)return close();let dirty=false;const current=new Set(s.options);for(const o of all){if(!current.has(o))continue;const val=draft.has(o);if(o.selected!==val){o.selected=val;dirty=true}}close();sync(s,c);if(dirty)changed(s)};
+   }
+   if(search)search.addEventListener('input',paint);
+   paint();
+   active={sheet,trigger:c.trigger,source:s,backdrop:null};c.trigger.setAttribute('aria-expanded','true');
+   sheet.addEventListener('cancel',e=>{e.preventDefault();close()});
+   sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
+   sheet.addEventListener('keydown',e=>{
+     if(e.key==='Escape'){e.preventDefault();close();return}
+     const buttons=Array.from(list.querySelectorAll('button:not(:disabled)')),i=buttons.indexOf(document.activeElement);
+     if(i>=0&&['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus()}
+     if(e.key==='Tab'){const focusable=Array.from(sheet.querySelectorAll('button:not(:disabled),input:not(:disabled)'));const first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}
+   });
+   if(typeof sheet.showModal!=='function'){const back=element('div','afSelectFallback');back.onclick=()=>close();active.backdrop=back;document.body.append(back)}
+   document.body.append(sheet);
+   if(typeof sheet.showModal==='function')sheet.showModal();else sheet.setAttribute('open','');
+   // Avoid bringing up the on-screen keyboard merely by opening the menu.
+   x.focus({preventScroll:true});const chosen=list.querySelector('[aria-selected=true]');if(chosen&&chosen.offsetTop>list.clientHeight)list.scrollTop=Math.max(0,chosen.offsetTop-list.offsetTop-60);
+ }
+ function install(s){
+   if(skip.has(s.id)||s.closest('.afGameDialog'))return;
+   let c=controls.get(s);if(c){if(s.nextElementSibling!==c.trigger)s.after(c.trigger);sync(s,c);return}
+   const trigger=element('button','afSelectTrigger'),txt=element('span','afSelectText'),chevron=element('span','afSelectChevron');chevron.setAttribute('aria-hidden','true');trigger.type='button';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');trigger.append(txt,chevron);
+   c={trigger,text:txt,title:titleFor(s)};controls.set(s,c);s.classList.add('afSelectSource');s.tabIndex=-1;s.setAttribute('aria-hidden','true');s.after(trigger);
+   trigger.addEventListener('click',()=>open(s,c));s.addEventListener('change',()=>sync(s,c));s.addEventListener('input',()=>sync(s,c));
+   s.addEventListener('click',e=>{e.preventDefault();open(s,c)});
+   s.addEventListener('invalid',e=>{if(hidden(s))return;e.preventDefault();trigger.setAttribute('aria-invalid','true');trigger.focus();if(!active)open(s,c)});
+   sync(s,c);
+ }
+ function refresh(){queued=false;for(const [s,c] of controls)if(!s.isConnected){if(active?.source===s)close(false);c.trigger.remove();controls.delete(s)}document.querySelectorAll('select').forEach(install)}
+ function queue(){if(!queued){queued=true;requestAnimationFrame(refresh)}}
+ const observer=new MutationObserver(records=>{
+   if(records.some(r=>r.target.closest?.('select')||r.target.parentElement?.closest('select')||Array.from(r.addedNodes||[]).concat(Array.from(r.removedNodes||[])).some(n=>n.nodeType===1&&(n.matches('select')||n.querySelector('select')))))queue();
+ });
+ observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','class','style','selected','label','multiple'],characterData:true});
+ document.addEventListener('reset',()=>setTimeout(refresh,0),true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ // Assignments to .value/.selected do not emit a mutation; keep labels in sync.
+ setInterval(()=>{if(!document.hidden)refresh()},400);
+ refresh();
+})();
+</script>
 </body>
 </html>
