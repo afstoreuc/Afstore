@@ -43,6 +43,32 @@ jobs:
           cat > native-admin/app/src/main/res/drawable/nav_settings.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M10,3H14L15,6L18,7L21,7L22,11L20,13L19,16L20,19L17,21L14,19L11,20L9,22L6,20L6,17L3,15L2,11L5,9L6,6L9,6ZM12,8A4,4 0,1 0,12,16A4,4 0,1 0,12,8"/></vector>
           EOF
+          mkdir -p native-admin/app/src/main/res/raw
+          python3 - <<'PY_TONES'
+          import math, wave, struct
+          from pathlib import Path
+          out=Path('native-admin/app/src/main/res/raw')
+          rate=22050
+          for name,parts in {
+              'af_bell':[(0,0.64,990,0.65),(0,0.36,1540,0.20)],
+              'af_double_ping':[(0,0.16,860,0.68),(0.22,0.20,1040,0.68)],
+              'af_soft_pop':[(0,0.26,660,0.65),(0.02,0.12,1320,0.14)],
+              'af_digital':[(0,0.12,1120,0.65),(0.16,0.12,850,0.65),(0.32,0.18,1120,0.62)],
+          }.items():
+              duration=max(t+d for t,d,_,_ in parts)+0.07
+              frames=[]
+              for i in range(int(rate*duration)):
+                  t=i/rate
+                  x=0.0
+                  for start,d,f,a in parts:
+                      e=t-start
+                      if 0<=e<d:
+                          envelope=min(1,e/0.008)*((1-e/d)**2)
+                          x+=a*envelope*math.sin(2*math.pi*f*e)
+                  frames.append(struct.pack('<h',int(max(-1,min(1,x))*30000)))
+              with wave.open(str(out/(name+'.wav')),'wb') as w:
+                  w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes(b''.join(frames))
+          PY_TONES
           cat > native-admin/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
@@ -63,8 +89,8 @@ jobs:
               applicationId 'com.aftopups.adminapp'
               minSdk 23
               targetSdk 35
-              versionCode 8
-              versionName '4.3.0'
+              versionCode 9
+              versionName '4.4.0'
             }
             buildTypes { release { minifyEnabled false } }
             compileOptions {
@@ -211,8 +237,8 @@ jobs:
             private String revision="",lastPanel="",unread="";
             private int selectedNav=0;
             private long lastRevisionCheck=0;
-            private static final String APP_VERSION="4.3.0";
-            private static final int APP_CODE=8;
+            private static final String APP_VERSION="4.4.0";
+            private static final int APP_CODE=9;
             private String registeredToken="";
             private final Runnable tick=new Runnable(){public void run(){
               if(!active)return;
@@ -319,7 +345,8 @@ jobs:
               settingRow(n,R.drawable.nav_orders,tr("New orders","New orders"),tr("Notify when a customer places an order.","Naye order ki notification."),prefs.getBoolean("order",true)?"On":"Off",()->toggleCategory("order"));
               settingRow(n,R.drawable.nav_chat,tr("Customer chats","Customer chats"),tr("Customer text, voice and file messages.","Customer ke text, voice aur file messages."),prefs.getBoolean("chat",true)?"On":"Off",()->toggleCategory("chat"));
               settingRow(n,R.drawable.nav_orders,tr("Refund requests","Refund requests"),tr("Receive new refund requests.","Nayi refund request ka alert."),prefs.getBoolean("refund",true)?"On":"Off",()->toggleCategory("refund"));
-              settingRow(n,R.drawable.nav_bell,tr("Sounds & vibration","Sound aur vibration"),tr("Choose Android notification sound per category.","Har category ka sound Android se set karein."),"Open",()->{AdminMessaging.channels(this);if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));else toast("Manage notification sounds in Android Settings.");});
+              settingRow(n,R.drawable.nav_bell,tr("Notification sound","Notification sound"),tr("Choose a tone or add your own audio for native order, chat and refund alerts.","Native order, chat aur refund alerts ke liye apna sound chunain."),NativeSounds.name(this),()->showNativeSoundPicker());
+              settingRow(n,R.drawable.nav_bell,tr("Sounds & vibration","Sound aur vibration"),tr("Manage Android notification volume, vibration and permissions.","Android ki sound, vibration aur permission settings."),"Open",()->{AdminMessaging.channels(this);if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));else toast("Manage notification sounds in Android Settings.");});
               settingRow(n,R.drawable.nav_bell,tr("Test notification","Test notification"),tr("Preview AF branding, sound and vibration.","AF logo, sound aur vibration ka test."),"Test",()->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2097);}else AdminMessaging.test(this);});
               LinearLayout data=group(tr("LIVE PANEL & APP","LIVE PANEL & APP"));
               settingRow(data,R.drawable.nav_home,tr("Load latest admin panel","Latest admin panel"),tr("Refresh live website without reinstalling.","APK reinstall kiye baghair live panel refresh."),panelUpdate?"New":"Refresh",()->{if(settingsDialog!=null)settingsDialog.dismiss();refresh();});
@@ -327,6 +354,59 @@ jobs:
               settingRow(data,R.drawable.nav_settings,tr("Clear cache","Cache clear"),tr("Clears web cache, not login or order records.","Login aur order records delete nahi honge."),"Clear",()->{if(web!=null){web.clearCache(true);toast("Web cache cleared.");}});
               settingRow(data,R.drawable.nav_settings,tr("Native APK version","APK version"),tr("Check for a new signed Android release.","Naye signed APK ki update check karein."),"V"+APP_VERSION,()->checkVersion());
               settingsScroll.post(()->{if(settingsScroll!=null)settingsScroll.scrollTo(0,scroll);});
+            }
+            private static final int PICK_NATIVE_SOUND=2417;
+            private android.media.Ringtone nativePreview;
+            private void stopNativePreview(){if(nativePreview!=null){try{nativePreview.stop();}catch(Exception ignored){}nativePreview=null;}}
+            private void previewNativeSound(Uri uri){
+              stopNativePreview();
+              try{
+                nativePreview=android.media.RingtoneManager.getRingtone(this,uri);
+                if(nativePreview==null){toast("Sound could not be previewed.");return;}
+                nativePreview.setAudioAttributes(NativeSounds.attributes());
+                nativePreview.play();
+                final android.media.Ringtone playing=nativePreview;
+                handler.postDelayed(()->{if(nativePreview==playing)stopNativePreview();},8000);
+              }catch(Exception ex){toast("Sound could not be played.");}
+            }
+            private void showNativeSoundPicker(){
+              if(locked||!adminReady)return;
+              String[] names={"Phone default","AF Bell","Double Ping","Soft Pop","Digital Alert"};
+              String[] keys={"default","af_bell","af_double_ping","af_soft_pop","af_digital"};
+              String selected=NativeSounds.key(this);
+              final int[] index={java.util.Arrays.asList(keys).indexOf(selected)};
+              if(index[0]<0)index[0]=names.length;
+              if(NativeSounds.hasCustom(this)){
+                names=java.util.Arrays.copyOf(names,names.length+1);
+                names[names.length-1]="Custom: "+NativeSounds.customName(this);
+                keys=java.util.Arrays.copyOf(keys,keys.length+1);keys[keys.length-1]="custom";
+              }
+              final String[] options=keys;
+              AlertDialog dialog=themedDialog().setTitle(tr("Notification sound","Notification sound"))
+                .setSingleChoiceItems(names,index[0]<names.length?index[0]:-1,(d,i)->{index[0]=i;previewNativeSound(NativeSounds.uriFor(this,options[i]));})
+                .setPositiveButton(tr("Apply sound","Sound lagayein"),(d,i)->{
+                  if(index[0]>=0&&index[0]<options.length){
+                    try{NativeSounds.select(this,options[index[0]]);renderSettings();toast("Sound saved for native notifications.");}
+                    catch(Exception ex){toast("Sound could not be saved. Try again.");}
+                  }
+                })
+                .setNeutralButton(tr("Add custom audio","Custom audio add karein"),(d,i)->{
+                  try{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_NATIVE_SOUND);}
+                  catch(Exception ex){toast("No audio file picker available.");}
+                }).setNegativeButton(tr("Cancel","Cancel"),null).create();
+              dialog.setOnDismissListener(d->stopNativePreview());
+              dialog.show();
+            }
+            private void importNativeSound(Intent data){
+              final Uri source=data==null?null:data.getData();
+              if(!selectedUri(source))return;
+              toast("Importing notification sound...");
+              new Thread(()->{
+                try{
+                  NativeSounds.importCustom(this,source);
+                  runOnUiThread(()->{if(isFinishing()||isDestroyed())return;renderSettings();toast("Custom notification sound saved.");previewNativeSound(NativeSounds.uriFor(this,"custom"));});
+                }catch(Exception ex){runOnUiThread(()->toast("Choose a playable audio file, up to 30 seconds and 10 MB."));}
+              },"AF-Sound-Import").start();
             }
             private void toggleCategory(String key){prefs.edit().putBoolean(key,!prefs.getBoolean(key,true)).putLong("lastSync",0).apply();if(prefs.getBoolean("push",false))registerPush();renderSettings();}
             private void pushStatus(String value){prefs.edit().putString("pushStatus",value).apply();if(pushValue!=null)pushValue.setText(prefs.getBoolean("push",false)?value:"Off");}
@@ -828,6 +908,7 @@ jobs:
             }
             @Override protected void onActivityResult(int req,int result,Intent data){
               super.onActivityResult(req,result,data);
+              if(req==PICK_NATIVE_SOUND){if(result==RESULT_OK)importNativeSound(data);return;}
               if(req==2099){if(result==RESULT_OK)unlocked();else{authenticating=false;enableAfterAuth=false;}return;}
               if(req==PICK_FILE){
                 ValueCallback<Uri[]> callback=uploadCallback;uploadCallback=null;
@@ -884,7 +965,7 @@ jobs:
             private void normalBack(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
             @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);super.onSaveInstanceState(out);}
             @Override public void onConfigurationChanged(Configuration cfg){super.onConfigurationChanged(cfg);root.requestApplyInsets();theme();}
-            @Override protected void onPause(){super.onPause();active=false;if(voiceSession!=null&&voiceSession.recorder!=null)cancelNativeVoice("cancel",null);if(supplierWeb!=null){stopSupplierUid(supplierUid,"Paused. Tap Fill UID to retry if needed.");supplierWeb.onPause();}handler.removeCallbacks(tick);pausedAt=SystemClock.elapsedRealtime();if(web!=null){web.onPause();CookieManager.getInstance().flush();}}
+            @Override protected void onPause(){super.onPause();stopNativePreview();active=false;if(voiceSession!=null&&voiceSession.recorder!=null)cancelNativeVoice("cancel",null);if(supplierWeb!=null){stopSupplierUid(supplierUid,"Paused. Tap Fill UID to retry if needed.");supplierWeb.onPause();}handler.removeCallbacks(tick);pausedAt=SystemClock.elapsedRealtime();if(web!=null){web.onPause();CookieManager.getInstance().flush();}}
             @Override protected void onResume(){super.onResume();active=true;if(supplierWeb!=null)supplierWeb.onResume();if(web!=null)web.onResume();if(prefs!=null&&prefs.getBoolean("lock",false)&&!authenticating&&pausedAt>0&&SystemClock.elapsedRealtime()-pausedAt>prefs.getInt("timeout",2)*60000L)showLock();lastInteraction=SystemClock.elapsedRealtime();handler.removeCallbacks(tick);handler.postDelayed(tick,1200);}
             @Override protected void onDestroy(){
               cancelNativeVoice("cancel",null);closeSupplierBrowser();
@@ -893,6 +974,86 @@ jobs:
               handler.removeCallbacksAndMessages(null);if(settingsDialog!=null)settingsDialog.dismiss();if(web!=null){if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);web.stopLoading();web.destroy();web=null;}
               super.onDestroy();
             }
+          }
+          JAVA
+          cat > native-admin/app/src/main/java/com/aftopups/adminapp/NativeSounds.java <<'JAVA'
+          package com.aftopups.adminapp;
+          import android.content.*;
+          import android.database.Cursor;
+          import android.media.*;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.MediaStore;
+          import android.provider.OpenableColumns;
+          import java.io.*;
+          import java.util.UUID;
+
+          final class NativeSounds {
+           static final String[] KEYS={"default","af_bell","af_double_ping","af_soft_pop","af_digital","custom"};
+           static final String[] NAMES={"Default","AF Bell","Double Ping","Soft Pop","Digital Alert","Custom"};
+           static final int LIMIT=10*1024*1024;
+           static SharedPreferences prefs(Context c){return c.getSharedPreferences("af_native_sound",Context.MODE_PRIVATE);}
+           static String key(Context c){return prefs(c).getString("key","default");}
+           static int generation(Context c){return prefs(c).getInt("generation",0);}
+           static String channel(Context c,String type){int gen=generation(c);return "af_"+type+(gen==0?"":"_tone_"+gen);}
+           static boolean hasCustom(Context c){return !prefs(c).getString("customUri","").isEmpty();}
+           static String customName(Context c){return prefs(c).getString("customName","Custom audio");}
+           static String name(Context c){String k=key(c);for(int i=0;i<KEYS.length;i++)if(KEYS[i].equals(k))return NAMES[i];return "Default";}
+           static AudioAttributes attributes(){return new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();}
+           static Uri defaultUri(){return android.provider.Settings.System.DEFAULT_NOTIFICATION_URI;}
+           static Uri uriFor(Context c,String k){
+            if("custom".equals(k)){String stored=prefs(c).getString("customUri","");return stored.isEmpty()?defaultUri():Uri.parse(stored);}
+            for(int i=1;i<KEYS.length-1;i++)if(KEYS[i].equals(k))return Uri.parse("android.resource://"+c.getPackageName()+"/raw/"+k);
+            return defaultUri();
+           }
+           static Uri current(Context c){return uriFor(c,key(c));}
+           static synchronized void select(Context c,String k){
+            boolean found=false;for(String x:KEYS)if(x.equals(k))found=true;
+            if(!found||("custom".equals(k)&&!hasCustom(c)))throw new IllegalArgumentException();
+            if(k.equals(key(c)))return;
+            int previous=generation(c);
+            if(!prefs(c).edit().putString("key",k).putInt("generation",previous+1).commit())throw new IllegalStateException();
+            AdminMessaging.migrateChannels(c,previous);
+           }
+           static synchronized void importCustom(Context c,Uri source)throws Exception{
+            ContentResolver resolver=c.getContentResolver();
+            String fileName="Custom audio",mime=resolver.getType(source);
+            if(mime!=null&&!mime.startsWith("audio/")&&!mime.equals("application/octet-stream"))throw new IOException("Invalid audio");
+            try(Cursor cur=resolver.query(source,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(cur!=null&&cur.moveToFirst()&&!cur.isNull(0))fileName=cur.getString(0);}catch(Exception ignored){}
+            fileName=fileName.replaceAll("[\\p{Cntrl}/\\\\]"," ").trim();if(fileName.isEmpty())fileName="Custom audio";if(fileName.length()>80)fileName=fileName.substring(0,80);
+            File tmp=File.createTempFile("af_sound_",".audio",c.getCacheDir());
+            Uri installed=null;
+            boolean keep=false;
+            try{
+             try(InputStream in=resolver.openInputStream(source);OutputStream out=new FileOutputStream(tmp)){
+              if(in==null)throw new IOException();byte[] buf=new byte[8192];int total=0,n;
+              while((n=in.read(buf))!=-1){total+=n;if(total>LIMIT)throw new IOException("Audio too large");out.write(buf,0,n);}if(total==0)throw new IOException("Empty");
+             }
+             MediaPlayer probe=new MediaPlayer();
+             try{probe.setDataSource(tmp.getAbsolutePath());probe.prepare();if(probe.getDuration()<=0||probe.getDuration()>30000)throw new IOException("Invalid duration");}finally{probe.release();}
+             if(Build.VERSION.SDK_INT>=29){
+              String lower=fileName.toLowerCase(java.util.Locale.ROOT);
+              String extension=lower.endsWith(".wav")?".wav":lower.endsWith(".ogg")?".ogg":lower.endsWith(".m4a")?".m4a":lower.endsWith(".aac")?".aac":lower.endsWith(".flac")?".flac":lower.endsWith(".opus")?".opus":lower.endsWith(".mp3")?".mp3":"";
+              if(extension.isEmpty()){if("audio/wav".equals(mime)||"audio/x-wav".equals(mime))extension=".wav";else if("audio/ogg".equals(mime))extension=".ogg";else if("audio/mp4".equals(mime))extension=".m4a";else if("audio/aac".equals(mime))extension=".aac";else if("audio/flac".equals(mime))extension=".flac";else if("audio/opus".equals(mime))extension=".opus";else if("audio/mpeg".equals(mime))extension=".mp3";else throw new IOException("Unsupported file type");}
+              ContentValues values=new ContentValues();values.put(MediaStore.Audio.Media.DISPLAY_NAME,"AF_TopUps_"+UUID.randomUUID().toString()+extension);
+              values.put(MediaStore.Audio.Media.TITLE,"AF TOP-UPS · "+fileName);
+              values.put(MediaStore.Audio.Media.MIME_TYPE,mime!=null&&mime.startsWith("audio/")?mime:extension.equals(".mp3")?"audio/mpeg":"audio/"+extension.substring(1));
+              values.put(MediaStore.Audio.Media.RELATIVE_PATH,"Notifications/AF TOP-UPS");values.put(MediaStore.Audio.Media.IS_NOTIFICATION,1);values.put(MediaStore.Audio.Media.IS_PENDING,1);
+              installed=resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,values);if(installed==null)throw new IOException();
+              try(InputStream in=new FileInputStream(tmp);OutputStream out=resolver.openOutputStream(installed,"w")){if(out==null)throw new IOException();byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}
+              ContentValues ready=new ContentValues();ready.put(MediaStore.Audio.Media.IS_PENDING,0);resolver.update(installed,ready,null,null);
+             }else{
+              resolver.takePersistableUriPermission(source,Intent.FLAG_GRANT_READ_URI_PERMISSION);installed=source;
+             }
+             int previous=generation(c);
+             if(!prefs(c).edit().putString("customUri",installed.toString()).putString("customName",fileName).putString("key","custom").putInt("generation",previous+1).commit())throw new IOException();
+             keep=true;
+             AdminMessaging.migrateChannels(c,previous);
+            }finally{
+             tmp.delete();
+             if(installed!=null&&!keep&&Build.VERSION.SDK_INT>=29){try{resolver.delete(installed,null,null);}catch(Exception ignored){}}
+            }
+           }
           }
           JAVA
           cat > native-admin/app/src/main/java/com/aftopups/adminapp/AdminMessaging.java <<'JAVA'
@@ -910,12 +1071,27 @@ jobs:
           public final class AdminMessaging extends FirebaseMessagingService {
            static final String[] TYPES={"order","chat","refund"};
            static final String[] TITLES={"New order","Customer chat","Refund request"};
-           static void channels(Context ctx){
+           static void channels(Context ctx){migrateChannels(ctx,-1);}
+           static synchronized void migrateChannels(Context ctx,int previous){
             if(Build.VERSION.SDK_INT<26)return;
             NotificationManager m=ctx.getSystemService(NotificationManager.class);
-            for(int i=0;i<TYPES.length;i++){NotificationChannel ch=new NotificationChannel("af_"+TYPES[i],TITLES[i],NotificationManager.IMPORTANCE_HIGH);ch.enableVibration(true);ch.setVibrationPattern(i==0?new long[]{0,200,120,200}:i==1?new long[]{0,120}:new long[]{0,400});ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);m.createNotificationChannel(ch);}
+            for(int i=0;i<TYPES.length;i++){
+             String id=NativeSounds.channel(ctx,TYPES[i]);if(m.getNotificationChannel(id)!=null)continue;
+             String oldId="af_"+TYPES[i]+(previous>0?"_tone_"+previous:"");
+             NotificationChannel old=previous<0?null:m.getNotificationChannel(oldId);
+             NotificationChannel ch=new NotificationChannel(id,TITLES[i],old==null?NotificationManager.IMPORTANCE_HIGH:old.getImportance());
+             ch.setSound(NativeSounds.current(ctx),NativeSounds.attributes());
+             ch.setVibrationPattern(old==null?(i==0?new long[]{0,200,120,200}:i==1?new long[]{0,120}:new long[]{0,400}):old.getVibrationPattern());
+             ch.enableVibration(old==null||old.shouldVibrate());
+             ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+             if(old!=null){ch.setShowBadge(old.canShowBadge());ch.enableLights(old.shouldShowLights());ch.setLightColor(old.getLightColor());}
+             m.createNotificationChannel(ch);
+            }
            }
-           static void test(Context ctx){if(Build.VERSION.SDK_INT>=33&&ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;channels(ctx);Intent intent=new Intent(ctx,MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);PendingIntent pi=PendingIntent.getActivity(ctx,40001,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);NotificationCompat.Builder b=new NotificationCompat.Builder(ctx,"af_order").setSmallIcon(R.drawable.ic_af_notification).setLargeIcon(BitmapFactory.decodeResource(ctx.getResources(),R.drawable.af_logo)).setColor(0xfff5c03f).setContentTitle("AF TOP-UPS · Test notification").setContentText("AF logo, sound and vibration preview").setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(pi).setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE);ctx.getSystemService(NotificationManager.class).notify(40001,b.build());}
+           static void configure(NotificationCompat.Builder b,Context ctx){
+            if(Build.VERSION.SDK_INT<26)b.setDefaults(Notification.DEFAULT_VIBRATE).setSound(NativeSounds.current(ctx));
+           }
+           static void test(Context ctx){if(Build.VERSION.SDK_INT>=33&&ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;channels(ctx);Intent intent=new Intent(ctx,MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);PendingIntent pi=PendingIntent.getActivity(ctx,40001,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);NotificationCompat.Builder b=new NotificationCompat.Builder(ctx,NativeSounds.channel(ctx,"order")).setSmallIcon(R.drawable.ic_af_notification).setLargeIcon(BitmapFactory.decodeResource(ctx.getResources(),R.drawable.af_logo)).setColor(0xfff5c03f).setContentTitle("AF TOP-UPS · Test notification").setContentText("AF logo, sound and vibration preview").setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(pi);configure(b,ctx);ctx.getSystemService(NotificationManager.class).notify(40001,b.build());}
            @Override public void onMessageReceived(RemoteMessage message){
             SharedPreferences p=getSharedPreferences("af_admin_app",MODE_PRIVATE);if(!p.getBoolean("push",false))return;if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
             Map<String,String> d=message.getData();String type=d.get("type"),id=d.get("id"),event=d.get("event");if(type==null||id==null||event==null||event.length()>100||!p.getBoolean(type,true))return;
@@ -924,7 +1100,7 @@ jobs:
             channels(this);Intent intent=new Intent(this,MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("af_type",type).putExtra("af_id",id);
             PendingIntent pi=PendingIntent.getActivity(this,event.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             String subtype=d.get("subtype");String detail=i==0?"New order is awaiting review.":i==1?("voice".equals(subtype)?"A customer sent a voice note.":"photo".equals(subtype)?"A customer sent a photo.":"file".equals(subtype)?"A customer sent an attachment.":"A customer sent a new message."):"A customer submitted a refund request.";
-            NotificationCompat.Builder b=new NotificationCompat.Builder(this,"af_"+type).setSmallIcon(R.drawable.ic_af_notification).setLargeIcon(BitmapFactory.decodeResource(getResources(),R.drawable.af_logo)).setColor(0xfff5c03f).setContentTitle("AF TOP-UPS · "+TITLES[i]).setContentText(detail).setContentIntent(pi).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE);
+            NotificationCompat.Builder b=new NotificationCompat.Builder(this,NativeSounds.channel(this,type)).setSmallIcon(R.drawable.ic_af_notification).setLargeIcon(BitmapFactory.decodeResource(getResources(),R.drawable.af_logo)).setColor(0xfff5c03f).setContentTitle("AF TOP-UPS · "+TITLES[i]).setContentText(detail).setContentIntent(pi).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setVisibility(NotificationCompat.VISIBILITY_PRIVATE);configure(b,this);
             getSystemService(NotificationManager.class).notify(event.hashCode(),b.build());
            }
           }
