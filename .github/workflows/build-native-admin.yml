@@ -63,8 +63,8 @@ jobs:
               applicationId 'com.aftopups.adminapp'
               minSdk 23
               targetSdk 35
-              versionCode 6
-              versionName '4.1.0'
+              versionCode 7
+              versionName '4.2.0'
             }
             buildTypes { release { minifyEnabled false } }
             compileOptions {
@@ -111,7 +111,7 @@ jobs:
           EOF
           cat > native-admin/app/src/main/java/com/aftopups/adminapp/MainActivity.java <<'JAVA'
           package com.aftopups.adminapp;
-          
+
           import android.Manifest;
           import android.app.Activity;
           import android.app.Dialog;
@@ -185,7 +185,7 @@ jobs:
           import java.util.UUID;
           import java.util.Locale;
           import javax.net.ssl.HttpsURLConnection;
-          
+
           public final class MainActivity extends Activity {
             private static final String ADMIN = "https://www.aftopups.com/admin.html";
             private static final String STORAGE_HOST = "exeafeygfhvgqoapqipl.supabase.co";
@@ -211,8 +211,8 @@ jobs:
             private String revision="",lastPanel="",unread="";
             private int selectedNav=0;
             private long lastRevisionCheck=0;
-            private static final String APP_VERSION="4.1.0";
-            private static final int APP_CODE=6;
+            private static final String APP_VERSION="4.2.0";
+            private static final int APP_CODE=7;
             private String registeredToken="";
             private final Runnable tick=new Runnable(){public void run(){
               if(!active)return;
@@ -244,7 +244,7 @@ jobs:
             private void checkPanelRevision(boolean manual){if(revisionCheckBusy)return;revisionCheckBusy=true;lastRevisionCheck=SystemClock.elapsedRealtime();new Thread(()->{HttpsURLConnection c=null;String rev="";try{c=(HttpsURLConnection)new URL(ADMIN).openConnection();c.setRequestMethod("HEAD");c.setRequestProperty("Cache-Control","no-cache");c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setInstanceFollowRedirects(false);if(c.getResponseCode()==200){rev=c.getHeaderField("ETag");if(rev==null||rev.isEmpty())rev=c.getHeaderField("Last-Modified");if(rev==null)rev="";}}catch(Exception ignored){}finally{if(c!=null)c.disconnect();}String result=rev;runOnUiThread(()->{revisionCheckBusy=false;if(isFinishing()||isDestroyed())return;if(!result.isEmpty()){if(revision.isEmpty())revision=result;else if(!revision.equals(result)){panelUpdate=true;styleNav();if(manual)toast("Latest admin panel is available.");}else if(manual)toast("Admin panel is up to date.");}else if(manual)toast("Unable to check panel version. Refresh to try the latest page.");if(settingsDialog!=null&&settingsDialog.isShowing())renderSettings();});},"AFPanelVersion").start();}
             private void loadLatest(){if(web==null)return;revision="";panelUpdate=false;adminReady=false;styleNav();web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);firstPage=true;web.loadUrl(ADMIN+"?app="+APP_VERSION+"&refresh="+System.currentTimeMillis());}
             private void privacy(){if(prefs.getBoolean("secure",false))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);}
-            private void showLock(){if(locked)return;if(settingsDialog!=null)settingsDialog.dismiss();locked=true;lockLayer=new LinearLayout(this);lockLayer.setOrientation(LinearLayout.VERTICAL);lockLayer.setGravity(Gravity.CENTER);lockLayer.setPadding(dp(28),dp(28),dp(28),dp(28));lockLayer.setBackgroundColor(DARK);ImageView im=new ImageView(this);im.setImageResource(R.drawable.af_logo);lockLayer.addView(im,new LinearLayout.LayoutParams(dp(96),dp(96)));TextView title=new TextView(this);title.setText("AF TOP-UPS • Admin locked");title.setTextColor(GOLD);title.setTextSize(20);title.setGravity(Gravity.CENTER);lockLayer.addView(title,new LinearLayout.LayoutParams(-1,dp(70)));Button unlock=new Button(this);unlock.setText("Unlock with phone security");unlock.setOnClickListener(v->authenticate(false));lockLayer.addView(unlock,new LinearLayout.LayoutParams(-1,dp(54)));root.addView(lockLayer,new FrameLayout.LayoutParams(-1,-1));}
+            private void showLock(){if(locked)return;cancelNativeVoice("cancel",null);closeSupplierBrowser();if(settingsDialog!=null)settingsDialog.dismiss();locked=true;lockLayer=new LinearLayout(this);lockLayer.setOrientation(LinearLayout.VERTICAL);lockLayer.setGravity(Gravity.CENTER);lockLayer.setPadding(dp(28),dp(28),dp(28),dp(28));lockLayer.setBackgroundColor(DARK);ImageView im=new ImageView(this);im.setImageResource(R.drawable.af_logo);lockLayer.addView(im,new LinearLayout.LayoutParams(dp(96),dp(96)));TextView title=new TextView(this);title.setText("AF TOP-UPS • Admin locked");title.setTextColor(GOLD);title.setTextSize(20);title.setGravity(Gravity.CENTER);lockLayer.addView(title,new LinearLayout.LayoutParams(-1,dp(70)));Button unlock=new Button(this);unlock.setText("Unlock with phone security");unlock.setOnClickListener(v->authenticate(false));lockLayer.addView(unlock,new LinearLayout.LayoutParams(-1,dp(54)));root.addView(lockLayer,new FrameLayout.LayoutParams(-1,-1));}
             private void unlocked(){authenticating=false;lastInteraction=SystemClock.elapsedRealtime();pausedAt=0;if(enableAfterAuth){prefs.edit().putBoolean("lock",true).apply();enableAfterAuth=false;toast("App lock enabled.");}locked=false;if(lockLayer!=null){root.removeView(lockLayer);lockLayer=null;}syncAdmin();}
             private void authenticate(boolean enable){if(authenticating)return;KeyguardManager km=(KeyguardManager)getSystemService(KEYGUARD_SERVICE);if(km==null||!km.isDeviceSecure()){toast("Set a PIN, pattern or fingerprint in Android Settings first.");return;}enableAfterAuth=enable;authenticating=true;
               if(Build.VERSION.SDK_INT>=30){try{BiometricPrompt prompt=new BiometricPrompt.Builder(this).setTitle("AF TOP-UPS Admin").setSubtitle("Confirm phone security").setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL).build();prompt.authenticate(new CancellationSignal(),getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){@Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r){unlocked();}@Override public void onAuthenticationError(int code,CharSequence msg){authenticating=false;enableAfterAuth=false;}});}catch(Exception e){authenticating=false;enableAfterAuth=false;toast("Phone security unavailable. Try again.");}}
@@ -339,7 +339,7 @@ jobs:
             private void openDeep(Intent intent){String link=deepUrl(intent);if(web!=null&&!link.isEmpty()){revision="";panelUpdate=false;web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);firstPage=true;web.loadUrl(link+"&app="+APP_VERSION+"&launch="+System.currentTimeMillis());}}
             @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);openDeep(intent);}
             @Override public void onUserInteraction(){super.onUserInteraction();lastInteraction=SystemClock.elapsedRealtime();}
-          
+
             private LinearLayout cover;
             private ProgressBar progress;
             private TextView coverText;
@@ -365,7 +365,7 @@ jobs:
               return safeHttps(u)&&STORAGE_HOST.equalsIgnoreCase(u.getHost())&&u.getPath()!=null
                 &&u.getPath().startsWith("/storage/v1/object/sign/");
             }
-          
+
             @Override public void onCreate(Bundle state){
               super.onCreate(state);prefs=getSharedPreferences("af_admin_app",MODE_PRIVATE);prefs.edit().putLong("lastSync",0).apply();lastInteraction=SystemClock.elapsedRealtime();privacy();
               getWindow().setStatusBarColor(DARK);
@@ -450,7 +450,8 @@ jobs:
                       }catch(Exception e){blobToken=null;toast("Unable to export the file.");}
                     });
               }catch(RuntimeException e){blobBridge=false;}
-              try{if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))WebViewCompat.addWebMessageListener(web,"AFNativePush",new HashSet<>(Arrays.asList("https://aftopups.com","https://www.aftopups.com")),(view,msg,origin,main,reply)->{if(!main||!own(origin)||!page())return;String v=msg.getData();if("registered".equals(v))pushStatus("Enabled");else if("pending".equals(v))pushStatus("Server setup pending");else if("settings".equals(v)&&adminReady&&!locked)settings();else if("logout".equals(v)){prefs.edit().putBoolean("push",false).putString("pushStatus","Off").apply();FirebaseMessaging.getInstance().setAutoInitEnabled(false);FirebaseMessaging.getInstance().deleteToken();((android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancelAll();}});}catch(Exception ignored){}
+              try{if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))WebViewCompat.addWebMessageListener(web,"AFNativePush",new HashSet<>(Arrays.asList("https://aftopups.com","https://www.aftopups.com")),(view,msg,origin,main,reply)->{if(!main||!own(origin)||!page())return;String v=msg.getData();if("registered".equals(v))pushStatus("Enabled");else if("pending".equals(v))pushStatus("Server setup pending");else if("settings".equals(v)&&adminReady&&!locked)settings();else if("logout".equals(v)){cancelNativeVoice("cancel",null);closeSupplierBrowser();prefs.edit().putBoolean("push",false).putString("pushStatus","Off").apply();FirebaseMessaging.getInstance().setAutoInitEnabled(false);FirebaseMessaging.getInstance().deleteToken();((android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancelAll();}});}catch(Exception ignored){}
+              try{if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))WebViewCompat.addWebMessageListener(web,"AFNativeVoice",new HashSet<>(Arrays.asList("https://aftopups.com","https://www.aftopups.com")),(view,msg,origin,main,reply)->{if(main&&own(origin)&&view==web)nativeVoiceMessage(msg.getData(),reply);});}catch(RuntimeException ignored){}
               web.setWebViewClient(new WebViewClient(){
                 @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
                   if(!req.isForMainFrame())return false;
@@ -458,6 +459,7 @@ jobs:
                 }
                 @Override public boolean shouldOverrideUrlLoading(WebView v,String url){return route(Uri.parse(url),true);}
                 @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap b){
+                  if(voiceSession!=null)cancelNativeVoice("cancel",null);
                   if(own(Uri.parse(url))){loadFailed=false;if(!"/admin.html".equals(Uri.parse(url).getPath())){adminReady=false;styleNav();}progress.setVisibility(View.VISIBLE);progress.setProgress(5);}
                 }
                 @Override public void onPageFinished(WebView v,String url){
@@ -528,10 +530,175 @@ jobs:
                 else toast("External download blocked.");
               });
             }
-          
+
+            // Native microphone: only the authenticated first-party admin page can request it.
+            private static final int NATIVE_AUDIO=2096, VOICE_LIMIT=5*1024*1024;
+            private VoiceSession voiceSession;
+            private Dialog voiceDialog,supplierDialog;
+            private WebView supplierWeb;
+            private static final class VoiceSession {
+              final String token;
+              final androidx.webkit.JavaScriptReplyProxy reply;
+              android.media.MediaRecorder recorder;
+              java.io.File file;
+              long start;
+              VoiceSession(String token,androidx.webkit.JavaScriptReplyProxy reply){this.token=token;this.reply=reply;}
+            }
+            private boolean voiceAllowed(){return adminReady&&page()&&!locked&&!isFinishing();}
+            private void voiceReply(VoiceSession session,String type,String data,int size){
+              try{JSONObject json=new JSONObject();json.put("token",session.token);json.put("type",type);
+                if(data!=null)json.put("data",data);if(size>=0)json.put("size",size);
+                session.reply.postMessage(json.toString());
+              }catch(Exception ignored){}
+            }
+            private void nativeVoiceMessage(String raw,androidx.webkit.JavaScriptReplyProxy reply){
+              if(!voiceAllowed()||raw==null||raw.length()>1024)return;
+              try{
+                JSONObject json=new JSONObject(raw);String token=json.optString("token");
+                if(!token.matches("[A-Za-z0-9-]{16,80}"))return;
+                if("cancel".equals(json.optString("action"))){if(voiceSession!=null&&voiceSession.token.equals(token))cancelNativeVoice("cancel",null);return;}
+                if(!"start".equals(json.optString("action")))return;
+                VoiceSession session=new VoiceSession(token,reply);
+                if(voiceSession!=null||supplierDialog!=null){voiceReply(session,"error","Finish the current recording or browser first.",-1);return;}
+                voiceSession=session;
+                if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+                  requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},NATIVE_AUDIO);
+                }else startNativeVoice(session);
+              }catch(Exception ignored){}
+            }
+            private void closeVoiceDialog(){
+              Dialog d=voiceDialog;voiceDialog=null;if(d!=null){d.setOnDismissListener(null);d.dismiss();}
+            }
+            private void releaseVoice(VoiceSession session,boolean stop){
+              android.media.MediaRecorder r=session.recorder;session.recorder=null;
+              if(r!=null){if(stop)try{r.stop();}catch(RuntimeException ignored){}try{r.release();}catch(RuntimeException ignored){}}
+            }
+            private void cancelNativeVoice(String type,String reason){
+              VoiceSession session=voiceSession;voiceSession=null;
+              if(session!=null){releaseVoice(session,true);if(session.file!=null)session.file.delete();voiceReply(session,type,reason,-1);}
+              closeVoiceDialog();
+            }
+            private Button actionButton(String title,Runnable action){
+              Button b=new Button(this);b.setAllCaps(false);b.setText(title);b.setTextColor(accent());
+              b.setBackground(tapBackground(surface(),line(),12));b.setOnClickListener(v->{lastInteraction=SystemClock.elapsedRealtime();action.run();});return b;
+            }
+            private void startNativeVoice(VoiceSession session){
+              if(voiceSession!=session||!voiceAllowed()){cancelNativeVoice("cancel",null);return;}
+              lastInteraction=SystemClock.elapsedRealtime();
+              try{
+                session.file=java.io.File.createTempFile("af_voice_",".m4a",getCacheDir());
+                android.media.MediaRecorder r=Build.VERSION.SDK_INT>=31?new android.media.MediaRecorder(this):new android.media.MediaRecorder();
+                session.recorder=r;
+                r.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
+                r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
+                r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+                r.setAudioChannels(1);r.setAudioEncodingBitRate(64000);r.setAudioSamplingRate(44100);
+                r.setOutputFile(session.file.getAbsolutePath());r.setMaxDuration(120000);r.setMaxFileSize(VOICE_LIMIT);
+                r.setOnInfoListener((rec,what,extra)->{if(what==android.media.MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED||what==android.media.MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_REACHED)handler.post(()->finishNativeVoice(session));});
+                r.setOnErrorListener((rec,what,extra)->handler.post(()->{if(voiceSession==session)cancelNativeVoice("error","Recording failed. Check microphone access and try again.");}));
+                r.prepare();
+                LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(24),dp(22),dp(24),dp(18));content.setBackground(panel(surface(),line(),22));
+                TextView title=label("Record voice note",21,accent(),true);content.addView(title);
+                TextView subtitle=label("Speak now. Listen to your note before sending.",14,muted(),false);subtitle.setPadding(0,dp(8),0,dp(14));content.addView(subtitle);
+                TextView clock=label("●  00:00",34,ink(),true);clock.setGravity(Gravity.CENTER);clock.setPadding(0,dp(12),0,dp(12));content.addView(clock);
+                TextView limit=label("Maximum 2 minutes · 5 MB",12,muted(),false);limit.setGravity(Gravity.CENTER);content.addView(limit);
+                LinearLayout buttons=new LinearLayout(this);buttons.setPadding(0,dp(20),0,0);buttons.setOrientation(LinearLayout.HORIZONTAL);
+                Button cancel=actionButton("Cancel",()->cancelNativeVoice("cancel",null));
+                Button stop=actionButton("Stop & preview",()->finishNativeVoice(session));stop.setBackground(tapBackground(light()?0xffffe19b:0xff493615,line(),12));
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(52),1);cp.setMargins(0,0,dp(8),0);buttons.addView(cancel,cp);buttons.addView(stop,new LinearLayout.LayoutParams(0,dp(52),1.3f));content.addView(buttons);
+                Dialog d=new Dialog(this);voiceDialog=d;d.setContentView(content);d.setCanceledOnTouchOutside(false);
+                d.setOnDismissListener(v->{if(voiceSession==session)cancelNativeVoice("cancel",null);});d.show();
+                if(d.getWindow()!=null){d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));d.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(32),dp(440)),-2);if(prefs.getBoolean("secure",false))d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);}
+                r.start();session.start=SystemClock.elapsedRealtime();voiceReply(session,"recording",null,-1);
+                handler.post(new Runnable(){public void run(){
+                  if(voiceSession!=session||session.recorder==null)return;long seconds=(SystemClock.elapsedRealtime()-session.start)/1000;
+                  clock.setText(String.format(Locale.US,"●  %02d:%02d",seconds/60,seconds%60));lastInteraction=SystemClock.elapsedRealtime();
+                  if(seconds>=120)finishNativeVoice(session);else handler.postDelayed(this,250);
+                }});
+              }catch(Exception e){cancelNativeVoice("error","Microphone unavailable. Check Android microphone access and close other recording apps.");}
+            }
+            private void finishNativeVoice(VoiceSession session){
+              if(voiceSession!=session||session.recorder==null)return;
+              boolean stopped=true;try{session.recorder.stop();}catch(RuntimeException e){stopped=false;}
+              releaseVoice(session,false);closeVoiceDialog();
+              if(!stopped||session.file==null||session.file.length()==0||session.file.length()>VOICE_LIMIT){cancelNativeVoice("error","Voice note could not be saved. Record for at least one second and try again.");return;}
+              voiceReply(session,"preparing",null,-1);
+              new Thread(()->{
+                byte[] bytes=null;
+                try(java.io.FileInputStream in=new java.io.FileInputStream(session.file);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+                  byte[] buffer=new byte[24576];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>VOICE_LIMIT)throw new java.io.IOException("Too large");out.write(buffer,0,n);}bytes=out.toByteArray();
+                }catch(Exception ignored){}finally{session.file.delete();}
+                final byte[] audio=bytes;
+                handler.post(()->{
+                  if(voiceSession!=session)return;
+                  if(!voiceAllowed()||!active){cancelNativeVoice("cancel",null);return;}
+                  if(audio==null||audio.length==0){cancelNativeVoice("error","Voice note could not be read. Please retry.");return;}
+                  for(int offset=0;offset<audio.length;offset+=24576){int length=Math.min(24576,audio.length-offset);
+                    voiceReply(session,"chunk",Base64.encodeToString(audio,offset,length,Base64.NO_WRAP),length);}
+                  voiceSession=null;voiceReply(session,"done",null,audio.length);
+                });
+              },"AFVoicePreview").start();
+            }
+            // Isolated in-app supplier viewer: no admin bridge, no local files, no unsafe URL schemes.
+            private boolean supplierAllowed(Uri u){return safeHttps(u)&&!own(u)&&!signed(u);}
+            private void closeSupplierBrowser(){Dialog d=supplierDialog;if(d!=null)d.dismiss();}
+            private void openSupplierBrowser(Uri uri){
+              if(!voiceAllowed()||!supplierAllowed(uri))return;
+              if(voiceSession!=null){toast("Finish the voice note first.");return;}
+              if(supplierDialog!=null){supplierWeb.loadUrl(uri.toString());return;}
+              lastInteraction=SystemClock.elapsedRealtime();
+              Dialog d=new Dialog(this,light()?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);supplierDialog=d;
+              LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);layout.setBackgroundColor(bg());
+              LinearLayout top=new LinearLayout(this);top.setPadding(dp(14),dp(10),dp(14),dp(8));top.setOrientation(LinearLayout.VERTICAL);top.setBackgroundColor(surface());
+              TextView heading=label("Supplier browser",19,accent(),true);top.addView(heading);
+              TextView host=label(uri.getHost(),13,muted(),false);host.setMaxLines(1);host.setEllipsize(android.text.TextUtils.TruncateAt.END);top.addView(host);
+              LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.HORIZONTAL);controls.setPadding(0,dp(8),0,0);
+              WebView viewer=new WebView(this);supplierWeb=viewer;
+              Button back=actionButton("‹ Back",()->{if(viewer.canGoBack())viewer.goBack();else toast("No previous page.");});
+              Button refresh=actionButton("↻ Refresh",()->viewer.reload());
+              Button close=actionButton("× Close",()->d.dismiss());
+              for(Button button:new Button[]{back,refresh,close}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(0,0,dp(6),0);controls.addView(button,lp);}
+              top.addView(controls);layout.addView(top,new LinearLayout.LayoutParams(-1,-2));
+              ProgressBar loading=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);layout.addView(loading,new LinearLayout.LayoutParams(-1,dp(3)));
+              layout.addView(viewer,new LinearLayout.LayoutParams(-1,0,1));
+              WebSettings s=viewer.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+              s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+              s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);s.setMediaPlaybackRequiresUserGesture(true);
+              s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);s.setUseWideViewPort(true);s.setLoadWithOverviewMode(true);
+              CookieManager.getInstance().setAcceptThirdPartyCookies(viewer,false);if(Build.VERSION.SDK_INT>=26)s.setSafeBrowsingEnabled(true);
+              viewer.setOnTouchListener((v,e)->{lastInteraction=SystemClock.elapsedRealtime();return false;});
+              viewer.setWebViewClient(new WebViewClient(){
+                private boolean block(Uri link){if(supplierAllowed(link))return false;toast("This link is not available in the secure supplier browser.");return true;}
+                @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){return request.isForMainFrame()&&block(request.getUrl());}
+                @Override public boolean shouldOverrideUrlLoading(WebView v,String url){return block(Uri.parse(url));}
+                @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
+                  Uri link=Uri.parse(url);if(!supplierAllowed(link)){v.stopLoading();return;}
+                  host.setText(link.getHost());loading.setVisibility(View.VISIBLE);
+                }
+                @Override public void onPageFinished(WebView v,String url){loading.setVisibility(View.GONE);back.setEnabled(v.canGoBack());}
+                @Override public void onReceivedSslError(WebView v,SslErrorHandler h,SslError error){h.cancel();toast("Secure connection failed. Link blocked.");}
+                @Override public void onReceivedError(WebView v,WebResourceRequest request,WebResourceError error){if(request.isForMainFrame())toast("Supplier page could not load. Tap Refresh to retry.");}
+              });
+              viewer.setWebChromeClient(new WebChromeClient(){
+                @Override public void onProgressChanged(WebView v,int progress){loading.setProgress(progress);loading.setVisibility(progress>=100?View.GONE:View.VISIBLE);}
+                @Override public void onPermissionRequest(PermissionRequest request){request.deny();}
+              });
+              viewer.setDownloadListener((url,agent,disposition,mime,length)->toast("Supplier downloads are unavailable in the secure viewer."));
+              d.setContentView(layout);
+              d.setOnKeyListener((dlg,key,event)->{if(key==android.view.KeyEvent.KEYCODE_BACK&&event.getAction()==android.view.KeyEvent.ACTION_UP){if(viewer.canGoBack())viewer.goBack();else d.dismiss();return true;}return false;});
+              d.setOnDismissListener(dlg->{supplierDialog=null;supplierWeb=null;viewer.stopLoading();viewer.onPause();layout.removeView(viewer);viewer.destroy();CookieManager.getInstance().flush();lastInteraction=SystemClock.elapsedRealtime();});
+              d.show();
+              if(d.getWindow()!=null){d.getWindow().setLayout(-1,-1);d.getWindow().setStatusBarColor(bg());d.getWindow().setNavigationBarColor(bg());if(prefs.getBoolean("secure",false))d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                d.getWindow().getDecorView().setSystemUiVisibility(light()?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0)):0);
+                if(Build.VERSION.SDK_INT>=30){d.getWindow().setDecorFitsSystemWindows(false);layout.setOnApplyWindowInsetsListener((v,insets)->{Insets p=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});layout.requestApplyInsets();}
+              }
+              viewer.loadUrl(uri.toString());
+            }
+
             private boolean route(Uri u,boolean userGesture){
               if(own(u))return false;
               if(signed(u)){if(userGesture){String name=u.getLastPathSegment();String ext=android.webkit.MimeTypeMap.getFileExtensionFromUrl(u.getPath());String type=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.toLowerCase(Locale.ROOT));beginSave(new SaveJob(u.toString(),null,name,type));}return true;}
+              if(userGesture&&supplierAllowed(u)&&voiceAllowed()){openSupplierBrowser(u);return true;}
               if(userGesture&&(safeHttps(u)||"mailto".equalsIgnoreCase(u.getScheme())||"tel".equalsIgnoreCase(u.getScheme()))){
                 new AlertDialog.Builder(this).setTitle("Open external link?")
                   .setMessage("This link will leave the AF TOP-UPS Admin app.")
@@ -609,6 +776,7 @@ jobs:
             }
             @Override public void onRequestPermissionsResult(int req,String[] permissions,int[] results){
               super.onRequestPermissionsResult(req,permissions,results);
+              if(req==NATIVE_AUDIO){if(voiceSession!=null){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)startNativeVoice(voiceSession);else cancelNativeVoice("error","Microphone permission denied. Allow it in Android Settings > Apps > AF TOP-UPS > Permissions.");}return;}
               if(req==2097){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)AdminMessaging.test(this);return;}
               if(req==2098){if(results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED)registerPush();else pushStatus("Permission required");return;}
               if(req==AUDIO&&micRequest!=null){
@@ -624,9 +792,10 @@ jobs:
             private void normalBack(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
             @Override protected void onSaveInstanceState(Bundle out){if(web!=null)web.saveState(out);super.onSaveInstanceState(out);}
             @Override public void onConfigurationChanged(Configuration cfg){super.onConfigurationChanged(cfg);root.requestApplyInsets();theme();}
-            @Override protected void onPause(){super.onPause();active=false;handler.removeCallbacks(tick);pausedAt=SystemClock.elapsedRealtime();if(web!=null){web.onPause();CookieManager.getInstance().flush();}}
-            @Override protected void onResume(){super.onResume();active=true;if(web!=null)web.onResume();if(prefs!=null&&prefs.getBoolean("lock",false)&&!authenticating&&pausedAt>0&&SystemClock.elapsedRealtime()-pausedAt>prefs.getInt("timeout",2)*60000L)showLock();lastInteraction=SystemClock.elapsedRealtime();handler.removeCallbacks(tick);handler.postDelayed(tick,1200);}
+            @Override protected void onPause(){super.onPause();active=false;if(voiceSession!=null&&voiceSession.recorder!=null)cancelNativeVoice("cancel",null);if(supplierWeb!=null)supplierWeb.onPause();handler.removeCallbacks(tick);pausedAt=SystemClock.elapsedRealtime();if(web!=null){web.onPause();CookieManager.getInstance().flush();}}
+            @Override protected void onResume(){super.onResume();active=true;if(supplierWeb!=null)supplierWeb.onResume();if(web!=null)web.onResume();if(prefs!=null&&prefs.getBoolean("lock",false)&&!authenticating&&pausedAt>0&&SystemClock.elapsedRealtime()-pausedAt>prefs.getInt("timeout",2)*60000L)showLock();lastInteraction=SystemClock.elapsedRealtime();handler.removeCallbacks(tick);handler.postDelayed(tick,1200);}
             @Override protected void onDestroy(){
+              cancelNativeVoice("cancel",null);closeSupplierBrowser();
               if(uploadCallback!=null)uploadCallback.onReceiveValue(null);
               if(micRequest!=null)micRequest.deny();
               handler.removeCallbacksAndMessages(null);if(settingsDialog!=null)settingsDialog.dismiss();if(web!=null){if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);web.stopLoading();web.destroy();web=null;}
