@@ -227,7 +227,6 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
   <div class="navRight">
     <button id="adminIdentity" class="adminName" aria-label="Profile and menu" onclick="event.stopPropagation();toggleAdminMenu()">ADMIN</button>
     <button type="button" class="btn" id="alertBell" aria-expanded="false" aria-controls="alertList" aria-label="Admin notifications" onclick="toggleAlerts()">🔔<span id="alertCount" hidden></span></button>
-    <div id="alertList" class="menuPanel hidden"><div class="alertHead"><strong>Admin Notifications</strong><button class="btn" onclick="readAlerts()">Mark all read</button></div><div id="alertRows"></div></div>
     <div id="alertToast" class="hidden" role="status" aria-live="polite"></div>
     <button class="btn menuToggle" id="adminMenuToggle" type="button" aria-label="Admin menu" aria-controls="adminMenu" aria-expanded="false" onclick="toggleAdminMenu()"><span></span><span></span><span></span></button>
     <div id="adminMenu" class="menuPanel hidden">
@@ -246,9 +245,17 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
     </div>
   </div>
 </div></header>
+<div id="alertList" class="hidden" role="dialog" aria-modal="true" aria-labelledby="afAlertTitle" onclick="if(event.target===this)closeAlerts()">
+ <section class="afAlertCard">
+  <div class="afAlertHeader"><div class="afAlertIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg></div><div class="afAlertTitleBlock"><h2 id="afAlertTitle">Notifications</h2><span id="afAlertSummary">Loading notifications…</span></div><button class="afAlertClose" type="button" aria-label="Close notifications" onclick="closeAlerts()">×</button></div>
+  <div class="afAlertActions"><button class="afAlertAction" type="button" onclick="refreshAlerts()">↻ Refresh</button><button class="afAlertAction afMarkRead" type="button" onclick="readAlerts()">✓ Mark all read</button></div>
+  <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button></div>
+  <div id="alertRows" class="afAlertRows" aria-live="polite"></div>
+ </section>
+</div>
 
 <nav id="afV4Sidebar" class="afV4Sidebar" aria-label="Desktop admin navigation" hidden></nav>
-<nav id="afWebBottom" class="afWebBottom" aria-label="Quick admin navigation" hidden><button type="button" data-tab="Overview" onclick="opsTab('Overview')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3Z"/></svg><span>Home</span></button><button type="button" data-tab="Orders" onclick="opsTab('Orders')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2-4-2V5a2 2 0 0 1 2-2ZM8 8h8M8 12h8M8 16h4"/></svg><span>Orders</span></button><button type="button" data-tab="AI Chats" onclick="opsTab('AI Chats')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 10h10M7 14h6"/></svg><span>AI Chat</span></button><button type="button" onclick="event.stopPropagation();toggleAlerts();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg><span>Alerts</span></button><button type="button" onclick="event.stopPropagation();toggleAdminMenu();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button></nav>
+<nav id="afWebBottom" class="afWebBottom" aria-label="Quick admin navigation" hidden><button type="button" data-tab="Overview" onclick="opsTab('Overview')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3Z"/></svg><span>Home</span></button><button type="button" data-tab="Orders" onclick="opsTab('Orders')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2-4-2V5a2 2 0 0 1 2-2ZM8 8h8M8 12h8M8 16h4"/></svg><span>Orders</span></button><button type="button" data-tab="AI Chats" onclick="opsTab('AI Chats')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 10h10M7 14h6"/></svg><span>AI Chat</span></button><button type="button" id="afWebAlerts" aria-label="Notifications" aria-controls="alertList" aria-expanded="false" onclick="event.stopPropagation();toggleAlerts()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg><span>Alerts</span><b id="afWebAlertsCount" hidden></b></button><button type="button" id="afWebMenu" aria-controls="adminMenu" aria-expanded="false" onclick="event.stopPropagation();toggleAdminMenu()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button></nav>
 <div id="afGlobalShade" class="afSearchShade" hidden><section class="afSearchCard" role="dialog" aria-modal="true" aria-labelledby="afGlobalTitle"><div class="afSearchTitle"><h2 id="afGlobalTitle">Admin search</h2><button class="btn" type="button" onclick="afCloseGlobalSearch()" aria-label="Close search">×</button></div><input id="afGlobalInput" class="afSearchInput" placeholder="Order no, player ID, customer, section…" autocomplete="off" maxlength="120"><div id="afGlobalResults" class="afSearchResults" aria-live="polite"></div></section></div>
 <main class="wrap dashboard">
 <div id="afGlobalTop" class="afGlobalTop" hidden><button type="button" class="afGlobalSearchBtn" onclick="afOpenGlobalSearch()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg><span>Search orders, customers, sections…</span><kbd>Ctrl K</kbd></button><span id="afConnection" class="afConnection">Online</span></div>
@@ -279,6 +286,44 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 #ops img{max-width:100%}.opsWarn{padding:12px;border-radius:10px;background:var(--cream,#381b0c);color:var(--warm,#ffcb90);margin:9px 0;overflow-wrap:anywhere}
 #ops .field select{max-width:100%}#ops [hidden]{display:none!important}.staffOnly #ordersSection,.staffOnly #reviewsSection{display:none!important}
 #ops table{border-collapse:collapse;width:100%;font-size:13px}#ops td,#ops th{text-align:left;padding:10px;border-bottom:1px solid var(--edge,#42351e)}
+</style>
+<style id="afNotificationCenterStyle">
+/* One navigation surface for browser admins; staff retain their existing accessible menu. */
+body:not(.staffOnly) #alertBell,body:not(.staffOnly) #adminMenuToggle{display:none!important}
+body:not(.staffOnly):not(.afNativeShell) .afWebBottom:not([hidden]){position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:18;background:var(--af-card);border-top:1px solid var(--af-border);padding:6px 7px calc(6px + env(safe-area-inset-bottom));gap:4px}
+body:not(.staffOnly):not(.afNativeShell) main.wrap.dashboard{padding-bottom:87px}
+.afWebBottom button{position:relative;border:0;background:transparent;color:var(--af-muted);display:grid;gap:3px;padding:7px 0;place-items:center;border-radius:10px;font-size:11px;font-weight:750;min-height:53px;cursor:pointer}
+.afWebBottom button svg{width:21px;height:21px}.afWebBottom button.active{background:var(--af-tint);color:var(--af-accent)}
+#afWebAlertsCount{position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;min-height:17px;display:grid;place-items:center;padding:1px 4px;border-radius:20px;background:#f4c34a;color:#261900;font-size:10px;line-height:1.2;border:1px solid var(--af-card)}
+#afWebAlertsCount[hidden]{display:none!important}
+body:not(.staffOnly):not(.afNativeShell) #adminMenu{position:fixed;top:auto;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));max-height:calc(100dvh - 95px);z-index:32;width:min(410px,calc(100vw - 24px));box-shadow:0 16px 54px #0005}
+body:not(.staffOnly):not(.afNativeShell) #adminMenu #opNav{display:grid}
+@media(min-width:1060px){body:not(.staffOnly):not(.afNativeShell) .afV4Sidebar{bottom:85px}}
+#alertList{position:fixed;inset:0;z-index:10015;display:grid;place-items:center;box-sizing:border-box;width:auto;max-height:none;padding:16px;background:#0009;backdrop-filter:blur(5px);border:0;border-radius:0;box-shadow:none;overflow:hidden;overscroll-behavior:contain}
+#alertList.hidden{display:none!important}body.afAlertsOpen{overflow:hidden}
+.afAlertCard{width:min(100%,640px);max-height:100%;display:flex;flex-direction:column;background:var(--af-bg);color:var(--af-ink);border:1px solid var(--af-border);border-radius:22px;box-shadow:0 20px 70px #0007;overflow:hidden}
+.afAlertHeader{display:flex;align-items:center;gap:12px;padding:19px 18px 13px;background:var(--af-card)}
+.afAlertIcon{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:13px;background:var(--af-tint);color:var(--af-accent);border:1px solid var(--af-border)}
+.afAlertTitleBlock{flex:1;min-width:0}.afAlertTitleBlock h2{margin:0 0 4px;color:var(--af-ink);font-size:23px;letter-spacing:-.5px}.afAlertTitleBlock span{color:var(--af-muted);font-size:12px;font-weight:600}
+.afAlertClose{border:1px solid var(--af-border);border-radius:12px;width:42px;height:42px;flex:none;background:var(--af-card);color:var(--af-ink);font-size:25px;font-weight:800;cursor:pointer}
+.afAlertActions{display:flex;gap:8px;padding:0 18px 12px;justify-content:space-between;background:var(--af-card)}
+.afAlertAction{color:var(--af-accent);background:var(--af-card);border:1px solid var(--af-border);border-radius:10px;font-size:12px;font-weight:800;min-height:39px;padding:8px 12px;cursor:pointer}
+.afMarkRead{background:var(--af-tint)}.afAlertAction:disabled{opacity:.55;cursor:default}
+.afAlertFilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:11px 12px;background:var(--af-card);border-top:1px solid var(--af-border);border-bottom:1px solid var(--af-border)}
+.afAlertFilters button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:38px;padding:7px 3px;color:var(--af-muted);background:transparent;border:1px solid var(--af-border);border-radius:10px;font-weight:750;font-size:11px;cursor:pointer}
+.afAlertFilters button.active{color:var(--af-accent);background:var(--af-tint);border-color:var(--af-accent)}.afAlertFilters button b{font-size:10px;color:var(--af-accent)}
+.afAlertRows{overflow:auto;overscroll-behavior:contain;padding:12px 14px 18px;min-height:160px;max-height:65dvh;scrollbar-width:thin}
+.afAlertGroup{margin:7px 0 16px}.afAlertGroupHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 8px}.afAlertGroupHead h3{font-size:13px;font-weight:850;color:var(--af-accent);margin:0}.afAlertGroupHead small{font-size:11px;color:var(--af-muted);white-space:nowrap}
+#afAlertFilters button:focus-visible,.afAlertAction:focus-visible,.afAlertClose:focus-visible,.afAlertRows .alertItem:focus-visible{outline:2px solid var(--af-accent);outline-offset:2px}
+.afAlertRows .alertItem{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:7px 10px;align-items:start;border:1px solid var(--af-border);border-radius:13px;background:var(--af-card);color:var(--af-ink);padding:12px 10px;margin-bottom:7px;min-height:75px}
+.afAlertRows .alertItem.fresh{border-left:3px solid #efb730;background:var(--af-tint)}.afAlertRows .afAlertGlyph{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--af-tint);color:var(--af-accent);grid-row:1/4;flex:none;font-size:19px}
+.afAlertRows .afAlertBody{display:grid;gap:4px;min-width:0;text-align:left}.afAlertRows .afAlertBody strong{color:var(--af-ink);font-size:14px}.afAlertRows .afAlertBody span{font-size:12px;color:var(--af-ink);line-height:1.35}.afAlertRows .afAlertBody small{font-size:11px;color:var(--af-muted);line-height:1.4}.afAlertRows .afAlertTail{font-size:10px;font-weight:800;white-space:nowrap;color:var(--af-accent);padding-top:2px}
+.afAlertRows .afAlertTail.new{background:var(--af-card);border:1px solid var(--af-border);border-radius:8px;padding:4px 6px}
+#alertToast .alertItem{grid-template-columns:36px 1fr auto;gap:10px;align-items:start;border-top:0;border-radius:10px}#alertToast .afAlertGlyph{display:grid;place-items:center;color:var(--af-accent);background:var(--af-tint);border-radius:9px;width:34px;height:34px;font-size:18px}#alertToast .afAlertBody{display:grid;gap:4px;min-width:0}#alertToast .afAlertTail{color:var(--af-accent);font-size:11px;font-weight:800}
+.afAlertEmpty{display:grid;place-items:center;text-align:center;min-height:130px;border:1px dashed var(--af-border);border-radius:14px;color:var(--af-muted);font-size:13px;padding:15px}
+.afAlertMore{background:var(--af-card);border:1px solid var(--af-border);color:var(--af-accent);display:block;width:100%;padding:10px;border-radius:10px;min-height:40px;font-size:12px;font-weight:800;cursor:pointer}
+@media(max-width:540px){#alertList{padding:9px;place-items:center}.afAlertCard{max-height:calc(100dvh - 18px);border-radius:19px}.afAlertHeader{padding:15px 12px 12px}.afAlertActions{padding:0 12px 11px}.afAlertRows{max-height:66dvh;padding:11px 10px 14px}.afAlertTitleBlock h2{font-size:21px}.afAlertFilters{padding:9px 8px;gap:4px}}
+@media(prefers-reduced-motion:no-preference){#alertList:not(.hidden) .afAlertCard{animation:afV4In .18s ease-out}}
 </style>
 <div id="ops" class="hidden"><div id="opPanel"></div></div><div id="refundsSection" class="hidden" style="margin-bottom:20px"><div id="refundPanel"></div></div>
 
@@ -580,8 +625,11 @@ function opMenu(){
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?button('🤖 Telegram Bot',"location.href='./topup-bot.html'")+(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
  $a('opNav').innerHTML=navHtml;
+ // Browser admins use the bottom menu; attach it outside the sticky header so it can anchor to the viewport.
+ const menu=$a('adminMenu'),menuToggle=$a('adminMenuToggle'),app=$a('appView');
+ if(menu&&menuToggle&&app){if(access.admin&&!window.AFNativePush){if(menu.parentElement!==app)app.appendChild(menu)}else if(menu.parentElement!==menuToggle.parentElement){menuToggle.after(menu)}}
  const side=$a('afV4Sidebar');if(side){side.innerHTML=navHtml;side.hidden=!access.admin&&!access.report&&!access.tickets}
- const bottom=$a('afWebBottom');if(bottom){bottom.hidden=!access.admin||!!window.AFNativePush;bottom.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===panelKey))}
+ const bottom=$a('afWebBottom');if(bottom){bottom.hidden=!access.admin||!!window.AFNativePush;bottom.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===panelKey));const alertButton=$a('afWebAlerts');if(alertButton)alertButton.classList.toggle('active',!$a('alertList').classList.contains('hidden'))}
  const top=$a('afGlobalTop');if(top)top.hidden=!access.admin;
  afUpdateConnection();
 }
@@ -836,6 +884,19 @@ try{
 function afNotifySave(){
  try{localStorage.setItem('af_seen_orders',JSON.stringify([...readSet].slice(-2000)));localStorage.setItem('af_seen_chats',JSON.stringify([...chatNotifySet].slice(-2000)));localStorage.setItem('af_seen_refunds',JSON.stringify([...refundNotifySet].slice(-2000)))}catch{}
 }
+let afAlertCategory='all',afAlertLimits={},afAlertLastRender='',afAlertKnownChats=new Set(),afAlertKnownRefunds=new Set(),afAlertRefreshing=false,afAlertLastFocus=null,afAlertLoadError=false;
+const afAlertCategories={orders:{title:'Orders',glyph:'▤'},chats:{title:'Customer chats',glyph:'◉'},refunds:{title:'Refund requests',glyph:'↺'}};
+const afAlertOrderNew=o=>o.status==='pending'&&!readSet.has(o.order_number);
+const afAlertChatNew=x=>!chatNotifySet.has(x.id);
+const afAlertRefundNew=x=>x.status==='pending'&&!refundNotifySet.has(x.id);
+function afAlertData(){
+ const sorted=(rows,date)=>[...rows].sort((a,b)=>(Date.parse(date(b))||0)-(Date.parse(date(a))||0));
+ return {
+  orders:sorted(orders||[],x=>x.created_at),
+  chats:sorted((window.__afChatNotifyRows||[]).filter(x=>x.role==='user'),x=>x.created_at),
+  refunds:sorted(window.__afRefundNotifyRows||[],x=>x.requested_at)
+ };
+}
 function readAlerts(no){
  for(const o of orders)if(no?o.order_number===no:o.status==='pending')readSet.add(o.order_number);
  if(!no){
@@ -845,41 +906,75 @@ function readAlerts(no){
  afNotifySave();drawAlerts()
 }
 function closeAlerts(){
- $a('alertList').classList.add('hidden');$a('alertBell').setAttribute('aria-expanded','false');$a('alertToast').classList.add('hidden')
+ const panel=$a('alertList'),wasOpen=!panel.classList.contains('hidden');
+ panel.classList.add('hidden');$a('alertBell').setAttribute('aria-expanded','false');$a('alertToast').classList.add('hidden');
+ document.body.classList.remove('afAlertsOpen');const nav=$a('afWebAlerts');if(nav){nav.setAttribute('aria-expanded','false');nav.classList.remove('active')}
+ if(wasOpen&&afAlertLastFocus?.isConnected&&afAlertLastFocus!==document.body){try{afAlertLastFocus.focus({preventScroll:true})}catch(_){}}
+ afAlertLastFocus=null;
 }
 function toggleAlerts(){
+ if(!access.admin)return;
  const show=$a('alertList').classList.contains('hidden');closeAlerts();closeAdminMenu();
- if(show){drawAlerts();$a('alertBell').setAttribute('aria-expanded','true');$a('alertList').classList.remove('hidden');$a('alertList').scrollTop=0}
+ if(!show)return;
+ afAlertLastFocus=document.activeElement;afAlertCategory='all';afAlertLimits={};afAlertLastRender='';
+ $a('alertBell').setAttribute('aria-expanded','true');$a('alertList').classList.remove('hidden');document.body.classList.add('afAlertsOpen');
+ const nav=$a('afWebAlerts');if(nav){nav.setAttribute('aria-expanded','true');nav.classList.add('active')}
+ drawAlerts();$a('alertRows').scrollTop=0;$a('alertList').querySelector('.afAlertClose')?.focus({preventScroll:true});
+ if(!afOrdersReady&&!afOrdersLoading)loadOrders().catch(console.warn);
+ if(!adminNotifyReady&&!adminNotifyBusy)loadAdminExtraNotifications(true).catch(console.warn)
 }
-function openAlert(no){
- closeAlerts();readAlerts(no);$a('filter').value='all';$a('search').value=no;opsTab('Orders');renderOrders()
+function afSelectAlertCategory(category){
+ if(!['all','orders','chats','refunds'].includes(category))return;
+ afAlertCategory=category;afAlertLimits={};afAlertLastRender='';drawAlerts();$a('alertRows').scrollTop=0
+}
+async function refreshAlerts(){
+ if(!access.admin||afAlertRefreshing)return;afAlertRefreshing=true;afAlertLastRender='';drawAlerts();
+ try{await Promise.allSettled([loadOrders(),loadAdminExtraNotifications(true)])}finally{afAlertRefreshing=false;afAlertLastRender='';drawAlerts()}
+}
+async function openAlert(no){
+ closeAlerts();readAlerts(no);$a('filter').value='all';$a('search').value=no;await opsTab('Orders');renderOrders()
+}
+function afAlertButton(type,fresh,title,line,meta,detail,action){
+ const el=document.createElement('button');el.type='button';el.className='alertItem'+(fresh?' fresh':'');el.onclick=action;
+ const glyph=afAlertCategories[type].glyph;
+ el.innerHTML='<span class="afAlertGlyph" aria-hidden="true">'+glyph+'</span><span class="afAlertBody"><strong>'+esc(title)+'</strong><span>'+esc(line)+'</span><small>'+esc(meta)+'</small><small>'+esc(detail)+'</small></span><span class="afAlertTail'+(fresh?' new':'')+'">'+(fresh?'NEW':'›')+'</span>';
+ return el
 }
 function orderAlert(o){
  const items=Array.isArray(o.items)?o.items:[];
  const game=gameTitle(ledger.find(l=>l.order_id===o.id)?.game||items[0]?.game||'PUBG Mobile');
- const packs=items.map(i=>(i.label||i.name)+(i.qty>1?' × '+i.qty:'')).join(' + ');
- const el=document.createElement('button'),fresh=!readSet.has(o.order_number);
- el.className='alertItem'+(fresh?' fresh':'');el.onclick=()=>openAlert(o.order_number);
- el.innerHTML='<strong>'+(fresh?'● New · ':'')+esc(game)+'</strong><span>'+esc(packs)+'</span><small>'+esc(o.order_number)+' · '+money(o.total)+' · '+esc(o.payment_method)+'</small><small>'+esc(stamp(o.created_at))+' · Pending verification</small>';return el
+ const packs=items.map(i=>(i.label||i.name||'Package')+(i.qty>1?' × '+i.qty:'')).join(' + ');
+ return afAlertButton('orders',afAlertOrderNew(o),game||'Order',packs||'Order placed',String(o.order_number||'')+' · '+money(o.total)+' · '+String(o.payment_method||''),stamp(o.created_at)+' · '+statusText(o.status),()=>openAlert(o.order_number))
 }
-function chatAlertItem(x,fresh=true){
- const el=document.createElement('button');el.type='button';el.className='alertItem'+(fresh?' fresh':'');
- el.onclick=()=>{chatNotifySet.add(x.id);afNotifySave();$a('alertList').classList.add('hidden');opsTab('AI Chats');openAiChatAdmin(x.id)};
- el.innerHTML='<strong>'+(fresh?'● New · ':'')+'🤖 ChatBot</strong><span>'+esc(x.customer_name||x.customer_email||'Customer')+'</span><small>'+esc(x.order_number||'No Order No')+' · '+esc(stamp(x.created_at||x.last_message_at))+'</small><small>'+esc(x.preview||'New customer message')+'</small>';return el
+function chatAlertItem(x,fresh=afAlertChatNew(x)){
+ return afAlertButton('chats',fresh,x.customer_name||x.customer_email||'Customer',x.preview||'New customer message',(x.order_number||'No order number')+' · '+stamp(x.created_at||x.last_message_at),'Customer chat',async()=>{chatNotifySet.add(x.id);afNotifySave();drawAlerts();closeAlerts();await opsTab('AI Chats');if(x.conversation_id)await openAiChatAdmin(x.conversation_id)})
 }
-function refundAlertItem(x,fresh=true){
- const el=document.createElement('button');el.type='button';el.className='alertItem'+(fresh?' fresh':'');
- el.onclick=()=>{refundNotifySet.add(x.id);afNotifySave();$a('alertList').classList.add('hidden');opsTab('Refunds')};
- el.innerHTML='<strong>'+(fresh?'● New · ':'')+'💰 Refund Request</strong><span>'+esc(x.order_number||'Refund')+' · '+money(x.refund_amount||0)+'</span><small>'+esc(x.customer_email||'Customer')+' · '+esc(stamp(x.requested_at))+'</small><small>'+esc(x.status||'pending')+'</small>';return el
+function refundAlertItem(x,fresh=afAlertRefundNew(x)){
+ return afAlertButton('refunds',fresh,(x.order_number||'Refund')+' · '+money(x.refund_amount||0),x.customer_email||'Customer',stamp(x.requested_at),String(x.status||'pending'),async()=>{refundNotifySet.add(x.id);afNotifySave();drawAlerts();closeAlerts();await opsTab('Refunds')})
 }
 function drawAlerts(){
- const pending=orders.filter(o=>o.status==='pending'),orderCount=pending.filter(o=>!readSet.has(o.order_number)).length;
- const chats=[...(window.__afChatNotifyRows||[])].filter(x=>x.role==='user'),chatCount=chats.filter(x=>!chatNotifySet.has(x.id)).length;
- const refunds=(window.__afRefundNotifyRows||[]).filter(x=>x.status==='pending'),refundCount=refunds.filter(x=>!refundNotifySet.has(x.id)).length;
- const count=orderCount+chatCount+refundCount;
- $a('alertCount').hidden=!count;$a('alertCount').textContent=count>99?'99+':count;
- const items=[...pending.map(orderAlert),...chats.map(x=>chatAlertItem(x,!chatNotifySet.has(x.id))),...refunds.map(x=>refundAlertItem(x,!refundNotifySet.has(x.id)))];
- $a('alertRows').replaceChildren(...items);if(!items.length)$a('alertRows').textContent='No new admin notifications.'
+ if(!access.admin)return;
+ const data=afAlertData(),unread={orders:data.orders.filter(afAlertOrderNew).length,chats:data.chats.filter(afAlertChatNew).length,refunds:data.refunds.filter(afAlertRefundNew).length};
+ const count=unread.orders+unread.chats+unread.refunds,badge=count>99?'99+':String(count);
+ for(const id of ['alertCount','afWebAlertsCount']){const node=$a(id);if(node){node.hidden=!count;node.textContent=badge}}
+ if($a('alertList').classList.contains('hidden'))return;
+ const total=data.orders.length+data.chats.length+data.refunds.length;
+ $a('afAlertSummary').textContent=afAlertRefreshing?'Refreshing…':count+' unread · '+total+' notifications'+(afAlertLoadError?' · Sync needs retry':'');
+ const summaryButton=$a('alertList').querySelector('.afMarkRead');if(summaryButton)summaryButton.disabled=!count;
+ $a('alertList').querySelector('.afAlertActions button').disabled=afAlertRefreshing;
+ $a('afAlertFilters').querySelectorAll('button').forEach(b=>{const cat=b.dataset.category,n=cat==='all'?count:unread[cat];b.classList.toggle('active',cat===afAlertCategory);b.setAttribute('aria-pressed',String(cat===afAlertCategory));b.querySelector('b').textContent=n?String(n>99?'99+':n):''});
+ const selected=afAlertCategory==='all'?Object.keys(afAlertCategories):[afAlertCategory];
+ const sig=JSON.stringify([afAlertCategory,afAlertLimits,unread,afOrdersReady,adminNotifyReady,afAlertLoadError,selected.map(k=>data[k].map(x=>[x.id,x.order_number,x.status,x.preview,x.customer_name,x.customer_email,x.refund_amount,x.created_at,x.requested_at,x.total,x.payment_method,x.items]))]);
+ if(sig===afAlertLastRender)return;afAlertLastRender=sig;
+ const out=$a('alertRows'),top=out.scrollTop,sections=[],builders={orders:orderAlert,chats:chatAlertItem,refunds:refundAlertItem};
+ for(const key of selected){
+  const rows=data[key],limit=afAlertLimits[key]||(afAlertCategory==='all'?6:30),section=document.createElement('section');section.className='afAlertGroup';
+  const h=document.createElement('div');h.className='afAlertGroupHead';h.innerHTML='<h3>'+afAlertCategories[key].title+'</h3><small>'+rows.length+' · '+unread[key]+' unread</small>';section.append(h);
+  if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
+  else{rows.slice(0,limit).forEach(x=>section.append(builders[key](x)));if(rows.length>limit){const more=document.createElement('button');more.type='button';more.className='afAlertMore';more.textContent='Show more · '+(rows.length-limit)+' remaining';more.onclick=()=>{afAlertLimits[key]=limit+30;drawAlerts()};section.append(more)}}
+  sections.push(section)
+ }
+ out.replaceChildren(...sections);out.scrollTop=top
 }
 function afterOrders(rows){
  const fresh=rows.filter(o=>o.status==='pending'&&!readSet.has(o.order_number)&&(!lastOrders||!lastOrders.has(o.id)));
@@ -893,43 +988,43 @@ function afterOrders(rows){
  if(panelKey==='Invites & Rewards'&&!document.hidden)refreshFriends();
  if(panelKey==='Overview')showReport('Overview').catch(console.error)
 }
-async function loadAdminExtraNotifications(){
+async function loadAdminExtraNotifications(full=false){
  if(!access.admin||adminNotifyBusy)return;
  adminNotifyBusy=true;
  try{
-  const now=Date.now(),since=new Date(now-10*60*1000).toISOString();
-  const {data:msgs,error:me}=await db.from('af_chat_messages').select('id,conversation_id,content,created_at').eq('role','user').gte('created_at',since).order('created_at',{ascending:false}).limit(50);
-  if(me)throw me;
-  const rows=msgs||[];
-  const ids=[...new Set(rows.map(x=>x.conversation_id).filter(Boolean))];
-  let convs=[];
+  const now=Date.now(),since=new Date(now-10*60*1000).toISOString(),history=full||!adminNotifyReady;
+  let query=db.from('af_chat_messages').select('id,conversation_id,content,created_at,role,attachment_type,attachment_name').eq('role','user');
+  if(!history)query=query.gte('created_at',since);
+  const [messageResult,rr]=await Promise.all([query.order('created_at',{ascending:false}).limit(history?150:50),db.functions.invoke('af-refund',{body:{action:'list'}})]);
+  if(!access.admin)return;
+  if(messageResult.error)throw messageResult.error;if(rr.error)throw rr.error;
+  const rows=messageResult.data||[],ids=[...new Set(rows.map(x=>x.conversation_id).filter(Boolean))];let convs=[];
   if(ids.length)convs=await checked(db.from('af_chat_conversations').select('id,customer_name,customer_email,order_number,last_message_at').in('id',ids));
+  if(!access.admin)return;
   const cm=new Map(convs.map(x=>[x.id,x]));
-  const chatRows=rows.map(m=>({...m,...(cm.get(m.conversation_id)||{}),preview:String(m.content||'').slice(0,120)}));
-  const rr=await db.functions.invoke('af-refund',{body:{action:'list'}});
-  if(rr.error)throw rr.error;
+  const chatRows=rows.map(m=>{const c=cm.get(m.conversation_id)||{},type=String(m.attachment_type||'');return {...m,id:m.id,conversation_id:m.conversation_id,role:'user',customer_name:c.customer_name,customer_email:c.customer_email,order_number:c.order_number,last_message_at:c.last_message_at,preview:type.startsWith('audio/')?'Voice message':type.startsWith('image/')?'Photo · '+String(m.attachment_name||'Image'):m.attachment_name?'Attachment · '+String(m.attachment_name):String(m.content||'').slice(0,120)}});
   const refunds=rr.data?.requests||[];
-  let freshAny=false;
   if(!adminNotifyReady){
-   chatRows.forEach(x=>chatNotifySet.add(x.id));
-   refunds.filter(x=>x.status==='pending').forEach(x=>refundNotifySet.add(x.id));
+   // Migrate unread history without treating every old conversation as a new alert.
+   try{if(!localStorage.getItem('af_alert_message_ids_v2')){chatRows.filter(x=>Date.parse(x.created_at)<now-10*60*1000).forEach(x=>chatNotifySet.add(x.id));localStorage.setItem('af_alert_message_ids_v2','1')}}catch(_){}
+   afAlertKnownChats=new Set(chatRows.map(x=>x.id));afAlertKnownRefunds=new Set(refunds.map(x=>x.id));
   }else{
-   const fresh=chatRows.filter(x=>!chatNotifySet.has(x.id));
-   const freshR=refunds.filter(x=>x.status==='pending'&&!refundNotifySet.has(x.id));
-   freshAny=!!(fresh.length||freshR.length);
+   const fresh=chatRows.some(x=>!afAlertKnownChats.has(x.id)&&afAlertChatNew(x)&&Date.parse(x.created_at)>=now-10*60*1000);
+   const freshR=refunds.some(x=>x.status==='pending'&&!afAlertKnownRefunds.has(x.id)&&afAlertRefundNew(x));
+   chatRows.forEach(x=>afAlertKnownChats.add(x.id));refunds.forEach(x=>afAlertKnownRefunds.add(x.id));
+   if((fresh||freshR)&&!document.hidden)chime()
   }
-  window.__afChatNotifyRows=chatRows;
-  window.__afRefundNotifyRows=refunds;
-  adminNotifyReady=true;
-  if(freshAny&&!document.hidden)chime();
-  afNotifySave();drawAlerts();
- }catch(e){console.warn('Admin notifications:',e)}
+  // Keep recent message history available after it leaves the short polling window.
+  const merged=new Map((history?[]:window.__afChatNotifyRows||[]).map(x=>[x.id,x]));chatRows.forEach(x=>merged.set(x.id,x));
+  window.__afChatNotifyRows=[...merged.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,150);
+  window.__afRefundNotifyRows=refunds;adminNotifyReady=true;afAlertLoadError=false;afNotifySave();drawAlerts()
+ }catch(e){afAlertLoadError=true;drawAlerts();console.warn('Admin notifications:',e)}
  finally{adminNotifyBusy=false}
 }
 function startAdminExtraNotifications(){
  if(adminNotifyTimer)clearInterval(adminNotifyTimer);
- adminNotifyReady=false;
- loadAdminExtraNotifications().catch(console.warn);
+ adminNotifyReady=false;window.__afChatNotifyRows=[];window.__afRefundNotifyRows=[];
+ loadAdminExtraNotifications(true).catch(console.warn);
  adminNotifyTimer=setInterval(()=>loadAdminExtraNotifications().catch(console.warn),5000);
 }
 async function openAdminExtraNotificationSound(){return testNotificationSound()}
@@ -957,8 +1052,12 @@ async function pickCustomSound(){const f=$a('afCustomSoundFile');if(f){f.value='
 async function testNotificationSound(){if(!soundOn)return alert('Sound OFF hai. Pehle Sound ON karein.');try{if(customSoundURL){const a=new Audio(customSoundURL);a.volume=.9;await a.play()}else await chime()}catch(e){await alert('Sound play nahi ho saka. Page par ek dafa tap karke dobara Test karein.')}}
 loadCustomSound().catch(()=>{});
 
-document.addEventListener('click',e=>{if(!e.target.closest('#alertBell,#alertList,#alertToast'))closeAlerts()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAlerts()});
+document.addEventListener('click',e=>{if(!e.target.closest('#alertBell,#afWebAlerts,#alertList,#alertToast'))closeAlerts()});
+document.addEventListener('keydown',e=>{
+ const panel=$a('alertList');if(panel.classList.contains('hidden'))return;
+ if(e.key==='Escape'){e.preventDefault();closeAlerts();return}
+ if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not([disabled])')].filter(b=>b.getClientRects().length);if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){e.preventDefault();last.focus()}else if(!e.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){e.preventDefault();first.focus()}}
+});
 document.addEventListener('visibilitychange',()=>{if(access.admin&&!document.hidden){afTickOrderTimers();queueOrderRefresh(50)}});
 function ledgerInfo(o){
  const l=ledger.find(x=>x.order_id===o.id)||{},flag=flags.find(x=>x.user_id===o.user_id);
@@ -1586,19 +1685,19 @@ async function setTelegramAdminMenu(){
 function toggleAdminMenu(){
   const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
   const opening=menu.classList.contains('hidden');
-  menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));if(opening)menu.scrollTop=0;
+  if(opening)closeAlerts();menu.classList.toggle('hidden',!opening);button.setAttribute('aria-expanded',String(opening));const bottom=$a('afWebMenu');if(bottom){bottom.setAttribute('aria-expanded',String(opening));bottom.classList.toggle('active',opening)}if(opening)menu.scrollTop=0;
 }
 function closeAdminMenu(){
   document.getElementById('adminMenu').classList.add('hidden');
-  document.getElementById('adminMenuToggle').setAttribute('aria-expanded','false');
+  document.getElementById('adminMenuToggle').setAttribute('aria-expanded','false');const bottom=$a('afWebMenu');if(bottom){bottom.setAttribute('aria-expanded','false');bottom.classList.remove('active')}
 }
 document.addEventListener('click',e=>{
   const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
   if(e.target.closest(".af-modal"))return;
-  if(menu&&!menu.contains(e.target)&&button&&!button.contains(e.target))closeAdminMenu();
+  if(menu&&!menu.contains(e.target)&&button&&!button.contains(e.target)&&!e.target.closest('#afWebMenu,#adminIdentity'))closeAdminMenu();
 });
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!$a('adminMenu').classList.contains('hidden')){closeAdminMenu();$a('adminMenuToggle').focus()}
+ if(e.key==='Escape'&&!$a('adminMenu').classList.contains('hidden')){closeAdminMenu();($a('afWebMenu')&&!$a('afWebBottom').hidden?$a('afWebMenu'):$a('adminMenuToggle')).focus()}
 });
 function esc(v){
   return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -1649,7 +1748,7 @@ async function start(){
     showLogin(e?.message||'Admin panel start nahi ho saka.');
   }finally{loginBusy=false;if(loginBtn)loginBtn.disabled=false;if(pass)pass.disabled=false;}
 }
-function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
+function showLogin(msg=''){access={};stopOrderFeed();closeAlerts();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){const userResult=await afTimeout(supabaseClient.auth.getUser(),15000,'User session load');const user=userResult?.data?.user;if(userResult.error||!user)throw Error('Admin session verify nahi ho saka. Dobara login karein.');document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
 let afNativeInstallation='';
 let afNativeRegisterBusy=false;
