@@ -93,11 +93,13 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .afNoticeAdminActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
 <script>
-try{if(localStorage.getItem('afAdminTheme')==='light')document.documentElement.classList.add('day')}catch{}
-function switchTheme(){
- const light=document.documentElement.classList.toggle('day');
- try{localStorage.setItem('afAdminTheme',light?'light':'dark')}catch{}
+function afApplyAdminTheme(mode){
+ const systemLight=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches;
+ document.documentElement.classList.toggle('day',mode==='light'||(mode==='system'&&systemLight));
+ try{localStorage.setItem('afAdminTheme',mode)}catch{}
 }
+try{afApplyAdminTheme(localStorage.getItem('afAdminTheme')||'dark');const mq=window.matchMedia('(prefers-color-scheme: light)');const update=()=>{if(localStorage.getItem('afAdminTheme')==='system')afApplyAdminTheme('system')};if(mq.addEventListener)mq.addEventListener('change',update);else if(mq.addListener)mq.addListener(update)}catch{}
+function switchTheme(){afApplyAdminTheme(document.documentElement.classList.contains('day')?'dark':'light')}
 </script>
 <style>
 .afSeal{width:21px;height:21px;vertical-align:middle;color:#ffcc29!important;filter:drop-shadow(0 1px 2px #d6970238);flex:none}
@@ -174,7 +176,36 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
 @media(prefers-reduced-motion:reduce){.afQueueTile{transition:none;transform:none!important}}
 </style><style id="afAdminChatMediaStyle">
 .afAdminChatMessages{max-height:430px;overflow:auto;padding:8px 2px;overscroll-behavior:contain}.afAdminMsgRow{display:flex;margin:9px 0;width:100%;justify-content:flex-end}.afAdminMsgRow.customer{justify-content:flex-start}.afAdminMsgBody{max-width:89%;min-width:0}.afAdminMsgSender,.afAdminMsgTime{display:block;font-size:11px;color:var(--muted);margin:4px 0}.afAdminMsgBubble{display:block;text-align:left;padding:10px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--edge,var(--line));background:var(--surface,var(--panel));color:var(--ink,var(--white))}.afAdminMsgRow.customer .afAdminMsgBubble{background:var(--cream,var(--panel2));border-color:var(--gold2)}.afAdminChatComposer{margin-top:14px;padding-top:12px;border-top:1px solid var(--edge,var(--line))}.afAdminChatTools{display:flex;gap:8px;flex-wrap:wrap}.afAdminChatTools .btn{flex:1;font-size:13px;padding:11px 9px;min-height:44px}.afAdminChatTools .btn.recording{border-color:var(--negative,#ff7373);color:var(--negative,#ff7373);animation:afAdminMicPulse 1.3s infinite}.afAdminMediaPreview,.afAdminMediaCard{border:1px solid var(--edge,var(--line));border-radius:12px;padding:11px;display:grid;gap:9px;overflow-wrap:anywhere;background:var(--cream,var(--panel2));min-width:0;white-space:normal}.afAdminMediaCard{margin-top:9px}.afAdminMediaCard small,.afAdminMediaHint{font-size:11px;color:var(--muted)}.afAdminMediaView{display:grid;gap:8px}.afAdminMediaView:empty{display:none}.afAdminMediaView a{color:var(--gold2);font-size:12px}.afAdminMediaPreview img,.afAdminMediaCard img{max-height:170px;max-width:100%;object-fit:contain;border-radius:8px}.afAdminMediaPreview audio,.afAdminMediaView audio{width:100%;max-width:100%;min-width:0}.afAdminMediaStatus{font-size:12px;color:var(--gold2);font-weight:700;line-height:1.35}.afAdminChatComposer [hidden]{display:none!important}.afAdminChatComposer .btn:disabled{opacity:.5;cursor:not-allowed}@keyframes afAdminMicPulse{50%{box-shadow:0 0 0 4px #ec555522}}@media(prefers-reduced-motion:reduce){.afAdminChatTools .btn.recording{animation:none}}
-</style></head>
+</style><style id="afAdminV4Style">
+:root{--af-bg:#0c0c0d;--af-card:#151412;--af-tint:#211b11;--af-border:#383020;--af-ink:#f5f1e8;--af-muted:#b5a997;--af-accent:#f2c45a;--af-green:#61d698}
+:root.day{--af-bg:#f7f3e8;--af-card:#fffdf7;--af-tint:#fff1ce;--af-border:#e0d3b4;--af-ink:#2a2216;--af-muted:#776b55;--af-accent:#885909;--af-green:#177845}
+.afV4Sidebar,.afWebBottom{display:none}
+.afGlobalTop{display:flex;align-items:center;gap:10px;margin:12px 0 16px;min-width:0}
+.afGlobalSearchBtn{display:flex;align-items:center;gap:11px;flex:1;min-width:0;background:var(--af-card);color:var(--af-muted);border:1px solid var(--af-border);border-radius:14px;padding:13px 15px;text-align:left;font-size:14px;cursor:pointer;font-weight:650}
+.afGlobalSearchBtn svg{flex:none;color:var(--af-accent)}
+.afGlobalSearchBtn span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.afGlobalSearchBtn kbd{font:11px system-ui;border:1px solid var(--af-border);border-radius:6px;padding:4px 7px;color:var(--af-muted)}
+.afConnection{display:inline-flex;gap:6px;align-items:center;color:var(--af-green);font-size:12px;font-weight:800;white-space:nowrap}
+.afConnection::before{content:"";width:8px;height:8px;background:currentColor;border-radius:50%}.afConnection.offline{color:#d78337}
+.afSearchShade{position:fixed;inset:0;background:#0009;backdrop-filter:blur(6px);z-index:10010;display:grid;place-items:start center;padding:clamp(16px,9vh,82px) 14px 14px}
+.afSearchShade[hidden]{display:none!important}.afSearchCard{max-width:620px;width:100%;max-height:80vh;background:var(--af-card);color:var(--af-ink);border:1px solid var(--af-border);border-radius:21px;box-shadow:0 22px 75px #0006;overflow:auto;padding:19px}
+.afSearchTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}.afSearchTitle h2{margin:0;font-size:20px;color:var(--af-ink)}.afSearchTitle button{min-width:40px}
+.afSearchInput{width:100%;border-radius:12px!important;border:1px solid var(--af-border)!important;padding:13px;background:var(--af-bg)!important;color:var(--af-ink)!important;font-size:16px}
+.afSearchResults{display:grid;gap:6px;margin-top:12px}.afSearchResults h3{margin:9px 3px 4px;color:var(--af-muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.afSearchResult{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;text-align:left;min-height:51px;background:var(--af-card);border:1px solid var(--af-border);border-radius:11px;padding:10px 12px;color:var(--af-ink);cursor:pointer}
+.afSearchResult b{font-size:14px;overflow-wrap:anywhere}.afSearchResult small{font-size:12px;color:var(--af-muted);grid-column:1}.afSearchResult span{grid-column:2;grid-row:1/3;color:var(--af-accent);font-size:18px}
+.afDashIntro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 17px}.afDashIntro h1{margin:0;font-size:clamp(23px,4vw,32px);color:var(--af-ink);letter-spacing:-.5px}.afDashIntro p{margin:5px 0 0;color:var(--af-muted);font-size:12px}
+.afQuickLinks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:10px 0 18px}.afQuickLinks .btn{min-height:52px;border-radius:12px;white-space:normal;overflow-wrap:anywhere;background:var(--af-card);color:var(--af-accent);border-color:var(--af-border)}
+.afBusinessMetrics .stats{gap:10px}.afBusinessMetrics .stat{border-color:var(--af-border);background:var(--af-card);border-radius:15px;min-width:0;padding:15px}.afBusinessMetrics .stat b{font-size:clamp(16px,2.1vw,25px);overflow-wrap:anywhere}
+.afBusinessMetrics .stat small{font-size:12px;line-height:1.35;color:var(--af-muted)}.afPrivateNote{display:none}.afPrivacyMode .afBusinessMetrics .stat b{visibility:hidden;position:relative}.afPrivacyMode .afBusinessMetrics .stat b::after{position:absolute;left:0;top:0;visibility:visible;content:"••••";color:var(--af-accent)}.afPrivacyMode .afBusinessMetrics .chart{display:none}.afPrivacyMode .afPrivateNote{display:block;color:var(--af-muted);font-size:13px;padding:12px 0}
+.afV4Settings{display:grid;gap:16px}.afSettingHero{padding:20px;border:1px solid var(--af-border);border-radius:18px;background:linear-gradient(128deg,var(--af-tint),var(--af-card));display:flex;gap:15px;align-items:center}.afSettingHero img{width:61px;height:61px;object-fit:contain;flex:none}.afSettingHero h2{margin:0 0 6px;color:var(--af-ink);font-size:22px}.afSettingHero p{margin:0;color:var(--af-muted);font-size:13px;line-height:1.45}
+.afSettingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.afSettingsGroup{background:var(--af-card);border:1px solid var(--af-border);border-radius:17px;padding:15px;min-width:0}.afSettingsGroup h3{font-size:14px;color:var(--af-accent);margin:2px 0 8px}.afSettingItem{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;text-align:left;color:var(--af-ink);border:0;border-top:1px solid var(--af-border);background:transparent;padding:13px 3px;cursor:pointer;min-height:67px}.afSettingItem b{font-size:14px;white-space:normal}.afSettingItem small{grid-column:1;color:var(--af-muted);font-size:12px;line-height:1.35}.afSettingItem span{grid-column:2;grid-row:1/3;background:var(--af-tint);color:var(--af-accent);border-radius:9px;padding:6px 8px;font-size:12px;font-weight:800;max-width:115px;text-align:right}.afSettingItem:hover,.afSearchResult:hover,.afGlobalSearchBtn:hover{background:var(--af-tint)}
+@media(min-width:1060px){.afV4Sidebar{display:block;position:fixed;top:78px;bottom:18px;left:15px;width:224px;overflow-y:auto;background:var(--af-card);border:1px solid var(--af-border);border-radius:16px;padding:12px;z-index:9;scrollbar-width:thin}.afV4Sidebar b{display:block;margin:13px 7px 5px;color:var(--af-muted);font-size:11px;letter-spacing:.7px;text-transform:uppercase}.afV4Sidebar .btn{display:block;width:100%;margin:3px 0;padding:10px 12px;text-align:left;border-radius:9px;font-size:13px;white-space:normal}.afV4Sidebar .btn:not(.primary){border-color:transparent;background:transparent;color:var(--af-ink)}.afV4Sidebar .btn:not(.primary):hover{background:var(--af-tint);color:var(--af-accent)}main.wrap.dashboard{width:calc(100% - 266px);max-width:none;margin-left:252px;margin-right:14px}#adminMenu #opNav{display:none}.afV4Sidebar[hidden]{display:none!important}}
+@media(max-width:767px){.afQuickLinks{grid-template-columns:repeat(2,minmax(0,1fr))}.afSettingsGrid{grid-template-columns:1fr}.afGlobalSearchBtn kbd{display:none}.afConnection{font-size:11px}.afBusinessMetrics .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.afBusinessMetrics .stat{padding:12px}}
+@media(max-width:1059px){body:not(.afNativeShell) .afWebBottom:not([hidden]){position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:18;background:var(--af-card);border-top:1px solid var(--af-border);padding:6px 7px calc(6px + env(safe-area-inset-bottom));gap:4px}body:not(.afNativeShell):not(.staffOnly) main.wrap.dashboard{padding-bottom:87px}.afWebBottom button{border:0;background:transparent;color:var(--af-muted);display:grid;gap:3px;padding:7px 0;place-items:center;border-radius:10px;font-size:11px;font-weight:750;min-height:53px;cursor:pointer}.afWebBottom button svg{width:21px;height:21px}.afWebBottom button.active{background:var(--af-tint);color:var(--af-accent)}}
+@media(prefers-reduced-motion:no-preference){.afSearchCard{animation:afV4In .18s ease-out}@keyframes afV4In{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
+</style>
+</head>
 <body>
 <div id="loginView" class="login">
   <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
@@ -216,7 +247,11 @@ select[hidden]{display:none!important}.afGameTrigger,.afGameRow{display:flex!imp
   </div>
 </div></header>
 
+<nav id="afV4Sidebar" class="afV4Sidebar" aria-label="Desktop admin navigation" hidden></nav>
+<nav id="afWebBottom" class="afWebBottom" aria-label="Quick admin navigation" hidden><button type="button" data-tab="Overview" onclick="opsTab('Overview')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3Z"/></svg><span>Home</span></button><button type="button" data-tab="Orders" onclick="opsTab('Orders')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2-4-2V5a2 2 0 0 1 2-2ZM8 8h8M8 12h8M8 16h4"/></svg><span>Orders</span></button><button type="button" data-tab="AI Chats" onclick="opsTab('AI Chats')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 10h10M7 14h6"/></svg><span>AI Chat</span></button><button type="button" onclick="toggleAlerts();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg><span>Alerts</span></button><button type="button" onclick="toggleAdminMenu();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button></nav>
+<div id="afGlobalShade" class="afSearchShade" hidden><section class="afSearchCard" role="dialog" aria-modal="true" aria-labelledby="afGlobalTitle"><div class="afSearchTitle"><h2 id="afGlobalTitle">Admin search</h2><button class="btn" type="button" onclick="afCloseGlobalSearch()" aria-label="Close search">×</button></div><input id="afGlobalInput" class="afSearchInput" placeholder="Order no, player ID, customer, section…" autocomplete="off" maxlength="120"><div id="afGlobalResults" class="afSearchResults" aria-live="polite"></div></section></div>
 <main class="wrap dashboard">
+<div id="afGlobalTop" class="afGlobalTop" hidden><button type="button" class="afGlobalSearchBtn" onclick="afOpenGlobalSearch()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg><span>Search orders, customers, sections…</span><kbd>Ctrl K</kbd></button><span id="afConnection" class="afConnection">Online</span></div>
   <style>
 #ops{margin-bottom:20px;min-width:0}#alertBell{position:relative;width:41px;height:40px;padding:0;font-size:17px}#alertCount{position:absolute;top:-7px;right:-6px;border-radius:16px;background:#fac741;color:#171006;padding:2px 5px;font-size:11px}
 .staffOnly :is(#alertBell,#alertList,#alertToast){display:none!important}
@@ -456,6 +491,8 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHA
 let orders=[];
 let reviews=[];
 const $a=id=>document.getElementById(id),db=supabaseClient;
+if(window.AFNativePush)document.body.classList.add('afNativeShell');
+try{document.documentElement.classList.toggle('afPrivacyMode',localStorage.getItem('afAdminPrivacy')==='1')}catch{}
 let access={},gameList=[],directory=[],ledger=[],flags=[],staffList=[],reportRows=[],panelKey='',sctx=null,lastOrders=null;
 const opt=(val,name,active=false)=>'<option value="'+esc(val)+'" '+(active?'selected':'')+'>'+esc(name)+'</option>';
 const button=(label,fn,style='')=>'<button type="button" class="btn '+style+'" onclick="'+fn+'">'+esc(label)+'</button>';
@@ -538,11 +575,39 @@ function opMenu(){
  ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']]
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
- $a('opNav').innerHTML=groups.map(([name,items])=>{
+ const navHtml=groups.map(([name,items])=>{
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
  }).join('')+(access.admin?button('🤖 Telegram Bot',"location.href='./topup-bot.html'")+(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
-}function ensureCustomerMessagesSection(){
+ $a('opNav').innerHTML=navHtml;
+ const side=$a('afV4Sidebar');if(side){side.innerHTML=navHtml;side.hidden=!access.admin&&!access.report&&!access.tickets}
+ const bottom=$a('afWebBottom');if(bottom){bottom.hidden=!access.admin||!!window.AFNativePush;bottom.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===panelKey))}
+ const top=$a('afGlobalTop');if(top)top.hidden=!access.admin;
+ afUpdateConnection();
+}
+function afUpdateConnection(){const el=$a('afConnection');if(el){el.textContent=navigator.onLine?'Online':'Offline';el.classList.toggle('offline',!navigator.onLine)}}
+window.addEventListener('online',afUpdateConnection);window.addEventListener('offline',afUpdateConnection);
+const afSearchSections=['Overview','Orders','AI Chats','Customers','Refunds','Tickets','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Promo Codes','Payments','Design','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
+function afOpenGlobalSearch(){if(!access.admin)return;closeAdminMenu();closeAlerts();const shade=$a('afGlobalShade'),input=$a('afGlobalInput');shade.hidden=false;input.value='';afRenderGlobalSearch();setTimeout(()=>input.focus(),30);if(!afOrdersReady&&!afOrdersLoading)loadOrders().then(()=>{if(!shade.hidden)afRenderGlobalSearch()}).catch(()=>{});}
+function afCloseGlobalSearch(){const shade=$a('afGlobalShade');if(shade)shade.hidden=true;}
+function afRenderGlobalSearch(){
+ const out=$a('afGlobalResults'),input=$a('afGlobalInput');if(!out||!input||!access.admin)return;out.replaceChildren();const q=input.value.trim().toLowerCase();let hits=0;
+ function section(title){const h=document.createElement('h3');h.textContent=title;out.appendChild(h)}
+ function add(title,detail,action){const b=document.createElement('button');b.type='button';b.className='afSearchResult';const t=document.createElement('b'),s=document.createElement('small'),arrow=document.createElement('span');t.textContent=title;s.textContent=detail;arrow.textContent='›';b.append(t,s,arrow);b.onclick=async()=>{if(!access.admin)return;afCloseGlobalSearch();try{await action()}catch(e){await alert(e.message||'Unable to open result')}};out.appendChild(b);hits++}
+ const sections=(q?afSearchSections.filter(s=>s.toLowerCase().includes(q)):['Orders','AI Chats','Refunds','Customers','Reports','Admin Panel Settings']).slice(0,10);
+ if(sections.length){section('Sections');sections.forEach(s=>add(s,'Open admin section',()=>opsTab(s)))}
+ if(q){const found=orders.filter(o=>[o.order_number,o.player_id,o.pubg_name,o.customer_email,JSON.stringify(o.items)].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,8);if(found.length){section('Orders');found.forEach(o=>add(o.order_number||'Order',String(o.status||'')+' · '+(o.pubg_name||'Customer'),async()=>{$a('filter').value='all';$a('search').value=o.order_number;await opsTab('Orders');renderOrders()}))}
+ const people=directory.filter(u=>[u.display_name,u.email].some(v=>String(v||'').toLowerCase().includes(q))).slice(0,6);if(people.length){section('Customers');people.forEach(u=>add(u.display_name||u.email||'Customer',u.email||'Customer account',async()=>{await opsTab('Customers');const f=$a('findMember');if(f){f.value=u.email||u.display_name||'';f.dispatchEvent(new Event('input'))}}))}
+ const games=gameList.filter(g=>String(g.title||g.game||'').toLowerCase().includes(q)).slice(0,6);if(games.length){section('Games');games.forEach(g=>add(g.title||g.game,'Game settings',()=>opsTab('Games')))}}
+ if(!hits){const t=document.createElement('small');t.textContent=afOrdersReady?'No matching results. Try an order number, name or section.':'Orders are still loading.';out.appendChild(t)}
+}
+$a('afGlobalInput')?.addEventListener('input',afRenderGlobalSearch);
+$a('afGlobalShade')?.addEventListener('click',e=>{if(e.target===$a('afGlobalShade'))afCloseGlobalSearch()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$a('afGlobalShade')?.hidden)afCloseGlobalSearch();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&access.admin){e.preventDefault();afOpenGlobalSearch()}});
+function afToggleDashboardPrivacy(){const enabled=document.documentElement.classList.toggle('afPrivacyMode');try{localStorage.setItem('afAdminPrivacy',enabled?'1':'0')}catch{}const b=$a('afPrivacyBtn');if(b)b.textContent=enabled?'Show figures':'Hide figures';}
+function afDashboardHeader(t){return '<div class="afDashIntro"><div><h1>'+esc(t==='Overview'?'Dashboard':'Sales reports')+'</h1><p>Pakistan time · '+esc(new Date().toLocaleDateString('en-PK',{timeZone:'Asia/Karachi',weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</p></div><button type="button" class="btn" id="afPrivacyBtn" onclick="afToggleDashboardPrivacy()">'+(document.documentElement.classList.contains('afPrivacyMode')?'Show figures':'Hide figures')+'</button></div>'+(t==='Overview'&&access.admin?'<div class="afQuickLinks">'+button('Orders',"opsTab('Orders')")+button('AI Chats',"opsTab('AI Chats')")+button('Refunds',"opsTab('Refunds')")+button('Email Delivery',"opsTab('Email Delivery')")+'</div>':'')}
+
+function ensureCustomerMessagesSection(){
  let el=$a('customerMessagesSection');
  if(el)return el;
  const wrap=document.createElement('div');wrap.id='customerMessagesSection';wrap.className='hidden';
@@ -638,9 +703,36 @@ async function opsTab(t,focusId=""){
  await showCollection(t)
  }catch(e){pl().textContent=e.message}
 }
+function afWebSetting(title,desc,value,action){
+ return '<button class="afSettingItem" type="button" onclick="'+esc(action)+'"><b>'+esc(title)+'</b><small>'+esc(desc)+'</small><span>'+esc(value)+'</span></button>';
+}
 function showAdminSettings(){
  if(!access.admin)return;
- pl().innerHTML='<div class="box"><h2>Admin Panel Settings</h2><small>Device preferences and login security.</small><div class="afSettingRows">'+button('Theme · '+(document.documentElement.classList.contains('day')?'Light':'Dark'),'switchTheme();showAdminSettings()')+button('Order sound · '+(soundOn?'ON':'OFF'),'toggleSound();showAdminSettings()')+button('Background alerts · '+(phoneAlerts?'ON':'OFF'),'phoneToggle().then(showAdminSettings)')+button('🔊 Set Custom Notification Sound','pickCustomSound()')+button('▶ Test Notification Sound','testNotificationSound()')+button('✕ Remove Custom Sound',"removeCustomSound().then(showAdminSettings)")+button('Install Admin App','installAdminApp()')+button('Security / Passkeys',"opsTab('Security')")+button('Special Offer Banner',"opsTab('Special Offer Banner')")+'</div><input id="afCustomSoundFile" type="file" accept="audio/*" hidden onchange="saveCustomSound(this.files?.[0])"><small id="afCustomSoundStatus" style="display:block;margin-top:10px;color:var(--soft,#c7bdab)"></small></div>';
+ let mode='dark';try{mode=localStorage.getItem('afAdminTheme')||'dark'}catch{}
+ const group=(name,items)=>'<div class="afSettingsGroup"><h3>'+esc(name)+'</h3>'+items.join('')+'</div>';
+ pl().innerHTML='<div class="afV4Settings"><div class="afSettingHero"><img src="./favicon-96x96.png?v=topups1" alt="AF TOP-UPS"><div><h2>Admin settings</h2><p>Choose your appearance, notification preferences and account security. Shared admin features update on the live site.</p></div></div><div class="afSettingsGrid">'+
+ group('Appearance',[
+  afWebSetting('Light theme','Warm white and gold','Light',"afApplyAdminTheme('light');showAdminSettings()"),
+  afWebSetting('Dark theme','Deep black and gold','Dark',"afApplyAdminTheme('dark');showAdminSettings()"),
+  afWebSetting('System theme','Follow your device',mode==='system'?'Active':'Auto',"afApplyAdminTheme('system');showAdminSettings()"),
+  afWebSetting('Dashboard privacy','Hide dashboard figures visually',document.documentElement.classList.contains('afPrivacyMode')?'On':'Off','afToggleDashboardPrivacy();showAdminSettings()')])+
+ group('Notifications',[
+  afWebSetting('Order sound','Play sound for new orders',soundOn?'On':'Off','toggleSound();showAdminSettings()'),
+  afWebSetting('Browser background alerts','Website push notification permission',phoneAlerts?'On':'Off','phoneToggle().then(showAdminSettings)'),
+  afWebSetting('Custom notification sound','Select your own audio file','Choose','pickCustomSound()'),
+  afWebSetting('Test sound','Preview the order notification','Test','testNotificationSound()'),
+  afWebSetting('Remove custom sound','Return to default sound','Reset','removeCustomSound().then(showAdminSettings)')])+
+ group('Account & security',[
+  afWebSetting('Security / passkeys','Manage admin authentication','Open',"opsTab('Security')"),
+  afWebSetting('Staff permissions','Manage permitted staff actions','Open',"opsTab('Staff Access')"),
+  afWebSetting('Admin activity','Review recorded account activity','Open',"opsTab('Admin Activity')"),
+  afWebSetting('Data backup','Open existing backup tools','Open',"opsTab('Data Backup')")])+
+ group('Website & app',[
+  afWebSetting('Special offer banner','Edit offer content and expiry','Open',"opsTab('Special Offer Banner')"),
+  afWebSetting('Store design','Website logo, banner and maintenance settings','Open',"opsTab('Design')"),
+  afWebSetting('Website notifications','Customer notices and promotions','Open',"opsTab('Website Notifications')"),
+  ...(window.AFNativePush?[]:[afWebSetting('Install admin web app','Browser installation option','Install','installAdminApp()')])
+ ])+'</div><input id="afCustomSoundFile" type="file" accept="audio/*" hidden onchange="saveCustomSound(this.files?.[0])"><small id="afCustomSoundStatus" style="display:block;color:var(--af-muted)"></small></div>';
 }
 async function showOfferSettings(){
  if(!access.admin)return;
@@ -920,7 +1012,7 @@ async function showReport(t){
  const kpi=[['Today · Sales',money(sum(day,x=>x.amount))],['Today · Profit',margin(day)],['Month · Sales',money(sum(month,x=>x.amount))],['Month · Profit',margin(month)],['Orders',rows.length],['Delivered',done.length],['Pending',rows.filter(x=>x.state==='pending').length],['Approved',rows.filter(x=>x.state==='approved').length],['Rejected',rows.filter(x=>x.state==='rejected').length],['Top game',winner(done,'game')],['Top pack',winner(done,'pack')]];
  if(access.admin)kpi.splice(4,0,['Customers · accounts',directory.filter(u=>!u.is_owner).length]);
  const days=Array.from({length:7},(_,i)=>localDate(now-(6-i)*86400000)),values=days.map(d=>sum(done.filter(x=>date(x)===d),x=>x.amount));
- pl().innerHTML=(t==='Overview'&&access.admin?afOverviewQueue(rows):'')+'<div class="box"><h2>Business overview</h2><small>Pakistan time · Delivered sales after discounts · Profit = sales less recorded purchase cost</small><div class="stats">'+kpi.map(([k,v])=>'<div class="stat"><b>'+esc(v)+'</b><small>'+k+'</small></div>').join('')+'</div>'+(done.some(x=>x.cost==null)?'<div class="opsWarn">* Cost missing · '+done.filter(x=>x.cost==null).length+' delivered orders excluded from profit. Orders → Edit cost.</div>':'')+'<b>Sales · Last 7 days (PKR)</b><div class="chart">'+days.map((d,i)=>'<div title="'+money(values[i])+'">'+Intl.NumberFormat('en',{notation:'compact'}).format(values[i])+'<i style="height:'+Math.round(104*values[i]/Math.max(1,...values))+'px"></i>'+d.slice(-5)+'</div>').join('')+'</div><div class="toolbar">'+button('📊 Excel · Full Report','exportSales()','primary')+button('🟢 Google Sheets','exportGoogleSheets()')+button('Refresh',"afRefreshReport('"+t+"')")+'</div><small>Best sellers by units delivered · all time</small></div>';
+ pl().innerHTML=afDashboardHeader(t)+(t==='Overview'&&access.admin?afOverviewQueue(rows):'')+'<div class="box afBusinessMetrics"><h2>Business overview</h2><small>Pakistan time · Delivered sales after discounts · Profit = sales less recorded purchase cost</small><div class="stats">'+kpi.map(([k,v])=>'<div class="stat"><b>'+esc(v)+'</b><small>'+k+'</small></div>').join('')+'</div>'+(done.some(x=>x.cost==null)?'<div class="opsWarn">* Cost missing · '+done.filter(x=>x.cost==null).length+' delivered orders excluded from profit. Orders → Edit cost.</div>':'')+'<b>Sales · Last 7 days (PKR)</b><div class="afPrivateNote">Figures hidden for privacy. Select Show figures to display.</div><div class="chart">'+days.map((d,i)=>'<div title="'+money(values[i])+'">'+Intl.NumberFormat('en',{notation:'compact'}).format(values[i])+'<i style="height:'+Math.round(104*values[i]/Math.max(1,...values))+'px"></i>'+d.slice(-5)+'</div>').join('')+'</div><div class="toolbar">'+button('📊 Excel · Full Report','exportSales()','primary')+button('🟢 Google Sheets','exportGoogleSheets()')+button('Refresh',"afRefreshReport('"+t+"')")+'</div><small>Best sellers by units delivered · all time</small></div>';
  if(t==='Reports'){
  const names=[...new Set(done.map(x=>x.game))];
  pl().insertAdjacentHTML('beforeend','<div class="box"><h3>Game sales</h3><table><tr><th>Game</th><th>Sales</th><th>Profit</th></tr>'+names.map(g=>{const a=done.filter(x=>x.game===g);return '<tr><td>'+esc(gameTitle(g))+'</td><td>'+money(sum(a,x=>x.amount))+'</td><td>'+margin(a)+'</td></tr>'}).join('')+'</table></div>')
