@@ -91,6 +91,8 @@ h1,h2,h3{margin-top:0}.sub{color:var(--muted);line-height:1.6}.field{display:fle
 .afNoticeAdminForm label{display:grid;gap:6px}
 .afNoticeAdminForm textarea{min-height:110px;resize:vertical}
 .afNoticeAdminActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.afSupplierDetail{display:grid;gap:6px;margin-top:7px;justify-items:start}.afSupplierOpen{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;min-height:42px;border:1px solid var(--line);font-weight:800;background:linear-gradient(135deg,var(--gold1,#f4cc68),var(--gold2,#e5a72e));color:#211704!important;border-radius:11px;padding:9px 13px;overflow-wrap:anywhere}.afSupplierConfig{border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0;min-width:0}.afSupplierConfig legend{font-weight:850;padding:0 8px;color:var(--gold2)}.afSupplierGames{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0 14px}.afSupplierConfig .afSupplierGame{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;cursor:pointer;min-width:0}.afSupplierGame input[type=checkbox]{width:19px;height:19px;flex:0 0 19px;accent-color:#d4a42c;margin:0}.afSupplierGame span{font-weight:700;overflow-wrap:anywhere}.afSupplierGame small{display:block;font-weight:400}.afSupplierConfig textarea{width:100%;resize:vertical;box-sizing:border-box}
 </style>
 <script>
 function afApplyAdminTheme(mode){
@@ -724,7 +726,7 @@ async function opsTab(t,focusId=""){
  window.scrollTo(0,0);
  if(t==='Refunds'){await showRefunds();return}
  if(target!=='ops'){
-  if(t==='Orders'){renderOrders();if(!afOrdersReady&&!afOrdersLoading)await loadOrders();return}
+  if(t==='Orders'){renderOrders();afRefreshSupplierRows();if(!afOrdersReady&&!afOrdersLoading)await loadOrders();return}
   if(t==='Customer Messages'){await loadCustomerMessages();return}
   if(t==='Reviews')await loadReviews();
   if(t==='Game Packages')await loadGamePacks();
@@ -1119,23 +1121,111 @@ async function showReport(t){
 const collections={
  Games:['af_games','game',[['title','Game name','text','required'],['poster','Game poster','image'],['mode','Status',['live','soon','maintenance','off']],['sort','Position','number','min="0"'],['eta','Delivery time']]],
  Payments:['af_payments','id',[['name','Payment method','text','required'],['title','Account title','text','required'],['account','Account number / Till ID','text','required'],['logo','Payment logo (optional)','image'],['logo_enabled','Show logo to customers · ON / OFF','check'],['qr','Payment QR','image'],['sort','Position','number'],['minimum','Minimum PKR','number','min="0"'],['maximum','Maximum PKR · blank for no limit','number','min="1"'],['enabled','Enabled','check']]],
- Suppliers:['af_suppliers','id',[['name','Supplier','text','required'],['balance','Current balance · manual','number','step="0.01"'],['currency','Currency','text','required maxlength="8"'],['notes','Notes / HTTPS supplier link']]],
+ Suppliers:['af_suppliers','id',[['name','Supplier','text','required'],['balance','Current balance · manual','number','step="0.01"'],['currency','Currency','text','required maxlength="8"']]],
  Design:['af_design','id',[['logo','Store logo','image'],['banner','Welcome banner','image'],['slides','Extra slides · up to 5','slides'],['announcement','Announcement'],['accent','Theme accent','color'],['helpline','WhatsApp Number · country code + digits','tel','required pattern="[0-9]{8,16}"'],['whatsapp_title','WhatsApp Title','text','required maxlength="60"'],['hero_whatsapp_enabled','Show Hero WhatsApp Button · ON / OFF','check'],['contact_whatsapp_enabled','Show Contact WhatsApp Support · ON / OFF','check'],['hero_shop_enabled','Show Hero Shop Now Button · ON / OFF','check'],['quick_whatsapp','Quick WhatsApp Enquiry Number · country code + digits','tel','required pattern="[0-9]{8,16}"'],...['facebook','instagram','youtube','tiktok'].map(k=>[k,k+' link','url','pattern="https://.+"']),['maintenance','Pause all new orders','check']]]
 };
 let collRows=[];
-function afSupplierLink(r){
- const fallback='https://www.midasbuy.com/midasbuy/pk/vip/pubgm?adtag=popup.homepage&from=__mds_buy_pubgm_web#/pages/shop/currency';
- const link=String(r.notes||'').match(/https:\/\/[^\s<>"']+/i)?.[0]||(String(r.name||'').trim().toLowerCase()==='midasbuy'?fallback:'');
- if(!link)return '';
- try{const url=new URL(link);if(url.protocol!=='https:'||url.username||url.password||(url.port&&url.port!=='443'))return '';
- return '<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px">Open supplier · '+esc(url.hostname)+' ↗</a>';
- }catch(_){return ''}
+// Supplier portals use the existing admin-only af_suppliers.notes column.
+// Keep ordinary notes verbatim; a separate metadata line carries the website and game assignments.
+const AF_SUPPLIER_META='@AF_PORTAL_V1 ';
+const AF_MIDASBUY_PORTAL='https://www.midasbuy.com/midasbuy/pk/vip/pubgm?adtag=popup.homepage&from=__mds_buy_pubgm_web#/pages/shop/currency';
+const AF_FREEFIRE_PORTAL='https://topup.pk/?app=100067&channel=231000';
+let afSupplierRows=[],afSupplierSignature='',afSupplierFetch=null,afSupplierGeneration=0;
+function afGameKey(g){
+ const text=String(g||'').trim().toLowerCase().replace(/\s+/g,' ');
+ if(['pubg','pubgm','pubg mobile'].includes(text))return 'pubg mobile';
+ if(['freefire','free fire','garena free fire'].includes(text))return 'free fire';
+ return text;
 }
+function afValidSupplierURL(link){
+ try{const u=new URL(String(link||'').trim());return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')?u.href:''}catch(_){return ''}
+}
+function afSupplierPortal(row){
+ const raw=String(row?.notes||''),lines=raw.split(/\r?\n/),meta=lines.find(l=>l.startsWith(AF_SUPPLIER_META));
+ const notes=lines.filter(l=>!l.startsWith(AF_SUPPLIER_META)).join('\n');
+ if(meta){
+  try{const cfg=JSON.parse(meta.slice(AF_SUPPLIER_META.length));
+   return {url:afValidSupplierURL(cfg.url),games:Array.isArray(cfg.games)?[...new Set(cfg.games.map(afGameKey).filter(Boolean))]:[],notes,configured:true};
+  }catch(_){return {url:'',games:[],notes,configured:true}}
+ }
+ const name=String(row?.name||'').trim().toLowerCase();
+ const fallback=name==='midasbuy'?AF_MIDASBUY_PORTAL:name==='topup.pk'?AF_FREEFIRE_PORTAL:'';
+ const legacy=notes.match(/https:\/\/[^\s<>"']+/i)?.[0];
+ return {url:afValidSupplierURL(legacy)||fallback,games:name==='midasbuy'?['pubg mobile']:name==='topup.pk'?['free fire']:[],notes,configured:false};
+}
+function afSupplierNotes(notes,url,games){
+ const ordinary=String(notes||'').split(/\r?\n/).filter(l=>!l.startsWith(AF_SUPPLIER_META)).join('\n');
+ return [ordinary,AF_SUPPLIER_META+JSON.stringify({url,games})].filter(Boolean).join('\n');
+}
+function afSupplierForGame(game){
+ const key=afGameKey(game);
+ if(!key)return null;
+ const all=afSupplierRows.map(row=>({row,...afSupplierPortal(row)})).filter(p=>p.games.includes(key)&&p.url);
+ // Explicit game assignments take precedence over legacy default supplier rows.
+ const selected=all.filter(p=>p.configured);
+ const choices=selected.length?selected:all;
+ return choices.length===1?choices[0]:null;
+}
+function afSupplierLink(r){
+ const p=afSupplierPortal(r);
+ const games=p.games.map(g=>gameList.find(x=>afGameKey(x.game)===g)?.title||g);
+ return '<div class="afSupplierDetail">'+(games.length?'<small>Games · '+esc(games.join(' · '))+'</small>':'<small>No game assigned</small>')+
+   (p.url?'<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">Open supplier ↗</a>':'<small>Add a supplier website link in Edit.</small>')+'</div>';
+}
+function afSetSupplierRows(rows,redraw=true){
+ const list=Array.isArray(rows)?rows:[],signature=JSON.stringify(list.map(r=>[r.id,r.name,r.notes]));
+ const changed=signature!==afSupplierSignature;afSupplierRows=list;afSupplierSignature=signature;
+ if(changed&&redraw&&access.admin&&panelKey==='Orders'&&afOrdersReady)renderOrders();
+}
+function afRefreshSupplierRows(){
+ if(!access.admin)return Promise.resolve();
+ if(afSupplierFetch)return afSupplierFetch;
+ const generation=afSupplierGeneration;
+ const pending=afTimeout(checked(db.from('af_suppliers').select('id,name,notes').order('name')),12000,'Suppliers load').then(rows=>{
+  if(generation===afSupplierGeneration&&access.admin)afSetSupplierRows(rows)
+ }).catch(e=>console.warn('Supplier links unavailable:',e.message)).finally(()=>{if(afSupplierFetch===pending)afSupplierFetch=null});
+ afSupplierFetch=pending;return pending;
+}
+function afResetSupplierRows(){afSupplierGeneration++;afSupplierFetch=null;afSupplierRows=[];afSupplierSignature=''}
+function afOrderGames(o){
+ let items=[];try{items=Array.isArray(o?.items)?o.items:JSON.parse(o?.items||'[]')}catch(_){}
+ const vals=items.map(i=>i.game).filter(Boolean);
+ if(!vals.length){const fallback=o?.game||ledger.find(l=>l.order_id===o?.id)?.game;if(fallback)vals.push(fallback)}
+ if(!vals.length){
+  const names=items.map(i=>String(i.name||'')).join(' ');
+  if(/\bpubg\b|\b\d+\s*uc\b/i.test(names))vals.push('PUBG Mobile');
+  if(/\bfree\s*fire\b|\b\d+\s*diamonds?\b/i.test(names))vals.push('Free Fire');
+ }
+ return [...new Set(vals.map(afGameKey).filter(Boolean))];
+}
+function afOrderSupplierActions(o){
+ const result=[],seen=new Set();
+ for(const game of afOrderGames(o)){
+  const p=afSupplierForGame(game);
+  if(!p||seen.has(p.row.id))continue;
+  seen.add(p.row.id);
+  const copy=game==='free fire'?' data-af-order-id="'+esc(o.id)+'" onclick="afCopySupplierPlayerId(this.dataset.afOrderId)"':'';
+  result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+'"'+copy+'>↗ Supplier · '+esc(p.row.name)+'</a>');
+ }
+ return result;
+}
+function afCopySupplierPlayerId(id){const o=orders.find(x=>x.id===id),uid=String(o?.player_id||'').trim();if(uid)copyText(uid).catch(()=>{})}
+function afFreeFireSupplierURL(){return afSupplierForGame('Free Fire')?.url||''}
+function afSupplierEditFields(r){
+ const p=afSupplierPortal(r);
+ const games=[...new Map([...gameList.map(g=>[afGameKey(g.game),g.title]),...p.games.filter(g=>!gameList.some(x=>afGameKey(x.game)===g)).map(g=>[g,g])]).entries()];
+ return '<fieldset class="afSupplierConfig"><legend>Supplier website</legend><label>HTTPS website link<input type="url" name="supplier_url" placeholder="https://..." value="'+esc(p.url)+'"></label><p class="sub">Select the games for which this supplier should appear in Orders.</p><div class="afSupplierGames">'+games.map(([key,title])=>{
+  const owner=afSupplierForGame(key),other=owner&&owner.row.id!==r.id;
+  return '<label class="afSupplierGame"><input type="checkbox" name="supplier_game" value="'+esc(key)+'" '+(p.games.includes(key)?'checked':'')+'><span>'+esc(title)+(other?'<small>Assigned to '+esc(owner.row.name)+'</small>':'')+'</span></label>'
+ }).join('')+'</div><label>Notes<textarea name="supplier_notes" rows="3" placeholder="Optional notes">'+esc(p.notes)+'</textarea></label></fieldset>';
+}
+
 async function showCollection(t){
  const [table,key]=collections[t];const rows=await checked(db.from(table).select('*').order(t==='Suppliers'?'name':t==='Design'?'id':'sort'));
  if(panelKey!==t)return;collRows=rows;
+ if(t==='Suppliers'){afSetSupplierRows(rows,false);if(!gameList.length)await refreshGames();if(panelKey!==t)return;}
  if(t==='Design')return editRecord(0);
- pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Balances are entered manually. Compare selected prices under Costs. Paste the supplier’s HTTPS link in Notes to open it from this list.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF')+' · Logo '+(r.logo&&r.logo_enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small>'+(t==='Suppliers'?afSupplierLink(r):'')+'</div>'+button('Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
+ pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Assign games and edit the website link. Order cards will open the selected supplier. Balances and purchase costs remain manual.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF')+' · Logo '+(r.logo&&r.logo_enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small>'+(t==='Suppliers'?afSupplierLink(r):'')+'</div>'+button(t==='Suppliers'?'Edit supplier':'Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
 }
 function editRecord(i){
  const t=panelKey,[table,key,spec]=collections[t],old=collRows[i],r=old||{sort:10,mode:'soon',currency:'PKR',balance:0,minimum:0,eta:'5–10 min'};
@@ -1145,7 +1235,7 @@ function editRecord(i){
  if(type==='image'||type==='slides')return '<div><label>'+title+'<input type="file" accept="image/png,image/webp,image/jpeg" name="'+k+'" '+(type==='slides'?'multiple':'')+'></label>'+(type==='slides'?r.slides||[]:v?[v]:[]).map(path=>'<img style="height:70px;max-width:100px;object-fit:contain" src="'+esc(pictureUrl(path))+'">').join('')+'<label class="check"><input type="checkbox" name="remove_'+k+'"> Clear</label></div>';
  return '<label>'+title+(Array.isArray(type)?'<select name="'+k+'">'+type.map(s=>opt(s,s==='soon'?'Coming soon':s,s===v)).join('')+'</select>':'<input type="'+type+'" name="'+k+'" value="'+esc(v)+'" '+extra+'>')+'</label>'
  }).join('');
- pl().innerHTML='<form class="box field" id="recordForm"><h2>'+t+'</h2><div class="editGrid">'+fields+'</div><small>Images · JPG, WebP, PNG · up to 5 MB each. Selecting new slides replaces the extra slides.</small><div class="toolbar"><button class="btn primary">Save changes</button>'+button('Cancel',"opsTab('"+(t==='Design'?'Overview':t)+"')")+'</div></form>';
+ pl().innerHTML='<form class="box field" id="recordForm"><h2>'+(t==='Suppliers'?(old?'Edit supplier':'Add supplier'):t)+'</h2><div class="editGrid">'+fields+'</div>'+(t==='Suppliers'?afSupplierEditFields(r):'<small>Images · JPG, WebP, PNG · up to 5 MB each. Selecting new slides replaces the extra slides.</small>')+'<div class="toolbar"><button class="btn primary">Save changes</button>'+button('Cancel',"opsTab('"+(t==='Design'?'Overview':t)+"')")+'</div></form>';
  $a('recordForm').onsubmit=async e=>{
  e.preventDefault();const form=e.target,f=form.elements;
  if(!await confirm('Save '+t+' changes on live store?'))return;
@@ -1169,8 +1259,21 @@ function editRecord(i){
  row.logo_enabled=false
  }
  if(t==='Games'&&!old)row.game=row.title;
+ if(t==='Suppliers'){
+  const value=f.supplier_url.value.trim(),url=afValidSupplierURL(value);
+  const games=[...form.querySelectorAll('input[name="supplier_game"]:checked')].map(el=>afGameKey(el.value));
+  if(value&&!url)throw Error('Enter a valid HTTPS supplier link without credentials or a custom port.');
+  if(games.length&&!url)throw Error('Add the HTTPS website link before assigning games.');
+  const latest=await checked(db.from('af_suppliers').select('id,name,notes').order('name'));
+  for(const game of games){
+   const other=latest.find(x=>x.id!==old?.id&&afSupplierPortal(x).games.includes(game)&&afSupplierPortal(x).url);
+   if(other)throw Error(gameTitle(gameList.find(g=>afGameKey(g.game)===game)?.game||game)+' is assigned to '+other.name+'. Unselect it there first.');
+  }
+  row.notes=afSupplierNotes(f.supplier_notes.value,url,games);
+ }
  const base=db.from(table);await checked((old?base.update(row).eq(key,old[key]):base.insert(row)).select(key).single());
  if(t==='Games')await refreshGames();
+ if(t==='Suppliers')afResetSupplierRows();
  await opsTab(t);await alert('Changes saved.')
  }catch(error){await alert('Save nahi hua. '+error.message)}finally{form.inert=false}
  }
@@ -1796,7 +1899,7 @@ async function start(){
     showLogin(e?.message||'Admin panel start nahi ho saka.');
   }finally{loginBusy=false;if(loginBtn)loginBtn.disabled=false;if(pass)pass.disabled=false;}
 }
-function showLogin(msg=''){access={};stopOrderFeed();closeAlerts();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
+function showLogin(msg=''){access={};afResetSupplierRows();stopOrderFeed();closeAlerts();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
 async function showApp(){const userResult=await afTimeout(supabaseClient.auth.getUser(),15000,'User session load');const user=userResult?.data?.user;if(userResult.error||!user)throw Error('Admin session verify nahi ho saka. Dobara login karein.');document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
 let afNativeInstallation='';
 let afNativeRegisterBusy=false;
@@ -2179,6 +2282,7 @@ function queueOrderRefresh(delay=300){
 }
 async function loadOrders(){
  if(!access.admin)return;
+ afRefreshSupplierRows();
  const seq=++loadSeq;afOrdersLoading++;
  if(!afOrdersReady){$a('orders').innerHTML='<div class="empty">Loading orders…</div>';$a('afOrderListSummary').textContent='Loading orders…'}
  try{
@@ -2226,19 +2330,9 @@ function isFreeFireOrder(o){
   const game=String(items[0]?.game||o?.game||'').toLowerCase();
   return /free\\s*fire/.test(game)||/freefire/.test(game);
 }
-const FREE_FIRE_REDEEM_URL='https://topup.pk/?app=100067&channel=231000';
 function orderEmailEligible(o){return !!(o&&!isGuestOrder(o)&&o.customer_email&&o.order_number)}
 async function copyText(text){
   try{await navigator.clipboard.writeText(String(text||''));return true}catch(_){return false}
-}
-async function openFreeFireRedeem(orderId){
-  const order=orderId?orders.find(o=>o.id===orderId):null;
-  const uid=String(order?.player_id||'').trim();
-  if(uid){
-    const copied=await copyText(uid);
-    if(copied) alert('UID clipboard mein copy ho gaya. Topup.pk khul raha hai — Player ID paste karke Redeem tab select karein.');
-  }
-  window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener');
 }
 async function addFreeFireRedeemCode(orderId){
   const order=orders.find(o=>o.id===orderId);
@@ -2251,8 +2345,8 @@ async function addFreeFireRedeemCode(orderId){
     const {data,error}=await db.functions.invoke('af-topup-bot',{body:{action:'set_redeem_code',order_id:orderId,redeem_code:clean}});
     if(error||!data?.ok)throw new Error(data?.error||error?.message||'Redeem code save nahi hua.');
     await copyText(clean);
-    alert('✅ Redeem code save ho gaya aur clipboard mein copy ho gaya. Topup.pk khol raha hoon — Redeem section mein code paste karke submit karein.');
-    window.open(FREE_FIRE_REDEEM_URL,'_blank','noopener');
+    alert('✅ Redeem code save ho gaya aur clipboard mein copy ho gaya. Supplier ke Redeem section mein code paste karke submit karein.');
+    const url=afFreeFireSupplierURL();if(url)window.open(url,'_blank','noopener');
   }catch(e){alert(e.message||'Redeem code save nahi hua.');}
 }
 const afTrackingBusy=new Set();
@@ -2275,14 +2369,13 @@ function orderCard(o){
   try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items||'[]')}catch(_){}
   const itemHtml=items.map(i=>`<li>${esc(i.name)} × ${esc(i.qty)} — ${money(i.line_total)}</li>`).join('');
   const created=o.created_at?new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
-  const actions=[];
+  const actions=[...afOrderSupplierActions(o)];
   if(o.status==='pending'){
     actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ ${guest?'Guest Payment Approved':'Account Payment Approved'}</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
   }
   if(o.status==='approved'){
     if(isFreeFireOrder(o)){
-      actions.push(`<button class="btn" onclick="openFreeFireRedeem('${o.id}')">🎁 Open Free Fire Redeem</button>`);
       actions.push(`<button class="btn green" onclick="addFreeFireRedeemCode('${o.id}')">🧾 Add Redeem Code</button>`);
     }
     actions.push(`<button class="btn primary" onclick="setStatus('${o.id}','delivered')">🎮 ${guest?'Guest Top-Up Delivered':'Account Top-Up Delivered'}</button>`);
@@ -2333,7 +2426,8 @@ async function setStatus(id,status){
  orderStatusBusy.add(id);
  try{
  if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
- const freeFireTab=(status==='approved'&&order.status==='pending'&&isFreeFireOrder(order))?window.open('about:blank','_blank'):null;
+ const freeFireUrl=afFreeFireSupplierURL();
+ const freeFireTab=(status==='approved'&&order.status==='pending'&&isFreeFireOrder(order)&&freeFireUrl)?window.open('about:blank','_blank'):null;
  const patch={status};
  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
@@ -2353,7 +2447,7 @@ async function setStatus(id,status){
        if(freeFireTab)try{freeFireTab.close()}catch(_){ }
        await alert('Payment approved ho gaya, lekin Telegram Bot order prepare nahi kar saka. '+(botData?.error||'Unknown bot error'));
      }else if(freeFireTab){
-       try{freeFireTab.location.href=FREE_FIRE_REDEEM_URL}catch(_){ }
+       try{freeFireTab.location.href=freeFireUrl}catch(_){ }
      }
    }catch(e){
      if(freeFireTab)try{freeFireTab.close()}catch(_){}
