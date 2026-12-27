@@ -467,19 +467,20 @@ const gameTitle=g=>gameList.find(x=>x.game===g)?.title||g;
 async function checked(call){const {data,error}=await call;if(error)throw error;return data}
 async function pageAll(build){let result=[];for(let offset=0;;offset+=500){const chunk=await checked(build().range(offset,offset+499));result.push(...chunk);if(chunk.length<500)return result}}
 async function mfaGate(){
- const session=await checked(db.auth.mfa.getAuthenticatorAssuranceLevel());
+ const session=await afTimeout(checked(db.auth.mfa.getAuthenticatorAssuranceLevel()),15000,'Security check');
  if(session.nextLevel==='aal2'&&session.currentLevel!=='aal2'){
- const f=(await checked(db.auth.mfa.listFactors())).totp[0];if(!f)throw Error('Authenticator unavailable');
- const code=await prompt('Authenticator app ka 6-digit code enter karein.');
- if(!code)throw Error('Verification cancelled');
- await checked(db.auth.mfa.challengeAndVerify({factorId:f.id,code:code.trim()}))
+ const f=(await afTimeout(checked(db.auth.mfa.listFactors()),15000,'Authenticator load')).totp[0];if(!f)throw Error('Authenticator unavailable');
+ const code=await afPopup({title:'Authenticator verification',message:'Authenticator app ka 6-digit code enter karein. Aap code dekh kar wapas aa sakte hain.',kind:'warning',icon:'🔒',input:true,placeholder:'000000',inputMode:'numeric',maxLength:6,confirmText:'Verify',cancelText:'Cancel'});
+ if(code===null)throw Error('Verification cancelled');
+ if(!/^\d{6}$/.test(String(code).trim()))throw Error('Authenticator ka 6-digit code enter karein.');
+ await afTimeout(checked(db.auth.mfa.challengeAndVerify({factorId:f.id,code:String(code).trim()})),20000,'Authenticator verification')
  }
 }
 const afTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timeout.')),ms))]);
 async function launchPanel(){
  try{
   document.getElementById('loginMsg').textContent='Checking security...';
-  await afTimeout(mfaGate(),15000,'Security check');
+  await mfaGate();
   document.getElementById('loginMsg').textContent='Checking admin access...';
   access=await afTimeout(checked(db.rpc('af_session_info')),15000,'Admin access check');
   if(!access){await db.auth.signOut();return showLogin('Panel access nahi mila.')}
@@ -1451,14 +1452,14 @@ async function exportGoogleSheets(){
  await alert(copied?'Google Sheets open ho rahi hai. New sheet mein A1 select karke Paste karein — complete report data paste ho jayega.':'Google Sheets open ho rahi hai. Clipboard access allow karke report data paste karein.');
 }
 // Branded AF TOP-UPS replacements for browser alert / confirm / prompt.
-function afPopup({title='AF TOP-UPS',message='',kind='info',icon='✦',input=false,placeholder='',confirmText='OK',cancelText='Cancel',danger=false}){
+function afPopup({title='AF TOP-UPS',message='',kind='info',icon='✦',input=false,placeholder='',inputMode='text',maxLength=524288,confirmText='OK',cancelText='Cancel',danger=false}){
   return new Promise(resolve=>{
     const modal=document.getElementById('afModal'),dialog=document.getElementById('afDialog');
     const field=document.getElementById('afModalInput'),actions=document.getElementById('afModalActions');
     document.getElementById('afModalTitle').textContent=title;
     document.getElementById('afModalMessage').textContent=String(message??'');
     document.getElementById('afModalIcon').textContent=icon;
-    dialog.dataset.kind=kind;field.classList.toggle('hidden',!input);field.value='';field.placeholder=placeholder;
+    dialog.dataset.kind=kind;field.classList.toggle('hidden',!input);field.value='';field.placeholder=placeholder;field.inputMode=inputMode;field.maxLength=maxLength;
     actions.innerHTML='';
     const finish=value=>{modal.classList.remove('show');document.removeEventListener('keydown',onKey);resolve(value)};
     const onKey=e=>{if(e.key==='Escape')finish(input?null:false);if(e.key==='Enter'&&input){e.preventDefault();finish(field.value)}};
@@ -1541,6 +1542,8 @@ async function isAdmin(){
 }
 
 async function start(){
+  if(loginBusy)return;loginBusy=true;
+  const loginBtn=$a('loginSubmitBtn'),pass=$a('afPasskeyLogin');if(loginBtn)loginBtn.disabled=true;if(pass)pass.disabled=true;
   try{
     const result=await Promise.race([
       supabaseClient.auth.getSession(),
@@ -1552,10 +1555,10 @@ async function start(){
   }catch(e){
     console.error('Admin startup:',e);
     showLogin(e?.message||'Admin panel start nahi ho saka.');
-  }
+  }finally{loginBusy=false;if(loginBtn)loginBtn.disabled=false;if(pass)pass.disabled=false;}
 }
 function showLogin(msg=''){access={};stopOrderFeed();closeAdminMenu();$a('adminProfile').hidden=true;document.getElementById('loginView').classList.remove('hidden');document.getElementById('appView').classList.add('hidden');if(msg)document.getElementById('loginMsg').className='error',document.getElementById('loginMsg').textContent=msg}
-async function showApp(){document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const userResult=await afTimeout(supabaseClient.auth.getUser(),10000,'User session load');const user=userResult?.data?.user;const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
+async function showApp(){const userResult=await afTimeout(supabaseClient.auth.getUser(),15000,'User session load');const user=userResult?.data?.user;if(userResult.error||!user)throw Error('Admin session verify nahi ho saka. Dobara login karein.');document.getElementById('loginView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');const label=user?.email?.toLowerCase()==='afstoreuc@gmail.com'?'AF TOP-UPS':user?.email?.toLowerCase()==='afzaalhassanofficial@gmail.com'?'AFZAAL HASSAN':'ADMIN';initProfile(user,label);loadOrders().catch(e=>console.warn('Orders data load:',e));subscribeRealtime()}
 let afNativeInstallation='';
 let afNativeRegisterBusy=false;
 async function afNativeRegister(token,installation,categories){
@@ -1625,12 +1628,13 @@ async function runLogin(task){
 function afPasskeyAvailable(){return !!(window.isSecureContext&&window.PublicKeyCredential&&typeof db.auth.signInWithPasskey==='function'&&typeof db.auth.registerPasskey==='function')}
 function afPasskeyError(e){return e?.code==='passkey_disabled'?'Passkeys need to be enabled in Supabase Authentication → Passkeys.':(e?.message||'Passkey could not be used. Try again or use password.')}
 async function signInAdminPasskey(){
- const msg=$a('loginMsg'),btn=$a('afPasskeyLogin');
+ const msg=$a('loginMsg'),btn=$a('afPasskeyLogin'),passwordBtn=$a('loginSubmitBtn');
+ if(loginBusy)return;
  if(!afPasskeyAvailable()){msg.className='error';msg.textContent='Passkeys are unavailable in this browser. Open with Chrome or Safari over HTTPS.';return}
- btn.disabled=true;msg.className='';msg.textContent='Opening device passkey...';
+ loginBusy=true;btn.disabled=true;if(passwordBtn)passwordBtn.disabled=true;msg.className='';msg.textContent='Opening device passkey...';
  try{const {error}=await db.auth.signInWithPasskey();if(error)throw error;await launchPanel()}
  catch(e){msg.className='error';msg.textContent=afPasskeyError(e)}
- finally{btn.disabled=false}
+ finally{loginBusy=false;btn.disabled=false;if(passwordBtn)passwordBtn.disabled=false}
 }
 async function afRegisterPasskey(){
  if(!access.admin&&!access.tickets&&!access.report)return;
@@ -1641,10 +1645,10 @@ async function afRegisterPasskey(){
 }
 async function signInAdmin(event){
   event?.preventDefault();
-  const msg=document.getElementById('loginMsg'),button=document.getElementById('loginSubmitBtn');
+  const msg=document.getElementById('loginMsg'),button=document.getElementById('loginSubmitBtn'),pass=$a('afPasskeyLogin');
   if(loginBusy)return false;
   loginBusy=true;
-  if(button)button.disabled=true;
+  if(button)button.disabled=true;if(pass)pass.disabled=true;
   try{
     const email=document.getElementById('email').value.trim();
     const password=document.getElementById('password').value;
@@ -1664,7 +1668,7 @@ async function signInAdmin(event){
     return false;
   }finally{
     loginBusy=false;
-    if(button)button.disabled=false;
+    if(button)button.disabled=false;if(pass)pass.disabled=false;
   }
 }
 
