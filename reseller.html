@@ -33,7 +33,17 @@ function authScreen(mode='login',prefill=''){
   if(signup&&password!==document.getElementById('confirmPassword').value){msg('Passwords do not match.');document.getElementById('confirmPassword').focus();return}
   const buttons=form.querySelectorAll('button'),submit=document.getElementById('sign');buttons.forEach(b=>b.disabled=true);submit.textContent=signup?'Creating account…':'Signing in…';msg('');
   try{
-   const result=signup?await db.auth.signUp({email,password,options:{data:{full_name:shopName,name:shopName,af_reseller_shop_name:shopName,af_reseller_owner_name:ownerName,af_reseller_signup:true},emailRedirectTo:location.origin+'/reseller.html?v=5'}}):await db.auth.signInWithPassword({email,password});
+   let result;
+   if(signup){
+    const anon=await db.auth.signInAnonymously();
+    if(anon.error)throw anon.error;
+    try{
+     const response=await fetch(RES_URL+'/functions/v1/af-reseller-signup',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+anon.data.session.access_token},body:JSON.stringify({email,password,shopName,ownerName})});
+     const payload=await response.json();
+     if(!response.ok)throw Error(payload.error||'Registration failed');
+     result={data:{session:null},error:null};
+    }finally{await db.auth.signOut({scope:'local'})}
+   }else result=await db.auth.signInWithPassword({email,password});
    if(result.error)throw result.error;
    if(result.data.session){await dashboard();return}
    if(signup){
