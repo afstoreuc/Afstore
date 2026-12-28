@@ -1670,7 +1670,7 @@ async function refreshSavings(code=''){
  quotedCredit=Number(data.credit||0);
  if(afCurrentUser&&member&&data.balance!=null){member.balance=data.balance;paintRates()}
  quoteValid=true;promoCode=data.code;promoSaving=data.discount;promoEligible=data.eligible;Q('checkoutPromo').value=data.code;
- status.className='promoStatus success';status.textContent=data.discount>quotedCredit?'✓ '+data.reason+' · '+money(data.discount-quotedCredit)+' saved · '+cart.filter(x=>promoEligible.includes(x.id)).map(x=>x.label).join(', '):'';
+ status.className='promoStatus success';status.textContent=data.discount>quotedCredit?'✓ '+data.reason+' · '+money(data.discount-quotedCredit)+' saved · '+cart.filter(x=>promoEligible.includes(x.id)).map(x=>x.label).join(', '):data.code?'✓ Promo code applied · 0% customer discount':'';
  refreshCheckoutTotals();updateCart();showPaymentDetails()
  }catch(err){if(version===promoVersion){status.className='promoStatus error';status.textContent=err.message;Q('paymentInfo').textContent='Please check discount or clear code before paying.'}}
  finally{if(version===promoVersion){promoBusy=false;const applyButton=Q('applyCode');if(applyButton)applyButton.disabled=false}}
