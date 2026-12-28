@@ -665,7 +665,7 @@ function opMenu(){
  const navHtml=groups.map(([name,items])=>{
  const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  return links?'<b>'+name+'</b>'+links:''
- }).join('')+(access.admin?button('🤖 Telegram Bot',"location.href='./topup-bot.html'")+(!installedAdmin()?button('Install Admin App','installAdminApp()'):'')+button(phoneAlerts?'Background alerts ON':'Enable background alerts','phoneToggle()')+button(soundOn?'Sound ON':'Enable sound','toggleSound()')+button('Refresh Orders',"opsTab('Orders');loadOrders()"):'');
+ }).join('')+(access.admin?button('🤖 Telegram Bot',"location.href='./topup-bot.html'"):'');
  $a('opNav').innerHTML=navHtml;
  // Browser admins use the bottom menu; attach it outside the sticky header so it can anchor to the viewport.
  const menu=$a('adminMenu'),menuToggle=$a('adminMenuToggle'),app=$a('appView');
@@ -844,8 +844,8 @@ function showAdminSettings(){
   afWebSetting('System theme','Follow your device',mode==='system'?'Active':'Auto',"afApplyAdminTheme('system');showAdminSettings()"),
   afWebSetting('Dashboard privacy','Hide dashboard figures visually',document.documentElement.classList.contains('afPrivacyMode')?'On':'Off','afToggleDashboardPrivacy();showAdminSettings()')])+
  group('Notifications',[
-  afWebSetting('Order sound','Play sound for new orders',soundOn?'On':'Off','toggleSound();showAdminSettings()'),
-  afWebSetting('Browser background alerts','Website push notification permission',phoneAlerts?'On':'Off','phoneToggle().then(showAdminSettings)'),
+  afWebSetting('Notification sound','Play sound for incoming notifications',soundOn?'On':'Off','toggleSound();showAdminSettings()'),
+  ...(window.AFNativePush?[]:[afWebSetting('Browser background alerts','Website push notification permission',phoneAlerts?'On':'Off','phoneToggle().then(showAdminSettings)')]),
   afWebSetting('Notification sounds','Choose a preset or upload custom audio',afAdminSoundName(),'openAdminSoundPicker()'),
   afWebSetting('Test sound','Preview the selected notification','Test','testNotificationSound()')])+
  group('Account & security',[
@@ -1149,7 +1149,7 @@ function drawAlerts(){
  for(const key of selected){
   const rows=data[key],limit=afAlertLimits[key]||(afAlertCategory==='all'?6:30),section=document.createElement('section');section.className='afAlertGroup';
   const h=document.createElement('div');h.className='afAlertGroupHead';h.innerHTML='<h3>'+afAlertCategories[key].title+'</h3><small>'+rows.length+' · '+unread[key]+' unread</small>';section.append(h);
-  if(key==='resellers'){const toggle=document.createElement('button');toggle.type='button';toggle.className='afAlertMore';const note=document.createElement('small');const enabled=localStorage.getItem('af-admin-reseller-push')!=='off';toggle.textContent=enabled?'Disable reseller background push':'Enable reseller background push';note.textContent=window.AFNativePush?' · Admin APK':' · Available in Admin APK';toggle.disabled=!window.AFNativePush;toggle.onclick=async()=>{const token=window.afResellerNativeToken;if(!token){note.textContent=' · Device not registered. Reopen the Admin APK.';return}toggle.disabled=true;try{const {error}=await supabaseClient.rpc('af_reseller_push_register',{channel_name:'firebase',destination_value:token,key_data:{},enabled:!enabled});if(error)throw error;localStorage.setItem('af-admin-reseller-push',enabled?'off':'on');afAlertLastRender='';drawAlerts()}catch(e){note.textContent=' · '+(e.message||'Unable to save');toggle.disabled=false}};section.append(toggle,note);}
+
   if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:key==='refunds'?!afAlertRefundReady:key==='resellers'?!afResellerReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
   else{rows.slice(0,limit).forEach(x=>section.append(builders[key](x)));if(rows.length>limit){const more=document.createElement('button');more.type='button';more.className='afAlertMore';more.textContent='Show more · '+(rows.length-limit)+' remaining';more.onclick=()=>{afAlertLimits[key]=limit+30;drawAlerts()};section.append(more)}}
   sections.push(section)
@@ -2183,7 +2183,7 @@ let afNativeRegisterBusy=false;
 async function afNativeRegister(token,installation,categories){
  if(!access.admin||!window.AFNativePush||afNativeRegisterBusy)return;
  afNativeRegisterBusy=true;afNativeInstallation=installation;window.afResellerNativeToken=token;
- try{const {data,error}=await db.functions.invoke('af-native-push',{body:{action:'subscribe',token,installation_id:installation,categories}});window.AFNativePush.postMessage(!error&&data?.ok&&data?.ready?'registered':'pending');if(!error&&data?.ok){const enabled=localStorage.getItem('af-admin-reseller-push')!=='off';await db.rpc('af_reseller_push_register',{channel_name:'firebase',destination_value:token,key_data:{},enabled});}}
+ try{const {data,error}=await db.functions.invoke('af-native-push',{body:{action:'subscribe',token,installation_id:installation,categories}});window.AFNativePush.postMessage(!error&&data?.ok&&data?.ready?'registered':'pending');if(!error&&data?.ok){const enabled=Array.isArray(categories)&&categories.length>0;await db.rpc('af_reseller_push_register',{channel_name:'firebase',destination_value:token,key_data:{},enabled});}}
  catch(e){try{window.AFNativePush.postMessage('pending')}catch(_){}}
  finally{afNativeRegisterBusy=false}
 }
