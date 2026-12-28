@@ -717,7 +717,10 @@ body.light #afTrackingDenied .afErrorSymbol{background:#fff0ee;color:#a52832;bor
 @media(max-width:360px){.afTypeTab{font-size:12px;gap:4px}}
 </style>
 <style>.productActions .buyBtn{width:100%;flex:1}</style>
-</head>
+<style id="afCustomerPopupGold">
+:is(.receiptPoster,.af-reject-card,.successPoster,.afAccountBox,.afRefundBox,.af-pubg-confirm-card,#checkoutModal .modalBox,#cartOverlay .drawer,#updatesDialog,#resetDialog,#paymentChoiceDialog,#idPicker){--af-pop-glow:rgba(246,189,37,.16);--af-pop-ribbon:rgba(246,189,37,.28);background-image:radial-gradient(ellipse at 100% 0%,var(--af-pop-glow),transparent 48%),linear-gradient(145deg,transparent 4%,var(--af-pop-ribbon) 5%,transparent 9%,transparent 91%,var(--af-pop-ribbon) 95%,transparent 99%),var(--af-popup-art,linear-gradient(transparent,transparent));background-size:100% 100%,100% 100%,100% 100%;background-repeat:no-repeat;border-color:#b68a32}
+.light :is(.receiptPoster,.af-reject-card,.successPoster,.afAccountBox,.afRefundBox,.af-pubg-confirm-card,#checkoutModal .modalBox,#cartOverlay .drawer,#updatesDialog,#resetDialog,#paymentChoiceDialog,#idPicker){--af-pop-glow:rgba(255,220,115,.35);--af-pop-ribbon:rgba(196,143,26,.22)}
+</style></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
@@ -1682,7 +1685,7 @@ async function getPacks(){
  if(loadingCatalog)return;loadingCatalog=true;
  try{
  const [games,packs,methods,settings]=await Promise.all([expectData(storeDB.from('af_games').select('*').neq('mode','off').order('sort').order('title')),expectData(storeDB.from('af_game_packs').select('*').eq('active',true).order('price')),expectData(storeDB.from('af_payments').select('*').eq('enabled',true).order('sort')),expectData(storeDB.from('af_design').select('*').single())]);
- activeGames=games;payMethods=methods;design=settings;gameNames.splice(0,gameNames.length,'PUBG Mobile',...games.map(g=>g.game).filter(g=>g!=='PUBG Mobile'));
+ activeGames=games;payMethods=methods;design=settings;{const art=games.filter(g=>['pubgmobile','freefire','yallaludo','ludoking'].includes(String(g.game||'').toLowerCase().replace(/[^a-z]/g,''))&&g.poster).slice(0,4);if(art.length){const layers=art.map(g=>'url('+JSON.stringify(imagePath(g.poster))+')');const pos=['left top','right top','left bottom','right bottom'];const st=document.getElementById('afCustomerPopupGold');if(st){const rule=":is(.receiptPoster,.af-reject-card,.successPoster,.afAccountBox,.afRefundBox,.af-pubg-confirm-card,#checkoutModal .modalBox,#cartOverlay .drawer,#updatesDialog,#resetDialog,#paymentChoiceDialog,#idPicker)"+'{background-image:linear-gradient(var(--af-popup-veil),var(--af-popup-veil)),radial-gradient(ellipse at 100% 0%,var(--af-pop-glow),transparent 48%),linear-gradient(145deg,transparent 4%,var(--af-pop-ribbon) 5%,transparent 9%,transparent 91%,var(--af-pop-ribbon) 95%,transparent 99%),'+layers.join(',')+';background-size:100% 100%,100% 100%,100% 100%,'+art.map(()=> '32% auto').join(',')+';background-position:center,center,center,'+pos.slice(0,art.length).join(',')+';background-repeat:no-repeat;--af-popup-veil:rgba(12,11,9,.88)} .light '+":is(.receiptPoster,.af-reject-card,.successPoster,.afAccountBox,.afRefundBox,.af-pubg-confirm-card,#checkoutModal .modalBox,#cartOverlay .drawer,#updatesDialog,#resetDialog,#paymentChoiceDialog,#idPicker)"+'{--af-popup-veil:rgba(255,250,239,.88)}';st.append(document.createTextNode(rule))}}}gameNames.splice(0,gameNames.length,'PUBG Mobile',...games.map(g=>g.game).filter(g=>g!=='PUBG Mobile'));
  catalog=packs.filter(p=>!settings.maintenance&&getGame(p.game)?.mode==='live');
  packState='Coming Soon · Is game ke orders abhi open nahi hain.';
  applyDesign();gameTiles();fillMethods();renderProducts();
