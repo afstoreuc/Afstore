@@ -269,7 +269,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
       </section>
       <button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
       <button type="button" class="btn" onclick="openAccountSettings()">🔐 Gmail / Password</button>
-      <button type="button" class="btn" onclick="setTelegramAdminMenu()">📊 Add Admin Panel to Bot Menu</button>
+      
       <nav id="opNav" aria-label="Admin navigation"></nav>
       <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAdminAvatar()">
       <button class="btn red" onclick="closeAdminMenu();logout()">Logout</button>
@@ -2095,21 +2095,6 @@ function confirm(message){return afPopup({title:'Please Confirm',message,kind:'w
 function prompt(message){return afPopup({title:'Enter Details',message,kind:'warning',icon:'✎',input:true,placeholder:'Yahan type karein',confirmText:'Submit',cancelText:'Cancel'})}
 
 
-async function setTelegramAdminMenu(){
-  const btn=event?.currentTarget;
-  if(btn)btn.disabled=true;
-  try{
-    const {data,error}=await db.functions.invoke('af-topup-bot',{body:{action:'set_menu_button'}});
-    if(error||!data?.ok)throw new Error(data?.error||error?.message||'Telegram Bot Menu Button set nahi hua.');
-    await alert('✅ Telegram Bot mein 📊 Admin Panel Menu Button set ho gaya. Ab @aftopups_bot chat mein Menu khol kar button dabayein.');
-    closeAdminMenu();
-  }catch(e){
-    await alert('❌ Admin Panel Menu Button set nahi hua: '+(e.message||'Unknown error'));
-  }finally{
-    if(btn)btn.disabled=false;
-  }
-}
-
 function toggleAdminMenu(){
   const menu=document.getElementById('adminMenu'),button=document.getElementById('adminMenuToggle');
   const opening=menu.classList.contains('hidden');
@@ -2614,15 +2599,13 @@ async function copyText(text){
 async function addFreeFireRedeemCode(orderId){
   const order=orders.find(o=>o.id===orderId);
   if(!order||!isFreeFireOrder(order))return alert('Ye Free Fire order nahi hai.');
-  const code=prompt('Free Fire Redeem Code enter karein (12 ya 16 characters):','');
+  const code=await prompt('Free Fire Redeem Code enter karein (12 ya 16 characters):','');
   if(code===null)return;
   const clean=String(code).trim().toUpperCase();
   if(!/^[A-Z0-9]{12}(?:[A-Z0-9]{4})?$/.test(clean))return alert('Redeem code 12 ya 16 characters ka hona chahiye.');
   try{
-    const {data,error}=await db.functions.invoke('af-topup-bot',{body:{action:'set_redeem_code',order_id:orderId,redeem_code:clean}});
-    if(error||!data?.ok)throw new Error(data?.error||error?.message||'Redeem code save nahi hua.');
     await copyText(clean);
-    alert('✅ Redeem code save ho gaya aur clipboard mein copy ho gaya. Supplier ke Redeem section mein code paste karke submit karein.');
+    alert('✅ Redeem code clipboard mein copy ho gaya. Supplier ke Redeem section mein code paste karke submit karein.');
     const url=afFreeFireSupplierURL();if(url)window.open(url,'_blank','noopener');
   }catch(e){alert(e.message||'Redeem code save nahi hua.');}
 }
@@ -2712,27 +2695,8 @@ async function setStatus(id,status){
  const {data:updated,error}=await db.from('orders').update(patch).eq('id',id).eq('status',order.status).select('id,status,order_number,customer_email,order_origin,user_id').maybeSingle();
  if(error||!updated||updated.status!==status){await alert('Order status update nahi hua. '+(error?.message||'Order already changed; refresh karein.'));await loadOrders();return}
  const action=status==='approved'&&order.status==='pending'?'payment-approved':status==='delivered'?'delivery':null;
- if(status==='approved'&&order.status==='pending'){
-   try{
-     const {data:botData,error:botError}=await db.functions.invoke('af-topup-bot',{body:{action:'prepare',order_id:id}});
-     if(botError){
-       if(freeFireTab)try{freeFireTab.close()}catch(_){}
-       console.error('AF TOP-UPS bot prepare failed:',botError);
-       let detail='Bot preparation failed.';
-       try{const ctx=botError.context; if(ctx?.json){const body=await ctx.json(); if(body?.error)detail=body.error;}}catch(_){}
-       await alert('Payment approved ho gaya, lekin Telegram Bot order prepare nahi kar saka. '+detail);
-     }else if(!botData?.ok){
-       if(freeFireTab)try{freeFireTab.close()}catch(_){ }
-       await alert('Payment approved ho gaya, lekin Telegram Bot order prepare nahi kar saka. '+(botData?.error||'Unknown bot error'));
-     }else if(freeFireTab){
-       try{freeFireTab.location.href=freeFireUrl}catch(_){ }
-     }
-   }catch(e){
-     if(freeFireTab)try{freeFireTab.close()}catch(_){}
-     console.error('AF TOP-UPS bot prepare exception:',e);
-     await alert('Payment approved ho gaya, lekin Telegram Bot connect nahi ho saka. Bot status check karein.');
-   }
- }
+ if(freeFireTab){try{freeFireTab.location.href=freeFireUrl}catch(_){}}
+
  if(action){
  const message=status==='approved'?'Payment approved.':'Top-up delivered.';
  if(isGuestOrder(updated)){await alert(message+' Guest order · Website status updated. Email required nahi hai.')}
