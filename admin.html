@@ -280,7 +280,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
  <section class="afAlertCard">
   <div class="afAlertHeader"><div class="afAlertIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg></div><div class="afAlertTitleBlock"><h2 id="afAlertTitle">Notifications</h2><span id="afAlertSummary">Loading notifications…</span></div><button class="afAlertClose" type="button" aria-label="Close notifications" onclick="closeAlerts()">×</button></div>
   <div class="afAlertActions"><button class="afAlertAction" type="button" onclick="refreshAlerts()">↻ Refresh</button><button class="afAlertAction afAlertSound" type="button" onclick="openAdminSoundPicker()">♫ Sound</button><button class="afAlertAction afMarkRead" type="button" onclick="readAlerts()">✓ Mark all read</button></div>
-  <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button></div>
+  <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button><button type="button" data-category="resellers" onclick="afSelectAlertCategory('resellers')">Resellers <b></b></button></div>
   <div id="alertRows" class="afAlertRows" aria-live="polite"></div>
  </section>
 </div>
@@ -1061,7 +1061,7 @@ function afNotifySave(){
  try{localStorage.setItem('af_seen_orders',JSON.stringify([...readSet].slice(-2000)));localStorage.setItem('af_seen_chats',JSON.stringify([...chatNotifySet].slice(-2000)));localStorage.setItem('af_seen_refunds',JSON.stringify([...refundNotifySet].slice(-2000)))}catch{}
 }
 let afAlertCategory='all',afAlertLimits={},afAlertLastRender='',afAlertKnownChats=new Set(),afAlertKnownRefunds=new Set(),afAlertRefreshing=false,afAlertLastFocus=null,afAlertLoadError=false,afAlertRefundReady=false;
-const afAlertCategories={orders:{title:'Orders',glyph:'▤'},chats:{title:'Customer chats',glyph:'◉'},refunds:{title:'Refund requests',glyph:'↺'}};
+const afAlertCategories={orders:{title:'Orders',glyph:'▤'},chats:{title:'Customer chats',glyph:'◉'},refunds:{title:'Refund requests',glyph:'↺'},resellers:{title:'Resellers',glyph:'♙'}};let afResellerAlerts=[],afResellerUnread=0,afResellerReady=false;
 const afAlertOrderNew=o=>o.status==='pending'&&!readSet.has(o.order_number);
 const afAlertChatNew=x=>!chatNotifySet.has(x.id);
 const afAlertRefundNew=x=>x.status==='pending'&&!refundNotifySet.has(x.id);
@@ -1070,12 +1070,13 @@ function afAlertData(){
  return {
   orders:sorted(orders||[],x=>x.created_at),
   chats:sorted((window.__afChatNotifyRows||[]).filter(x=>x.role==='user'),x=>x.created_at),
-  refunds:sorted(window.__afRefundNotifyRows||[],x=>x.requested_at)
+  refunds:sorted(window.__afRefundNotifyRows||[],x=>x.requested_at),resellers:sorted(afResellerAlerts,x=>x.created_at)
  };
 }
 function readAlerts(no){
  for(const o of orders)if(no?o.order_number===no:o.status==='pending')readSet.add(o.order_number);
  if(!no){
+  afLoadResellerAlerts(true).catch(console.warn);
   (window.__afChatNotifyRows||[]).forEach(x=>chatNotifySet.add(x.id));
   (window.__afRefundNotifyRows||[]).filter(x=>x.status==='pending').forEach(x=>refundNotifySet.add(x.id));
  }
@@ -1100,7 +1101,7 @@ function toggleAlerts(){
  if(!adminNotifyReady&&!adminNotifyBusy)loadAdminExtraNotifications(true).catch(console.warn)
 }
 function afSelectAlertCategory(category){
- if(!['all','orders','chats','refunds'].includes(category))return;
+ if(!['all','orders','chats','refunds','resellers'].includes(category))return;
  afAlertCategory=category;afAlertLimits={};afAlertLastRender='';drawAlerts();$a('alertRows').scrollTop=0
 }
 async function refreshAlerts(){
@@ -1128,25 +1129,27 @@ function chatAlertItem(x,fresh=afAlertChatNew(x)){
 function refundAlertItem(x,fresh=afAlertRefundNew(x)){
  return afAlertButton('refunds',fresh,(x.order_number||'Refund')+' · '+money(x.refund_amount||0),x.customer_email||'Customer',stamp(x.requested_at),String(x.status||'pending'),async()=>{refundNotifySet.add(x.id);afNotifySave();drawAlerts();closeAlerts();await opsTab('Refunds')})
 }
+function resellerAlertItem(x){const d=x.details||{};return afAlertButton('resellers',!x.read_at,String(x.kind).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase()),d.shop_name||'Reseller',[d.order_number,d.amount!=null?money(d.amount):'',d.requested_name].filter(Boolean).join(' · '),stamp(x.created_at),async()=>{closeAlerts();await opsTab('Resellers')})}
+async function afLoadResellerAlerts(mark=false){const {data,error}=await supabaseClient.rpc('af_reseller_notifications',{mark_all:mark});if(error)throw error;if(!access.admin)return;const known=new Set(afResellerAlerts.map(x=>x.id));if(afResellerReady&&!mark&&!document.hidden&&data.events.some(x=>!x.read_at&&!known.has(x.id)))chime();afResellerAlerts=data.events;afResellerUnread=data.unread;afResellerReady=true;drawAlerts()}
 function drawAlerts(){
  if(!access.admin)return;
- const data=afAlertData(),unread={orders:data.orders.filter(afAlertOrderNew).length,chats:data.chats.filter(afAlertChatNew).length,refunds:data.refunds.filter(afAlertRefundNew).length};
- const count=unread.orders+unread.chats+unread.refunds,badge=count>99?'99+':String(count);
+ const data=afAlertData(),unread={orders:data.orders.filter(afAlertOrderNew).length,chats:data.chats.filter(afAlertChatNew).length,refunds:data.refunds.filter(afAlertRefundNew).length,resellers:afResellerUnread};
+ const count=unread.orders+unread.chats+unread.refunds+unread.resellers,badge=count>99?'99+':String(count);
  for(const id of ['alertCount','afWebAlertsCount']){const node=$a(id);if(node){node.hidden=!count;node.textContent=badge}}
  if($a('alertList').classList.contains('hidden'))return;
- const total=data.orders.length+data.chats.length+data.refunds.length;
+ const total=data.orders.length+data.chats.length+data.refunds.length+data.resellers.length;
  $a('afAlertSummary').textContent=afAlertRefreshing?'Refreshing…':count+' unread · '+total+' notifications'+(afAlertLoadError?' · Sync needs retry':'');
  const summaryButton=$a('alertList').querySelector('.afMarkRead');if(summaryButton)summaryButton.disabled=!count;
  $a('alertList').querySelector('.afAlertActions button').disabled=afAlertRefreshing;
  $a('afAlertFilters').querySelectorAll('button').forEach(b=>{const cat=b.dataset.category,n=cat==='all'?count:unread[cat];b.classList.toggle('active',cat===afAlertCategory);b.setAttribute('aria-pressed',String(cat===afAlertCategory));b.querySelector('b').textContent=n?String(n>99?'99+':n):''});
  const selected=afAlertCategory==='all'?Object.keys(afAlertCategories):[afAlertCategory];
- const sig=JSON.stringify([afAlertCategory,afAlertLimits,unread,afOrdersReady,adminNotifyReady,afAlertRefundReady,afAlertLoadError,selected.map(k=>data[k].map(x=>[x.id,x.order_number,x.status,x.preview,x.customer_name,x.customer_email,x.refund_amount,x.created_at,x.requested_at,x.total,x.payment_method,x.items]))]);
+ const sig=JSON.stringify([afAlertCategory,afAlertLimits,unread,afOrdersReady,adminNotifyReady,afAlertRefundReady,afAlertLoadError,selected.map(k=>data[k].map(x=>[x.id,x.order_number,x.status,x.preview,x.customer_name,x.customer_email,x.refund_amount,x.created_at,x.requested_at,x.total,x.payment_method,x.items,x.kind,x.details,x.read_at]))]);
  if(sig===afAlertLastRender)return;afAlertLastRender=sig;
- const out=$a('alertRows'),top=out.scrollTop,sections=[],builders={orders:orderAlert,chats:chatAlertItem,refunds:refundAlertItem};
+ const out=$a('alertRows'),top=out.scrollTop,sections=[],builders={orders:orderAlert,chats:chatAlertItem,refunds:refundAlertItem,resellers:resellerAlertItem};
  for(const key of selected){
   const rows=data[key],limit=afAlertLimits[key]||(afAlertCategory==='all'?6:30),section=document.createElement('section');section.className='afAlertGroup';
   const h=document.createElement('div');h.className='afAlertGroupHead';h.innerHTML='<h3>'+afAlertCategories[key].title+'</h3><small>'+rows.length+' · '+unread[key]+' unread</small>';section.append(h);
-  if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:key==='refunds'?!afAlertRefundReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
+  if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:key==='refunds'?!afAlertRefundReady:key==='resellers'?!afResellerReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
   else{rows.slice(0,limit).forEach(x=>section.append(builders[key](x)));if(rows.length>limit){const more=document.createElement('button');more.type='button';more.className='afAlertMore';more.textContent='Show more · '+(rows.length-limit)+' remaining';more.onclick=()=>{afAlertLimits[key]=limit+30;drawAlerts()};section.append(more)}}
   sections.push(section)
  }
@@ -1170,9 +1173,9 @@ async function loadAdminExtraNotifications(full=false){
  try{
   const now=Date.now(),history=full||!adminNotifyReady;
   // Private chats are available only through the verified admin Edge Function.
-  const [chatResult,refundResult]=await Promise.allSettled([aiChatCall({action:'notifications',history}),db.functions.invoke('af-refund',{body:{action:'list'}})]);
+  const [resellerResult,chatResult,refundResult]=await Promise.allSettled([afLoadResellerAlerts().catch(e=>{console.warn(e);throw e}),aiChatCall({action:'notifications',history}),db.functions.invoke('af-refund',{body:{action:'list'}})]);
   if(!access.admin)return;
-  let syncError=false;
+  let syncError=resellerResult.status==='rejected';
   if(chatResult.status==='fulfilled'&&chatResult.value?.ok&&Array.isArray(chatResult.value.notifications)){
    const chatRows=chatResult.value.notifications.filter(x=>x?.role==='user'&&x.id&&x.conversation_id);
    if(!adminNotifyReady){
@@ -1198,7 +1201,7 @@ async function loadAdminExtraNotifications(full=false){
 }
 function startAdminExtraNotifications(){
  if(adminNotifyTimer)clearInterval(adminNotifyTimer);
- adminNotifyReady=false;afAlertRefundReady=false;afAlertKnownRefunds=new Set();window.__afChatNotifyRows=[];window.__afRefundNotifyRows=[];
+ afResellerReady=false;afResellerAlerts=[];afResellerUnread=0;adminNotifyReady=false;afAlertRefundReady=false;afAlertKnownRefunds=new Set();window.__afChatNotifyRows=[];window.__afRefundNotifyRows=[];
  loadAdminExtraNotifications(true).catch(console.warn);
  adminNotifyTimer=setInterval(()=>loadAdminExtraNotifications().catch(console.warn),5000);
 }
@@ -3128,5 +3131,5 @@ body.afNativeShell #afNativeRefresh:focus-visible{outline:2px solid var(--af-acc
 #afAdminSoundDialog button:focus-visible{outline:2px solid var(--af-accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){#afAdminSoundDialog[open]{animation:none}}
 </style>
-<script>(function(){let busy=false,seen=null,owner=null,items=[],audio=null;function chime(){if(!audio||audio.state!=='running')return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=740;g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.35);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.36)}const client=()=>supabaseClient;const active=()=>typeof access!=='undefined'&&access.admin&&!document.getElementById('appView').classList.contains('hidden');const b=document.createElement('button');b.type='button';b.textContent='🔔 Reseller alerts';b.style.cssText='position:fixed;right:14px;top:100px;z-index:40;border:1px solid #b89b53;border-radius:24px;padding:9px 14px;background:#24201a;color:#fff;font:600 13px system-ui';b.hidden=true;document.body.append(b);const p=document.createElement('dialog');p.style.cssText='width:min(92vw,420px);max-height:75vh;overflow:auto;border:1px solid #b89b53;border-radius:16px;background:Canvas;color:CanvasText;padding:18px';document.body.append(p);const title=document.createElement('h3');title.textContent='Reseller notifications';const close=document.createElement('button');close.textContent='Close';close.onclick=()=>p.close();const mark=document.createElement('button');mark.textContent='Mark all as read';const list=document.createElement('div');const sound=document.createElement('button');sound.textContent='Enable alert sound';sound.onclick=async()=>{try{if(audio){await audio.close();audio=null;sound.textContent='Enable alert sound';return}audio=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();sound.textContent='Disable alert sound';chime()}catch{sound.textContent='Sound unavailable'}};p.append(title,close,mark,sound,list);function paint(){list.replaceChildren();for(const e of items){const row=document.createElement('div');row.style.cssText='padding:12px 0;border-bottom:1px solid #8885';const h=document.createElement('strong');h.textContent=(e.read_at?'':'● ')+e.kind.replaceAll('_',' ');const d=document.createElement('div');d.textContent=[e.details.shop_name,e.details.amount!=null?'PKR '+e.details.amount:null,e.details.requested_name,e.details.discount!=null?'Discount '+e.details.discount+'%':null].filter(Boolean).join(' · ');const t=document.createElement('small');t.textContent=new Date(e.created_at).toLocaleString();row.append(h,d,t);list.append(row)}if(!items.length)list.textContent='No notifications yet.'}async function refresh(markAll=false){if(busy)return; if(!active()){b.hidden=true;seen=null;owner=null;if(p.open)p.close();return}busy=true;try{const c=client();const {data:{session}}=await c.auth.getSession();if(!session||session.user.is_anonymous){b.hidden=true;return}if(owner!==session.user.id){owner=session.user.id;seen=null}const {data,error}=await c.rpc('af_reseller_notifications',{mark_all:markAll});if(error)throw error;if(!active())return;items=data.events||[];b.hidden=false;b.textContent='🔔 Reseller alerts'+(data.unread?' ('+data.unread+')':'');if(p.open)paint();if(seen&&items.some(x=>!x.read_at&&!seen.has(x.id)))chime();seen=new Set(items.map(x=>x.id))}catch(e){console.warn('Reseller notifications',e.message);if(p.open)list.textContent='Unable to load notifications. Try again.'}finally{busy=false}}b.onclick=()=>{paint();p.showModal();refresh()};mark.onclick=()=>refresh(true);setInterval(refresh,10000);refresh()})();</script></body>
+</body>
 </html>
