@@ -656,7 +656,7 @@ const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup'};
 function opMenu(){
  const groups=[
  ['Suppliers',['Suppliers']],
- ['Business',['Overview','Orders','Customers','Invites & Rewards','Reports']],
+ ['Business',['Overview','Orders','Customers','Invites & Rewards','Resellers','Reports']],
  ['Store',['Games','Game Packages','Order Fields','Promo Codes','Promotion Poster','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Costs']],
  ['Support',['AI Chats','Tickets','Refunds','Reviews','Email Delivery']],
  ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']]
@@ -677,7 +677,7 @@ function opMenu(){
 }
 function afUpdateConnection(){const el=$a('afConnection');if(el){el.textContent=navigator.onLine?'Online':'Offline';el.classList.toggle('offline',!navigator.onLine)}}
 window.addEventListener('online',afUpdateConnection);window.addEventListener('offline',afUpdateConnection);
-const afSearchSections=['Overview','Orders','AI Chats','Customers','Refunds','Tickets','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
+const afSearchSections=['Overview','Orders','AI Chats','Customers','Resellers','Refunds','Tickets','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
 function afOpenGlobalSearch(){if(!access.admin)return;closeAdminMenu();closeAlerts();const shade=$a('afGlobalShade'),input=$a('afGlobalInput');shade.hidden=false;input.value='';afRenderGlobalSearch();setTimeout(()=>input.focus(),30);if(!afOrdersReady&&!afOrdersLoading)loadOrders().then(()=>{if(!shade.hidden)afRenderGlobalSearch()}).catch(()=>{});}
 function afCloseGlobalSearch(){const shade=$a('afGlobalShade');if(shade)shade.hidden=true;}
 function afRenderGlobalSearch(){
@@ -755,7 +755,7 @@ async function resetCustomerMessage(i){
 }
 
 async function opsTab(t,focusId=""){
- if(t==='Promotion Poster'&&!access.admin)return;
+ if((t==='Promotion Poster'||t==='Resellers')&&!access.admin)return;
  if(panelKey==='AI Chats'&&t!=='AI Chats')afChatClearDraft();
  closeAdminMenu();
  ensureCustomerMessagesSection();
@@ -788,12 +788,33 @@ async function opsTab(t,focusId=""){
  if(t==='Website Notifications')return await showWebsiteNotifications();
  if(t==='Admin Panel Settings')return showAdminSettings();
  if(t==='Admin Activity'||t==='Login & Activity')return showAdminActivity();
+ if(t==='Resellers')return await afShowResellers();
  if(t==='Promotion Poster')return afShowPromotionPoster();
  if(t==='Special Offer Banner')return await showOfferSettings();
  if(t==='Security'){await securityPanel();if(jump&&panelKey===t)$a(jump)?.scrollIntoView();return}
  if(t==='Costs')return await showCosts();
  await showCollection(t)
  }catch(e){pl().textContent=e.message}
+}
+async function afResellerApi(action,data={}){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session)throw Error('Sign in again');
+ const response=await fetch(SUPABASE_URL+'/functions/v1/af-reseller',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action,data})});
+ const out=await response.json();if(!response.ok)throw Error(out.error||'Reseller request failed');return out;
+}
+async function afShowResellers(){
+ if(!access.admin)return;
+ const root=pl();root.textContent='Loading resellers…';
+ try{
+ const d=await afResellerApi('admin_list');if(panelKey!=='Resellers')return;
+ const pk=v=>'PKR '+Number(v||0).toLocaleString('en-PK',{maximumFractionDigits:2});
+ const row=s=>'<form class="box afResellerShop" data-user="'+esc(s.user_id)+'" style="margin:12px 0;padding:15px"><h3>'+esc(s.shop_name)+'</h3><p>'+esc(s.email)+' · '+esc(s.state)+' · Earned: '+pk(s.earned)+'</p><label>Promo code</label><select name="promo" '+(s.promo_id?'disabled':'')+'><option value="">Select existing promo</option>'+d.promos.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.promo_id?'selected':'')+'>'+esc(p.code)+' ('+esc(p.percent)+'% discount'+(p.active?'':', inactive')+')</option>').join('')+'</select><label>Commission %</label><input name="rate" type="number" min="0" max="100" step=".01" required value="'+esc(s.rate??3)+'"><label>Minimum settlement request (PKR)</label><input name="minimum" type="number" min=".01" step=".01" required value="'+esc(s.min_request)+'"><label>Access status</label><select name="state">'+['pending','active','suspended'].map(v=>'<option '+(v===s.state?'selected':'')+'>'+v+'</option>').join('')+'</select><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="submit">Save shop settings</button></div><small class="afResellerResult" aria-live="polite"></small></form>';
+ const request=q=>'<div class="box" style="padding:12px;margin:8px 0"><b>'+esc(q.shop_name)+'</b><p>'+pk(q.amount)+' · '+esc(q.status)+' · '+esc(new Date(q.created_at).toLocaleDateString('en-PK',{timeZone:'Asia/Karachi'}))+'</p>'+((q.status==='pending'?['approved','rejected']:q.status==='approved'?['recorded','rejected']:[]).map(st=>'<button class="btn afResellerDecision" style="margin:3px" data-id="'+esc(q.id)+'" data-status="'+st+'">'+(st==='recorded'?'Record settlement':st==='approved'?'Approve':'Reject')+'</button>').join(''))+'</div>';
+ root.innerHTML='<div class="box" style="padding:16px"><h2>Reseller management</h2><p>Approve shops, assign existing promo codes, and configure commission rates and weekly settlement minimums. No automatic payments.</p><a class="btn" href="./reseller.html" target="_blank" rel="noopener">Open Reseller Panel</a> <button class="btn" id="afResellerRefresh">Refresh</button><p>Applications: '+d.shops.length+' · Active: '+d.shops.filter(s=>s.state==='active').length+'</p></div><h3>Registered shops</h3>'+(d.shops.map(row).join('')||'<p>No shop applications yet.</p>')+'<h3>Settlement request records</h3>'+(d.requests.map(request).join('')||'<p>No requests yet.</p>')+'<p id="afResellerNotice" role="status"></p>';
+ root.querySelector('#afResellerRefresh').onclick=afShowResellers;
+ root.querySelectorAll('.afResellerShop').forEach(form=>form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button'),note=form.querySelector('.afResellerResult');b.disabled=true;try{await afResellerApi('admin_config',{user_id:form.dataset.user,promo_id:form.elements.promo.value,rate:Number(form.elements.rate.value),minimum:Number(form.elements.minimum.value),state:form.elements.state.value});await afShowResellers()}catch(err){note.textContent=err.message;b.disabled=false}});
+ root.querySelectorAll('.afResellerDecision').forEach(b=>b.onclick=async()=>{if(!confirm('Update settlement record to '+b.dataset.status+'? This does not send money.'))return;b.disabled=true;try{await afResellerApi('admin_request',{id:b.dataset.id,status:b.dataset.status});await afShowResellers()}catch(err){root.querySelector('#afResellerNotice').textContent=err.message;b.disabled=false}});
+ }catch(e){if(panelKey==='Resellers')root.textContent=e.message}
 }
 function afShowPromotionPoster(){
   if(!access.admin)return;
