@@ -265,7 +265,7 @@ html{min-width:0;min-height:100%;-webkit-text-size-adjust:100%}body{min-height:1
 @media(min-width:1060px){main.wrap.dashboard{width:calc(100% - 252px);margin-left:252px;margin-right:0;padding-inline:clamp(12px,2vw,28px)}body:has(#afV4Sidebar[hidden]) main.wrap.dashboard{width:100%;margin-left:0}}
 @media(max-width:1059px){main.wrap.dashboard{width:100%;max-width:none;margin-inline:0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.nav{min-height:60px}.brand{font-size:clamp(15px,4vw,22px)}.navRight{gap:5px}.adminName{max-width:110px}.dashboard{padding-top:14px}.dashboard .box,.dashboard .order{max-width:100%}.afSettingsGrid{grid-template-columns:minmax(0,1fr)}#ops .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.afRoyalServices{grid-template-columns:repeat(2,minmax(0,1fr))}.afWebBottom{padding-bottom:calc(6px + env(safe-area-inset-bottom))}}
-</style></head>
+</style><style id="afMenuFix">.afNavGroup>summary>span:first-child{display:grid;place-items:center;flex:0 0 24px}.afNavGroup>summary svg{width:22px;height:22px}.afNavGroup>summary strong{min-width:0;overflow-wrap:normal}.afNavGroup>summary small{flex:none}.afNavChevron{flex:none} @media(max-width:1059px){#afV4Sidebar{display:none!important}#adminMenu #opNav{grid-template-columns:minmax(0,1fr)!important}body:not(.staffOnly):not(.afNativeShell) #adminMenu{width:calc(100% - 24px);max-width:460px;max-height:calc(100dvh - 110px);right:12px}} </style></head>
 <body>
 <div id="loginView" class="login">
   <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
@@ -684,12 +684,12 @@ const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'revie
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup'};
 function opMenu(){
  const groups=[
- ['Suppliers','🚚',['Suppliers']],
- ['Business Management','▥',['Overview','Orders','Customers','Invites & Rewards','Resellers','Reports','Costs']],
- ['Games & Packages','🎮',['Games','Game Packages','Order Fields']],
- ['Store Management','▣',['Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications']],
- ['Customer Support','◉',['AI Chats','Customer Messages','Tickets','Refunds','Reviews','Email Delivery']],
- ['Settings & Security','⚙',['Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']]
+ ['Suppliers',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M1 5h14v12H1z M15 9h4l4 4v4h-8'/><circle cx='5' cy='19' r='2'/><circle cx='19' cy='19' r='2'/></svg>",['Suppliers']],
+ ['Business Management',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M7 17v-4m5 4V7m5 10v-7'/></svg>",['Overview','Orders','Customers','Invites & Rewards','Resellers','Reports','Costs']],
+ ['Games & Packages',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M6 7h12c3 0 5 8 4 10s-4 1-6-2H8c-2 3-5 4-6 2S3 7 6 7Z M7 10v4m-2-2h4m7-1h.01m3 2h.01'/></svg>",['Games','Game Packages','Order Fields']],
+ ['Store Management',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 9l2-6h14l2 6v3H3z M5 12v9h14v-9 M9 21v-6h6v6'/></svg>",['Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications']],
+ ['Customer Support',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 13v-2a9 9 0 0 1 18 0v2 M3 13h4v6H3z M17 13h4v6h-4z M19 19q0 3-7 3'/></svg>",['AI Chats','Customer Messages','Tickets','Refunds','Reviews','Email Delivery']],
+ ['Settings & Security',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2l9 4v6c0 5-5 9-9 10-4-1-9-5-9-10V6z M8 12l3 3 5-6'/></svg>",['Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']]
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
  const makeNav=(compact)=>groups.map(([name,icon,items])=>{
