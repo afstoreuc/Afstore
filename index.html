@@ -720,6 +720,22 @@ body.light #afTrackingDenied .afErrorSymbol{background:#fff0ee;color:#a52832;bor
 <style id="afCustomerPopupGold">
 :is(.receiptPoster,.af-reject-card,.successPoster,.afAccountBox,.afRefundBox,.af-pubg-confirm-card,#checkoutModal .modalBox,#cartOverlay .drawer,#updatesDialog,#resetDialog,#paymentChoiceDialog,#idPicker){--af-pop-glow:rgba(246,189,37,.16);--af-pop-ribbon:rgba(246,189,37,.28);background-image:radial-gradient(ellipse at 100% 0%,var(--af-pop-glow),transparent 48%),linear-gradient(145deg,transparent 4%,var(--af-pop-ribbon) 5%,transparent 9%,transparent 91%,var(--af-pop-ribbon) 95%,transparent 99%),var(--af-popup-art,linear-gradient(transparent,transparent));background-size:100% 100%,100% 100%,100% 100%;background-repeat:no-repeat;border-color:#b68a32}
 .light :is(.receiptPoster,.af-reject-card,.successPoster,.afAccountBox,.afRefundBox,.af-pubg-confirm-card,#checkoutModal .modalBox,#cartOverlay .drawer,#updatesDialog,#resetDialog,#paymentChoiceDialog,#idPicker){--af-pop-glow:rgba(255,220,115,.35);--af-pop-ribbon:rgba(196,143,26,.22)}
+</style><style id="afReceiptRefinement">
+#receiptPoster,#afRejectCard{--af-receipt-edge:#d3a64c;border:1px solid var(--af-receipt-edge);border-radius:18px;box-shadow:inset 0 0 0 4px #d3a64c18;background-size:100% 100%,100% 100%,100% 100%,32% auto,32% auto,26% auto,26% auto!important;--af-popup-veil:rgba(12,11,9,.94)!important}
+.light #receiptPoster,.light #afRejectCard{--af-popup-veil:rgba(255,250,239,.94)!important;background-color:#fffaf0}
+#receiptPoster .receiptTop{align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #c9a34e66}
+#receiptPoster .receiptBrand{display:flex;align-items:center;gap:8px;letter-spacing:.6px}
+#receiptPoster .receiptBrand:before{content:'';display:block;width:36px;height:36px;flex:none;background:url('./favicon-96x96.png') center/contain no-repeat}
+#receiptPoster .receiptNoBox{border:1px solid #c9a34e88;border-radius:12px;padding:8px}
+#receiptPoster .receiptTitle{margin:18px 0 14px}
+#receiptPoster .receiptInfoBox,#receiptPoster .receiptTotals{border-radius:12px;border-color:#c9a34e88}
+#receiptPoster .receiptSectionTitle{border-radius:10px;background:linear-gradient(110deg,#e5b64d,#ffe6a1);color:#392600}
+#receiptPoster .receiptFooter{border-top:1px solid #c9a34e88}
+#receiptWrap .receiptAction{border-radius:12px}
+#receiptWrap .receiptCloseAction{background:linear-gradient(135deg,#ffe39a,#dca31d);color:#211600;border-color:#c79526}
+#afRejectCard .af-reject-crown{font-size:0;width:64px;height:64px;margin:0 auto 8px;background:url('./favicon-96x96.png') center/contain no-repeat}
+#afRejectCard .af-reject-details,#afRejectCard .af-reject-reason,#afRejectCard .af-reject-note{border-radius:12px}
+@media(max-width:380px){#receiptPoster .receiptBrand:before{width:26px;height:26px}#receiptPoster .receiptTop{gap:5px}#receiptPoster .receiptNoBox{padding:5px}}
 </style></head>
 <body>
 <header><div class="wrap nav">
