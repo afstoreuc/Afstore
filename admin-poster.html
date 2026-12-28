@@ -14,7 +14,7 @@ html.reseller body{background:transparent}html.reseller main{padding:0}html.rese
 <body><main>
 <div class="screen"><h1>Promotion Poster</h1><p>Promo code, discount aur shop name change karein. Baqi poster locked hai.</p>
 <div class="controls"><label for="promo">PROMO CODE</label><input id="promo" type="text" maxlength="32" placeholder="Enter shop promo code" autocomplete="off" spellcheck="false" autocapitalize="characters"><label for="discount">DISCOUNT (%)</label><input id="discount" type="number" value="3" min="0" max="100" step="0.01" inputmode="decimal"><label for="shop">SHOP NAME</label><input id="shop" type="text" maxlength="60" placeholder="Enter shop name" autocomplete="off"><div class="buttons"><button id="save" disabled>Save PNG</button><button class="secondary" id="print" disabled>Print A4 / Save PDF</button></div><p class="note">Har shop ka naam, discount aur code set karke naya poster save karein.</p></div></div>
-<canvas id="poster" width="1024" height="1536" aria-label="AF TOP-UPS poster preview"></canvas>
+<canvas id="poster" width="1024" height="1680" aria-label="AF TOP-UPS poster preview"></canvas>
 </main>
 <script>
 const field=document.getElementById('promo'), discount=document.getElementById('discount'), shop=document.getElementById('shop'), canvas=document.getElementById('poster'), ctx=canvas.getContext('2d'), save=document.getElementById('save'), printBtn=document.getElementById('print');
@@ -57,7 +57,7 @@ function validDiscount(){
 }
 function draw(){
  if(!ready||!resellerReady)return;
- ctx.drawImage(original,0,0);
+ ctx.drawImage(original,0,0);ctx.save();ctx.fillStyle='#fffaf0';ctx.fillRect(0,1536,1024,144);ctx.fillStyle='#b88a24';ctx.fillRect(0,1536,1024,3);ctx.fillStyle='#fff';ctx.fillRect(32,1542,132,132);ctx.fillStyle='#000';"000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000011111110110101000011111110000 000010000010100001000010000010000 000010111010101101111010111010000 000010111010001001000010111010000 000010111010100000001010111010000 000010000010011110000010000010000 000011111110101010101011111110000 000000000000001101111000000000000 000010011111101100101100101110000 000001111000101100010101111100000 000010100010011111110011010010000 000010011001111000100001011110000 000011111111001010110010000010000 000010001101100000111100100100000 000011110110110110111110111110000 000010101100110100110101011010000 000010010010110011011111101100000 000000000000111110001000101100000 000011111110110100101010100010000 000010000010110101011000100110000 000010111010111110111111100000000 000010111010110111111010000110000 000010111010010101010100111110000 000010000010010100100001101110000 000011111110110010001100010010000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000".split(' ').forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')ctx.fillRect(32+x*4,1542+y*4,4,4)}));ctx.fillStyle='#17130b';ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='bold 32px Arial';ctx.fillText('Scan to visit AF TOP-UPS',190,1585);ctx.font='26px Arial';ctx.fillText('www.aftopups.com',190,1629);ctx.restore();
  const code=normalize(field.value), shopName=shop.value.trim();
  const percentage=validDiscount()?String(Number(discount.value))+'%':'—%';
  save.disabled=printBtn.disabled=!code||!shopName||!validDiscount();
