@@ -245,6 +245,15 @@ input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
 .afNavGroup[open] .afNavChevron{transform:rotate(180deg)}
 .afNavLinks{display:grid;grid-template-columns:1fr;gap:6px;padding:8px;border-top:1px solid var(--edge,#5c471e)}
 #opNav .afNavLinks button,#afV4Sidebar .afNavLinks button{width:100%;text-align:left;margin:0;white-space:normal}
+</style><style id="afRoyalTheme">
+:root{--royal-base:#080808;--royal-ribbon:rgba(246,189,37,.28);--royal-glow:rgba(255,223,117,.12);--royal-card:#14120e}
+:root.day{--royal-base:#fffaf0;--royal-ribbon:rgba(217,155,19,.24);--royal-glow:rgba(255,223,117,.45);--royal-card:#fffdf8}
+body{background-color:var(--royal-base);background-image:radial-gradient(ellipse at 100% 0%,var(--royal-glow),transparent 42%),radial-gradient(ellipse at 0% 100%,var(--royal-glow),transparent 45%),linear-gradient(145deg,transparent 0 5%,var(--royal-ribbon) 5.2%,transparent 7%,transparent 91%,var(--royal-ribbon) 93%,transparent 96%);background-attachment:fixed;min-height:100vh}
+.top,.stat,.order,.box{border-color:var(--line);box-shadow:0 5px 20px #0000000d}
+.afRoyalServices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--royal-card)}
+.afRoyalServices a{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:12px 4px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-size:12px;font-weight:750;background:linear-gradient(145deg,var(--royal-glow),transparent)}
+.afRoyalServices b{color:var(--gold2);font-size:19px}.afRoyalServices small{font-weight:500}
+@media(max-width:520px){.afRoyalServices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <div id="loginView" class="login">
