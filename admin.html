@@ -1415,22 +1415,43 @@ function afSupplierEditFields(r){
 async function afShowCheckoutPaymentControls(){
  if(!access.admin||panelKey!=='Payments')return;
  const host=document.createElement('div');host.className='box';host.id='afCheckoutPaymentControls';
- host.innerHTML='<h2>Payment Type</h2><p class="sub">Manage checkout payment options independently. Existing account details, QR codes and screenshot settings are unchanged.</p><p class="sub">Loading payment settings…</p>';
+ host.innerHTML='<h2>Payment Type</h2><p class="sub">Manage checkout payment options independently.</p><p class="sub">Loading payment settings…</p>';
  pl().prepend(host);
  try{
-  const config=await checked(db.from('af_design').select('manual_checkout_enabled,automatic_checkout_preview').eq('id',1).single());
+  const config=await checked(db.from('af_design').select('manual_checkout_enabled,automatic_checkout_preview,automatic_gateway_approval_reported').eq('id',1).single());
   if(!host.isConnected||panelKey!=='Payments'||!access.admin)return;
-  host.innerHTML='<h2>Payment Type</h2><p class="sub">Manage payment types for new checkouts. Individual manual methods are managed below.</p><div class="miniRow"><div><b>Manual Payment</b><small>Existing QR, account number and screenshot flow</small></div><button type="button" class="btn '+(config.manual_checkout_enabled?'primary':'')+'" data-af-pay-setting="manual_checkout_enabled" aria-pressed="'+config.manual_checkout_enabled+'">'+(config.manual_checkout_enabled?'ON':'OFF')+'</button></div><div class="miniRow"><div><b>Automatic Payment</b><small>Show coming-soon option in the checkout</small></div><button type="button" class="btn '+(config.automatic_checkout_preview?'primary':'')+'" data-af-pay-setting="automatic_checkout_preview" aria-pressed="'+config.automatic_checkout_preview+'">'+(config.automatic_checkout_preview?'ON':'OFF')+'</button></div><p class="sub">Live automatic payments: Pending gateway approval. The sandbox cannot accept real payments; enabling the option only displays Coming Soon.</p>';
+  const row=(title,description,field,onLabel='ON',offLabel='OFF')=>{
+   const active=config[field]===true;
+   return '<div class="miniRow"><div><b>'+esc(title)+'</b><small>'+esc(description)+'</small></div><button type="button" class="btn '+(active?'primary':'')+'" data-af-pay-setting="'+field+'" aria-pressed="'+active+'">'+esc(active?onLabel:offLabel)+'</button></div>';
+  };
+  host.innerHTML='<h2>Payment Type</h2><p class="sub">Manage payment types for new checkouts. Individual manual methods are managed below.</p>'+
+  row('Manual Payment','Existing QR, account number and screenshot flow','manual_checkout_enabled')+
+  row('Automatic Payment','Show / hide the automatic payment option','automatic_checkout_preview')+
+  row('Gateway Approval Status','Mark Approved only after receiving RapidGateway confirmation','automatic_gateway_approval_reported','Approved','Pending')+
+  '<div class="miniRow"><div><b>Live Payment Activation</b><small id="afGatewayActivationHelp"></small></div><button type="button" class="btn" disabled>Locked</button></div><p class="sub">The sandbox cannot accept real payments. Reporting approval changes the customer status only; production API and signed payment verification must be connected and tested before live activation can be unlocked.</p>';
+  const paintApproval=()=>{
+   const approval=config.automatic_gateway_approval_reported===true;
+   const target=host.querySelector('#afGatewayActivationHelp');
+   if(target)target.textContent=approval?'Approval marked received · Customer sees Activation Pending':'Awaiting gateway approval · Customer sees Coming Soon';
+  };
+  paintApproval();
   host.querySelectorAll('[data-af-pay-setting]').forEach(btn=>btn.onclick=async()=>{
    if(!access.admin||panelKey!=='Payments')return;
-   const field=btn.dataset.afPaySetting,next=btn.getAttribute('aria-pressed')!=='true';
-   if(field==='manual_checkout_enabled'&&!next&&!await confirm('Turn Manual Payment OFF for new checkouts? Automatic Payment is not live. Customers will not be able to place paid orders until you enable Manual Payment again. Existing orders are not affected.'))return;
-   btn.disabled=true;
+   const field=btn.dataset.afPaySetting;
+   if(!['manual_checkout_enabled','automatic_checkout_preview','automatic_gateway_approval_reported'].includes(field))return;
+   const next=btn.getAttribute('aria-pressed')!=='true';
+   // Block overlapping saves from this panel while awaiting confirmation and persistence.
+   const controls=[...host.querySelectorAll('[data-af-pay-setting]')];controls.forEach(el=>el.disabled=true);
    try{
+    if(field==='manual_checkout_enabled'&&!next&&!await confirm('Turn Manual Payment OFF for new checkouts? Automatic Payment is not live. Customers will not be able to place paid orders until you enable Manual Payment again. Existing orders are not affected.'))return;
+    if(field==='automatic_gateway_approval_reported'&&!await confirm(next?'Have you received official RapidGateway approval? This will replace Coming Soon with Activation Pending. Real payments remain locked until production integration is verified.':'Set gateway approval status back to Pending? Customers will see Coming Soon.'))return;
+    if(!access.admin||panelKey!=='Payments'||!host.isConnected)return;
     const saved=await checked(db.from('af_design').update({[field]:next}).eq('id',1).select(field).single());
-    const active=saved[field]===true;btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('primary',active);btn.textContent=active?'ON':'OFF';
-    await alert('Payment option updated. Changes apply to new checkouts.');
-   }catch(error){await alert('Payment settings could not be saved: '+error.message)}finally{btn.disabled=false}
+    const active=saved[field]===true;config[field]=active;
+    btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('primary',active);btn.textContent=field==='automatic_gateway_approval_reported'?(active?'Approved':'Pending'):(active?'ON':'OFF');
+    paintApproval();
+    await alert(field==='automatic_gateway_approval_reported'?(active?'Approval status saved. Live payments remain locked pending production setup.':'Gateway status returned to Pending.'):'Payment option updated. Changes apply to new checkouts.');
+   }catch(error){await alert('Payment settings could not be saved: '+error.message)}finally{controls.forEach(el=>el.disabled=false)}
   });
  }catch(error){if(host.isConnected)host.innerHTML='<h2>Payment Type</h2><p class="sub">Payment settings could not be loaded. Existing manual methods remain available.</p>'}
 }
