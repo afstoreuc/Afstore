@@ -1827,7 +1827,7 @@ function renderCheckoutPackSummary(){
  box.replaceChildren();
  const title=document.createElement('div');title.className='checkoutPackTitle';
  const label=document.createElement('span');label.textContent='Selected Package';
- const hint=document.createElement('small');hint.textContent='Quantity';
+ const hint=document.createElement('small');const units=cart.map(x=>String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?)\b/i));hint.textContent=units.every(m=>m&&m[2].toUpperCase()==='UC')?'Total UC':units.every(m=>m&&/^diamond/i.test(m[2]))?'Total Diamonds':'';
  title.append(label,hint);box.append(title);
  const rows=document.createElement('div');rows.className='checkoutPackRows';
  for(const x of cart){
@@ -1840,7 +1840,7 @@ function renderCheckoutPackSummary(){
   const s=document.createElement('small');s.textContent=money(x.price)+' each · '+money(x.price*x.qty);
   info.append(b,s);
   const qty=document.createElement('div');qty.className='checkoutQty';
-  const count=document.createElement('span');count.textContent=String(x.qty);
+  const count=document.createElement('span');const unit=String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?)\b/i);count.textContent=unit?(Number(unit[1].replace(/,/g,''))*Number(x.qty||1)).toLocaleString('en-PK')+' '+unit[2]:'';
   qty.append(count);row.append(info,qty);rows.append(row);
  }
  box.append(rows);
@@ -1848,26 +1848,6 @@ function renderCheckoutPackSummary(){
  const totalLabel=document.createElement('span');totalLabel.textContent='Package Total';
  const totalValue=document.createElement('strong');totalValue.textContent=money(cartSubtotal());
  total.append(totalLabel,totalValue);box.append(total);
- const ucTotal=cart.reduce((sum,x)=>{
-   const match=String(x.label||x.name||'').match(/(\d[\d,]*)\s*UC\b/i);
-   return sum+(match?Number(String(match[1]).replace(/,/g,''))*Number(x.qty||1):0);
- },0);
- if(ucTotal){
-   const ucRow=document.createElement('div');ucRow.className='checkoutUcTotal';
-   const ucLabel=document.createElement('span');ucLabel.textContent='UC Total';
-   const ucValue=document.createElement('strong');ucValue.textContent=ucTotal.toLocaleString('en-PK')+' UC';
-   ucRow.append(ucLabel,ucValue);box.append(ucRow);
- }
- const diamondTotal=cart.reduce((sum,x)=>{
-   const match=String(x.label||x.name||'').match(/(\d[\d,]*)\s*Diamonds?\b/i);
-   return sum+(match?Number(String(match[1]).replace(/,/g,''))*Number(x.qty||1):0);
- },0);
- if(diamondTotal){
-   const diamondRow=document.createElement('div');diamondRow.className='checkoutDiamondTotal';
-   const diamondLabel=document.createElement('span');diamondLabel.textContent='Diamond Total';
-   const diamondValue=document.createElement('strong');diamondValue.textContent=diamondTotal.toLocaleString('en-PK')+' Diamonds';
-   diamondRow.append(diamondLabel,diamondValue);box.append(diamondRow);
- }
  const discount=cartBaseDiscount();
  const discountRow=document.createElement('div');discountRow.className='checkoutSummaryDiscount';
  const discountLabel=document.createElement('span');discountLabel.textContent='Discount Amount';
