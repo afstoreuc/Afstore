@@ -1412,12 +1412,35 @@ function afSupplierEditFields(r){
  }).join('')+'</div><label>Notes<textarea name="supplier_notes" rows="3" placeholder="Optional notes">'+esc(p.notes)+'</textarea></label></fieldset>';
 }
 
+async function afShowCheckoutPaymentControls(){
+ if(!access.admin||panelKey!=='Payments')return;
+ const host=document.createElement('div');host.className='box';host.id='afCheckoutPaymentControls';
+ host.innerHTML='<h2>Payment Type</h2><p class="sub">Manage checkout payment options independently. Existing account details, QR codes and screenshot settings are unchanged.</p><p class="sub">Loading payment settings…</p>';
+ pl().prepend(host);
+ try{
+  const config=await checked(db.from('af_design').select('manual_checkout_enabled,automatic_checkout_preview').eq('id',1).single());
+  if(!host.isConnected||panelKey!=='Payments'||!access.admin)return;
+  host.innerHTML='<h2>Payment Type</h2><p class="sub">Manage payment types for new checkouts. Individual manual methods are managed below.</p><div class="miniRow"><div><b>Manual Payment</b><small>Existing QR, account number and screenshot flow</small></div><button type="button" class="btn '+(config.manual_checkout_enabled?'primary':'')+'" data-af-pay-setting="manual_checkout_enabled" aria-pressed="'+config.manual_checkout_enabled+'">'+(config.manual_checkout_enabled?'ON':'OFF')+'</button></div><div class="miniRow"><div><b>Automatic Payment</b><small>Show coming-soon option in the checkout</small></div><button type="button" class="btn '+(config.automatic_checkout_preview?'primary':'')+'" data-af-pay-setting="automatic_checkout_preview" aria-pressed="'+config.automatic_checkout_preview+'">'+(config.automatic_checkout_preview?'ON':'OFF')+'</button></div><p class="sub">Live automatic payments: Pending gateway approval. The sandbox cannot accept real payments; enabling the option only displays Coming Soon.</p>';
+  host.querySelectorAll('[data-af-pay-setting]').forEach(btn=>btn.onclick=async()=>{
+   if(!access.admin||panelKey!=='Payments')return;
+   const field=btn.dataset.afPaySetting,next=btn.getAttribute('aria-pressed')!=='true';
+   if(field==='manual_checkout_enabled'&&!next&&!await confirm('Turn Manual Payment OFF for new checkouts? Automatic Payment is not live. Customers will not be able to place paid orders until you enable Manual Payment again. Existing orders are not affected.'))return;
+   btn.disabled=true;
+   try{
+    const saved=await checked(db.from('af_design').update({[field]:next}).eq('id',1).select(field).single());
+    const active=saved[field]===true;btn.setAttribute('aria-pressed',String(active));btn.classList.toggle('primary',active);btn.textContent=active?'ON':'OFF';
+    await alert('Payment option updated. Changes apply to new checkouts.');
+   }catch(error){await alert('Payment settings could not be saved: '+error.message)}finally{btn.disabled=false}
+  });
+ }catch(error){if(host.isConnected)host.innerHTML='<h2>Payment Type</h2><p class="sub">Payment settings could not be loaded. Existing manual methods remain available.</p>'}
+}
 async function showCollection(t){
  const [table,key]=collections[t];const rows=await checked(db.from(table).select('*').order(t==='Suppliers'?'name':t==='Design'?'id':'sort'));
  if(panelKey!==t)return;collRows=rows;
  if(t==='Suppliers'){afSetSupplierRows(rows,false);if(!gameList.length)await refreshGames();if(panelKey!==t)return;}
  if(t==='Design')return editRecord(0);
  pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Assign games and edit the website link. Order cards will open the selected supplier. Balances and purchase costs remain manual.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF')+' · Logo '+(r.logo&&r.logo_enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small>'+(t==='Suppliers'?afSupplierLink(r):'')+'</div>'+button(t==='Suppliers'?'Edit supplier':'Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
+ if(t==='Payments')await afShowCheckoutPaymentControls();
 }
 function editRecord(i){
  const t=panelKey,[table,key,spec]=collections[t],old=collRows[i],r=old||{sort:10,mode:'soon',currency:'PKR',balance:0,minimum:0,eta:'5–10 min'};
