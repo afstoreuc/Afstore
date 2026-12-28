@@ -254,6 +254,12 @@ body{background-color:var(--royal-base);background-image:radial-gradient(ellipse
 .afRoyalServices a{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:5px;padding:12px 4px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-size:12px;font-weight:750;background:linear-gradient(145deg,var(--royal-glow),transparent)}
 .afRoyalServices b{color:var(--gold2);font-size:19px}.afRoyalServices small{font-weight:500}
 @media(max-width:520px){.afRoyalServices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><style id="afRoyalArtwork">
+.afRoyalHero{position:relative;min-height:150px;display:flex;align-items:center;padding:22px;border:1px solid #b88a30;border-radius:16px;overflow:hidden;background:#15110a url('./af-media/af-banner-dark.webp?v=matched') center/cover no-repeat;margin:12px 0;color:#fff;box-shadow:0 8px 24px #0002}
+.afRoyalHero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#080808e8,#08080880 50%,transparent)}
+.afRoyalHero div{position:relative;max-width:65%}.afRoyalHero strong{display:block;font-size:clamp(20px,4vw,32px);color:#ffdf75;font-weight:900}.afRoyalHero small{color:#fff;line-height:1.5}
+.afRoyalServices a{padding:0 0 9px;overflow:hidden;min-width:0}.afRoyalServices img{width:100%;height:clamp(70px,12vw,130px);object-fit:cover;display:block}.afRoyalServices a:focus-visible{outline:2px solid #d99b13}.afRoyalServices a:hover{border-color:#d99b13}.afRoyalServices small{padding:0 4px}
+@media(max-width:520px){.afRoyalHero{min-height:120px;padding:14px}.afRoyalHero div{max-width:75%}}
 </style></head>
 <body>
 <div id="loginView" class="login">
@@ -776,6 +782,7 @@ async function resetCustomerMessage(i){
  catch(e){alert('Message reset nahi hua: '+e.message)}
 }
 
+async function afRoyalFillServices(root,client){if(!root||!client)return;try{const {data,error}=await client.from('af_games').select('game,title,poster,mode').neq('mode','off').order('sort').order('title');if(error||!Array.isArray(data)||!root.isConnected)return;const grid=root.querySelector('.afRoyalServices');if(!grid)return;grid.replaceChildren();for(const g of data){const a=document.createElement('a');a.href='https://www.aftopups.com/';a.target='_blank';a.rel='noopener';const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=g.poster?(g.poster.startsWith('af-media/')?g.poster:client.storage.from('af-community-media').getPublicUrl(g.poster).data.publicUrl):'./favicon-96x96.png';img.onerror=()=>{img.onerror=null;img.src='./favicon-96x96.png'};const title=document.createElement('span');title.textContent=g.title||g.game;const note=document.createElement('small');note.textContent=g.mode==='live'?({'PUBG Mobile':'UC','Free Fire':'Diamonds','Yalla Ludo':'Gold','Ludo King':'Coins'}[g.game]||'Top-up'):g.mode==='soon'?'Coming soon':'Maintenance';a.append(img,title,note);grid.append(a)}}catch(e){console.warn('Service artwork unavailable')}}
 async function opsTab(t,focusId=""){
  if((t==='Promotion Poster'||t==='Resellers')&&!access.admin)return;
  if(panelKey==='AI Chats'&&t!=='AI Chats')afChatClearDraft();
@@ -800,7 +807,7 @@ async function opsTab(t,focusId=""){
  }
  pl().innerHTML='<small>Loading…</small>';
  try{
- if(t==='Overview'||t==='Reports'){await showReport(t);return}
+ if(t==='Overview'||t==='Reports'){await showReport(t);if(t==='Overview'&&panelKey===t&&access.admin){const royal=document.createElement('section');royal.innerHTML="<div class=\"afRoyalHero\"><div><strong>AF TOP-UPS</strong><small>Admin Dashboard · Manage your business</small></div></div><div class=\"afRoyalServices\" aria-label=\"Website services\"></div>";pl().prepend(royal);afRoyalFillServices(royal,supabaseClient)}return}
  if(t==='Refunds'){await showRefunds();return}
  if(t==='Invites & Rewards')return showFriendReport(focusId);
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
