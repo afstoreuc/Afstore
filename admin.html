@@ -235,7 +235,17 @@ select.afSelectSource:not([hidden]){position:absolute!important;width:1px!import
 input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
 @media(prefers-reduced-motion:reduce){.afSelectSheet[open]{animation:none}.afSelectTrigger{transition:none}}
 </style>
-</head>
+<style>
+#opNav,#afV4Sidebar{display:flex;flex-direction:column;gap:8px}
+#opNav .afNavGroup,#afV4Sidebar .afNavGroup{width:100%;min-width:0;margin:0;border:1px solid var(--edge,#5c471e);border-radius:12px;background:var(--cream,#17130b);color:var(--gold2);overflow:hidden}
+.afNavGroup>summary{display:flex;align-items:center;gap:10px;padding:13px 12px;cursor:pointer;list-style:none;font-size:14px;min-height:48px}
+.afNavGroup>summary::-webkit-details-marker{display:none}
+.afNavGroup>summary strong{flex:1;font-weight:800}
+.afNavGroup>summary small{opacity:.75}
+.afNavGroup[open] .afNavChevron{transform:rotate(180deg)}
+.afNavLinks{display:grid;grid-template-columns:1fr;gap:6px;padding:8px;border-top:1px solid var(--edge,#5c471e)}
+#opNav .afNavLinks button,#afV4Sidebar .afNavLinks button{width:100%;text-align:left;margin:0;white-space:normal}
+</style></head>
 <body>
 <div id="loginView" class="login">
   <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
@@ -267,8 +277,7 @@ input[type=checkbox],input[type=radio]{accent-color:var(--af-accent)}
         <progress id="adminUpload" hidden style="accent-color:#efb224;width:100%;height:10px" aria-label="DP uploading"></progress>
         <small id="dpNote" role="status"></small>
       </section>
-      <button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
-      <button type="button" class="btn" onclick="openAccountSettings()">🔐 Gmail / Password</button>
+
       
       <nav id="opNav" aria-label="Admin navigation"></nav>
       <input id="adminAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAdminAvatar()">
@@ -655,22 +664,26 @@ const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'revie
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup'};
 function opMenu(){
  const groups=[
- ['Suppliers',['Suppliers']],
- ['Business',['Overview','Orders','Customers','Invites & Rewards','Resellers','Reports']],
- ['Store',['Games','Game Packages','Order Fields','Promo Codes','Promotion Poster','Payments','Design','Customer Messages','Special Offer Banner','Website Notifications','Costs']],
- ['Support',['AI Chats','Tickets','Refunds','Reviews','Email Delivery']],
- ['Account',['Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']]
+ ['Suppliers','🚚',['Suppliers']],
+ ['Business Management','▥',['Overview','Orders','Customers','Invites & Rewards','Resellers','Reports','Costs']],
+ ['Games & Packages','🎮',['Games','Game Packages','Order Fields']],
+ ['Store Management','▣',['Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications']],
+ ['Customer Support','◉',['AI Chats','Customer Messages','Tickets','Refunds','Reviews','Email Delivery']],
+ ['Settings & Security','⚙',['Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']]
  ];
  const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
- const navHtml=groups.map(([name,items])=>{
- const links=items.filter(allowed).map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
- return links?'<b>'+name+'</b>'+links:''
+ const makeNav=(compact)=>groups.map(([name,icon,items])=>{
+ const visible=items.filter(t=>allowed(t)&&!(compact&&access.admin&&!window.AFNativePush&&['Overview','Orders','AI Chats'].includes(t)));
+ let links=visible.map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
+ if(name==='Settings & Security'&&access.admin&&compact)links+=button('Gmail / Password','closeAdminMenu();openAccountSettings()')+button('Appearance',"opsTab('Admin Panel Settings')");
+ return links?'<details class="afNavGroup" name="afNav'+(compact?'Mobile':'Desktop')+'"><summary><span>'+icon+'</span><strong>'+name+'</strong><small>'+ (visible.length+(name==='Settings & Security'&&access.admin&&compact?2:0))+'</small><span class="afNavChevron">⌄</span></summary><div class="afNavLinks">'+links+'</div></details>':''
  }).join('');
+ const navHtml=makeNav(true);
  $a('opNav').innerHTML=navHtml;
  // Browser admins use the bottom menu; attach it outside the sticky header so it can anchor to the viewport.
  const menu=$a('adminMenu'),menuToggle=$a('adminMenuToggle'),app=$a('appView');
  if(menu&&menuToggle&&app){if(access.admin&&!window.AFNativePush){if(menu.parentElement!==app)app.appendChild(menu)}else if(menu.parentElement!==menuToggle.parentElement){menuToggle.after(menu)}}
- const side=$a('afV4Sidebar');if(side){side.innerHTML=navHtml;side.hidden=!access.admin&&!access.report&&!access.tickets}
+ const side=$a('afV4Sidebar');if(side){side.innerHTML=makeNav(false);side.hidden=!access.admin&&!access.report&&!access.tickets}
  const bottom=$a('afWebBottom');if(bottom){bottom.hidden=!access.admin||!!window.AFNativePush;bottom.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===panelKey));const alertButton=$a('afWebAlerts');if(alertButton)alertButton.classList.toggle('active',!$a('alertList').classList.contains('hidden'))}
  const top=$a('afGlobalTop');if(top)top.hidden=!access.admin;
  afUpdateConnection();
