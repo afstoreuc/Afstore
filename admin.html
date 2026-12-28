@@ -2181,15 +2181,15 @@ let afNativeInstallation='';
 let afNativeRegisterBusy=false;
 async function afNativeRegister(token,installation,categories){
  if(!access.admin||!window.AFNativePush||afNativeRegisterBusy)return;
- afNativeRegisterBusy=true;afNativeInstallation=installation;
- try{const {data,error}=await db.functions.invoke('af-native-push',{body:{action:'subscribe',token,installation_id:installation,categories}});window.AFNativePush.postMessage(!error&&data?.ok&&data?.ready?'registered':'pending');}
+ afNativeRegisterBusy=true;afNativeInstallation=installation;window.afResellerNativeToken=token;
+ try{const {data,error}=await db.functions.invoke('af-native-push',{body:{action:'subscribe',token,installation_id:installation,categories}});window.AFNativePush.postMessage(!error&&data?.ok&&data?.ready?'registered':'pending');if(!error&&data?.ok){const enabled=localStorage.getItem('af-admin-reseller-push')!=='off';await db.rpc('af_reseller_push_register',{channel_name:'firebase',destination_value:token,key_data:{},enabled});}}
  catch(e){try{window.AFNativePush.postMessage('pending')}catch(_){}}
  finally{afNativeRegisterBusy=false}
 }
 async function afNativeUnregister(installation){
  if(!access.admin||!installation)return;
  try{await db.functions.invoke('af-native-push',{body:{action:'unsubscribe',installation_id:installation}})}catch(_){}
- if(afNativeInstallation===installation)afNativeInstallation='';
+ if(window.afResellerNativeToken){try{await db.rpc('af_reseller_push_register',{channel_name:'firebase',destination_value:window.afResellerNativeToken,key_data:{},enabled:false})}catch(_){}window.afResellerNativeToken='';}if(afNativeInstallation===installation)afNativeInstallation='';
 }
 async function logout(){if(window.AFNativePush){try{window.AFNativePush.postMessage('logout')}catch(_){}if(afNativeInstallation)await Promise.race([afNativeUnregister(afNativeInstallation),new Promise(r=>setTimeout(r,2500))]);}afChatClearDraft();if(adminNotifyTimer)clearInterval(adminNotifyTimer);if(phoneAlerts)await disableBackgroundAlerts();access={};stopOrderFeed();await supabaseClient.auth.signOut();location.reload()}
 function openAccountSettings(){
