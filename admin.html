@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AF TOP-UPS | ADMIN PANEL</title>
 <link rel="manifest" href="./admin.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=topups1">
@@ -260,6 +260,11 @@ body{background-color:var(--royal-base);background-image:radial-gradient(ellipse
 .afRoyalHero div{position:relative;max-width:65%}.afRoyalHero strong{display:block;font-size:clamp(20px,4vw,32px);color:#ffdf75;font-weight:900}.afRoyalHero small{color:#fff;line-height:1.5}
 .afRoyalServices a{padding:0 0 9px;overflow:hidden;min-width:0}.afRoyalServices img{width:100%;height:clamp(70px,12vw,130px);object-fit:cover;display:block}.afRoyalServices a:focus-visible{outline:2px solid #d99b13}.afRoyalServices a:hover{border-color:#d99b13}.afRoyalServices small{padding:0 4px}
 @media(max-width:520px){.afRoyalHero{min-height:120px;padding:14px}.afRoyalHero div{max-width:75%}}
+</style><style id="afAdminResponsiveFit">
+html{min-width:0;min-height:100%;-webkit-text-size-adjust:100%}body{min-height:100vh;min-height:100dvh;min-width:0}.wrap{width:100%;max-width:none;padding-inline:clamp(10px,2vw,28px)}.nav,.navRight,.dashboard,#ops,#opPanel,.box,.order,.stat,.afSettingsGroup{min-width:0}.nav{flex-wrap:wrap;gap:8px}.navRight{max-width:100%;flex-wrap:wrap}.dashboard{overflow-wrap:anywhere}.dashboard img,.dashboard canvas,.dashboard iframe{max-width:100%}.dashboard input,.dashboard select,.dashboard textarea,.afSelectTrigger{max-width:100%;min-width:0}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard .stat b{overflow-wrap:anywhere}.dashboard .scroll,.dashboard .tableWrap,.dashboard .tableScroll{max-width:100%;overflow-x:auto}.dashboard table{max-width:100%}.afWebBottom button{min-width:0;overflow-wrap:anywhere}.afRoyalServices{min-width:0}.afV4Sidebar{overscroll-behavior:contain}
+@media(min-width:1060px){main.wrap.dashboard{width:calc(100% - 252px);margin-left:252px;margin-right:0;padding-inline:clamp(12px,2vw,28px)}body:has(#afV4Sidebar[hidden]) main.wrap.dashboard{width:100%;margin-left:0}}
+@media(max-width:1059px){main.wrap.dashboard{width:100%;max-width:none;margin-inline:0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.nav{min-height:60px}.brand{font-size:clamp(15px,4vw,22px)}.navRight{gap:5px}.adminName{max-width:110px}.dashboard{padding-top:14px}.dashboard .box,.dashboard .order{max-width:100%}.afSettingsGrid{grid-template-columns:minmax(0,1fr)}#ops .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.afRoyalServices{grid-template-columns:repeat(2,minmax(0,1fr))}.afWebBottom{padding-bottom:calc(6px + env(safe-area-inset-bottom))}}
 </style></head>
 <body>
 <div id="loginView" class="login">
