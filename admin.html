@@ -654,7 +654,7 @@ async function launchPanel(){
   if(access.admin&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chat||'')){await opsTab('AI Chats');await openAiChatAdmin(chat);history.replaceState(null,'',location.pathname);return}
   if(access.admin&&links.get('tab')==='refunds'){await opsTab('Refunds');history.replaceState(null,'',location.pathname);return}
   let resumeTab='';if(access.admin&&window.AFNativePush&&links.has('refresh')){try{resumeTab=sessionStorage.getItem('af_native_refresh_tab')||'';sessionStorage.removeItem('af_native_refresh_tab')}catch{}}
-  opsTab(resumeTab&&afSearchSections.includes(resumeTab)?resumeTab:access.report?'Overview':'Tickets').catch(e=>console.warn('Panel section load:',e));
+  opsTab(resumeTab&&afSearchSections.includes(resumeTab)?resumeTab:access.report?'Overview':'Security').catch(e=>console.warn('Panel section load:',e));
  }catch(e){console.error('Admin panel launch:',e);showLogin(e?.message||'Admin panel load nahi ho saka.')}
 }
 async function refreshDirectory(){directory=await pageAll(()=>db.rpc('af_directory'));flags=await pageAll(()=>db.from('af_customer_flags').select('*').order('user_id'));staffList=await checked(db.from('af_staff').select('*'))}
@@ -686,9 +686,9 @@ function opMenu(){
  const groups=[
  ['Owner',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7l5 4 4-7 4 7 5-4-2 12H5z M5 21h14'/></svg>",['Overview','Reports','Suppliers','Costs','Games','Game Packages','Order Fields','Founder Profile','Design','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']],
  ['Reseller',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 9l2-6h14l2 6v3H3z M5 12v9h14v-9 M9 21v-6h6v6'/></svg>",['Resellers','Reseller Deposit Plans','Promo Codes','Promotion Poster']],
- ['Customer',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0 1 16 0v2z'/></svg>",['Orders','Customers','Invites & Rewards','Payments','Special Offer Banner','AI Chats','Customer Messages','Tickets','Refunds','Reviews','Email Delivery','Website Notifications']]
+ ['Customer',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0 1 16 0v2z'/></svg>",['Orders','Customers','Invites & Rewards','Payments','Special Offer Banner','AI Chats','Customer Messages','Refunds','Reviews','Email Delivery','Website Notifications']]
  ];
- const allowed=t=>access.admin||t==='Security'||(t==='Tickets'&&access.tickets)||(['Overview','Reports'].includes(t)&&access.report);
+ const allowed=t=>access.admin||t==='Security'||(['Overview','Reports'].includes(t)&&access.report);
  const makeNav=(compact)=>groups.map(([name,icon,items])=>{
  const visible=items.filter(allowed);
  let links=visible.map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
@@ -708,7 +708,7 @@ function opMenu(){
 }
 function afUpdateConnection(){const el=$a('afConnection');if(el){el.textContent=navigator.onLine?'Online':'Offline';el.classList.toggle('offline',!navigator.onLine)}}
 window.addEventListener('online',afUpdateConnection);window.addEventListener('offline',afUpdateConnection);
-const afSearchSections=['Overview','Orders','AI Chats','Customers','Resellers','Refunds','Tickets','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
+const afSearchSections=['Overview','Orders','AI Chats','Customers','Resellers','Refunds','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Founder Profile','Reseller Deposit Plans','Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
 function afOpenGlobalSearch(){if(!access.admin)return;closeAdminMenu();closeAlerts();const shade=$a('afGlobalShade'),input=$a('afGlobalInput');shade.hidden=false;input.value='';afRenderGlobalSearch();setTimeout(()=>input.focus(),30);if(!afOrdersReady&&!afOrdersLoading)loadOrders().then(()=>{if(!shade.hidden)afRenderGlobalSearch()}).catch(()=>{});}
 function afCloseGlobalSearch(){const shade=$a('afGlobalShade');if(shade)shade.hidden=true;}
 function afRenderGlobalSearch(){
@@ -787,6 +787,7 @@ async function resetCustomerMessage(i){
 
 async function afRoyalFillServices(root,client){if(!client||document.getElementById('afGameWatermarks'))return;try{const {data,error}=await client.from('af_games').select('game,title,poster,mode');if(error||!Array.isArray(data)||document.getElementById('afGameWatermarks'))return;const games=data.filter(g=>['pubgmobile','freefire','yallaludo','ludoking'].includes(String(g.game||g.title).toLowerCase().replace(/[^a-z]/g,''))&&g.poster);if(!games.length)return;const layer=document.createElement('div');layer.id='afGameWatermarks';layer.setAttribute('aria-hidden','true');for(let i=0;i<24;i++){const g=games[i%games.length];const img=document.createElement('img');img.alt='';img.src=g.poster.startsWith('af-media/')?g.poster:client.storage.from('af-community-media').getPublicUrl(g.poster).data.publicUrl;img.style.transform='rotate('+ (i%2?12:-12)+'deg)';img.onerror=()=>img.remove();layer.append(img)}document.body.prepend(layer)}catch(e){console.warn('Background artwork unavailable')}}
 async function opsTab(t,focusId=""){
+ if(t==='Tickets')return;
  if((t==='Promotion Poster'||t==='Resellers')&&!access.admin)return;
  if(panelKey==='AI Chats'&&t!=='AI Chats')afChatClearDraft();
  closeAdminMenu();
@@ -815,7 +816,6 @@ async function opsTab(t,focusId=""){
  if(t==='Invites & Rewards')return showFriendReport(focusId);
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
  if(t==='AI Chats')return await showAiChats();
- if(t==='Tickets')return await showTickets();
  if(t==='Email Delivery')return await showEmailDelivery();
  if(t==='Website Notifications')return await showWebsiteNotifications();
  if(t==='Admin Panel Settings')return showAdminSettings();
@@ -858,7 +858,7 @@ async function afOpenResellerSection(key){
  await opsTab('Resellers');
  if(panelKey!=='Resellers')return;
  if(key==='accounts'){const filter=$a('afShopFilter');if(filter){filter.value='pending';filter.dispatchEvent(new Event('change'))}}
- const ids={accounts:'afShopSection',withdrawals:'afWalletSection',deposits:'afResellerDepositVerification',payments:'afResellerPaymentMethods',gateway:'afResellerPaymentMethods'};
+ const ids={accounts:'afShopSection',withdrawals:'afWalletSection',deposits:'afResellerDepositVerification',payments:'afResellerPaymentMethods',gateway:'afResellerAutomaticGateway'};
  $a(ids[key])?.scrollIntoView({block:'start'});
 }
 async function afShowResellers(){
@@ -936,7 +936,7 @@ async function afShowResellers(){
   catch(err){note.textContent=err.message||'Unable to save payment method.';}
   finally{save.disabled=false;cancel.disabled=false;}
  };
- loadMethods();
+ await loadMethods();
 
  root.querySelectorAll('.afResellerShop').forEach(form=>form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type="submit"]'),note=form.querySelector('.afResellerResult');b.disabled=true;try{await afResellerApi('admin_config',{user_id:form.dataset.user,promo_id:form.elements.promo.value,rate:Number(form.elements.rate.value),customer_discount:Number(form.elements.customerDiscount.value),minimum:Number(form.elements.minimum.value),state:form.elements.state.value});await afShowResellers()}catch(err){note.textContent=err.message;b.disabled=false}});
  root.querySelectorAll('.afPhotoView').forEach(b=>b.onclick=async()=>{const form=b.closest('form'),note=form.querySelector('.afResellerResult');b.disabled=true;try{const out=await afResellerApi('admin_photo_url',{user_id:form.dataset.user});const preview=form.querySelector('.afPhotoPreview'),img=preview.querySelector('img');img.onload=()=>{const review=form.querySelector('.afPhotoReview');if(review)review.hidden=false;note.textContent='Review the storefront/signboard photo before making a decision.'};img.onerror=()=>{note.textContent='Photo could not be displayed. Reopen the photo.'};preview.hidden=false;img.src=out.url;note.textContent='Loading photo…'}catch(err){note.textContent=err.message}finally{b.disabled=false}});
@@ -2083,11 +2083,9 @@ async function setAiChatMode(id,mode){try{await aiChatCall({action:'mode',conver
 async function closeAiChat(id){if(!await confirm('Kya ye customer chat close karni hai?'))return;try{await aiChatCall({action:'close',conversation_id:id});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
 async function reopenAiChat(id){if(!await confirm('Kya ye customer chat dobara Re-open karni hai?'))return;try{await aiChatCall({action:'reopen',conversation_id:id});aiChatRenderedId=null;aiChatLastSig='';await renderAiAdminChat(id);await loadAiChatList()}catch(e){alert(e.message)}}
 
-async function showTickets(){
- const a=await checked(db.from('af_tickets').select('*').order('created_at',{ascending:false}));if(panelKey!=='Tickets')return;
- pl().innerHTML='<div class="box"><h2>Support tickets</h2><small>Each ticket has a unique reference. Replies appear in the customer account and trigger an email notification.</small>'+a.map(t=>'<form class="field box" onsubmit="ticketReply(event,\''+t.id+'\')"><b>'+esc(t.ref||'General')+' · '+(t.closed?'Closed':'Open')+'</b><small style="overflow-wrap:anywhere">'+esc('AF-TKT-'+t.id.replace(/-/g,'').toUpperCase())+'</small><small>'+stamp(t.created_at)+' · '+esc(directory.find(x=>x.uid===t.user_id)?.email||t.user_id)+'</small><p>'+esc(t.message)+'</p><label>Reply<textarea name="reply" maxlength="1500" required>'+esc(t.reply)+'</textarea></label><label class="check"><input type="checkbox" name="closed" '+(t.closed?'checked':'')+'>Close ticket</label><button class="btn primary">Save reply</button></form>').join('')+(a.length?'':'No tickets')+'</div>'
-}
-async function ticketReply(e,id){e.preventDefault();const f=e.target.elements,b=e.target.querySelector('button');if(b)b.disabled=true;try{await checked(db.from('af_tickets').update({reply:f.reply.value.trim(),closed:f.closed.checked}).eq('id',id).select('id').single());let msg='Reply saved.';try{const {data,error}=await supabaseClient.functions.invoke('af-mail-center',{body:{action:'ticket-reply',ticket_id:id}});msg+=error||!data?.ok?' Email notification failed.':data.skipped?' Email already sent or unavailable.':' Email accepted by provider.'}catch(_){msg+=' Email notification failed.'}await showTickets();alert(msg)}catch(err){alert(err.message)}finally{if(b)b.disabled=false}}
+async function showTickets(){return;}
+async function ticketReply(e,id){e?.preventDefault();return;}
+
 let mailFilter='all',mailRows=[];
 const mailCategories=[['all','All'],['rejection','Rejection'],['delivery','Delivered orders'],['payment_approved','Payment approved'],['admin_order','New order alerts'],['other','Other']];
 function mailKind(subject){const s=String(subject||'').toLowerCase();return s.includes('rejected')?'rejection':s.includes('payment verified')||s.includes('payment approved')?'payment_approved':s.includes('delivered')?'delivery':'other'}
@@ -2132,10 +2130,10 @@ async function securityPanel(){
  if(!access.admin)return;
  await refreshDirectory();
  if(panelKey!=='Security')return;
- pl().insertAdjacentHTML('beforeend','<div class="box" id="staffAccess"><h3>Staff access</h3><small>Choose an existing confirmed account. Staff can use the same Admin link. Payment approval stays with admins.</small><form class="field" id="staffForm"><select name="uid" required>'+opt('','Select account')+directory.filter(u=>!u.is_owner).map(u=>opt(u.uid,u.email)).join('')+'</select>'+['active','tickets','report'].map(k=>'<label class="check"><input type="checkbox" name="'+k+'">'+k+'</label>').join('')+'<button class="btn primary">Save permissions</button></form>'+staffList.filter(s=>s.active).map(s=>'<small>'+esc(directory.find(u=>u.uid===s.user_id)?.email||s.user_id)+' · '+[s.tickets?'Tickets':'',s.report?'Reports':''].join(' ')+'</small>').join('')+'</div><div class="box" id="dataBackup"><h3>Business data backup</h3><small>JSON · Store tables and file references. Does not include login credentials or uploaded file contents. Keep this download private.</small>'+button('Download backup','backupData()')+'</div><div class="box" id="activityLog"><h3>Admin Activity</h3><small>Recorded login and business changes.</small>'+button('Open Activity Log',"opsTab('Admin Activity')")+'</div>');
+ pl().insertAdjacentHTML('beforeend','<div class="box" id="staffAccess"><h3>Staff access</h3><small>Choose an existing confirmed account. Staff can use the same Admin link. Payment approval stays with admins.</small><form class="field" id="staffForm"><select name="uid" required>'+opt('','Select account')+directory.filter(u=>!u.is_owner).map(u=>opt(u.uid,u.email)).join('')+'</select>'+['active','report'].map(k=>'<label class="check"><input type="checkbox" name="'+k+'">'+k+'</label>').join('')+'<button class="btn primary">Save permissions</button></form>'+staffList.filter(s=>s.active).map(s=>'<small>'+esc(directory.find(u=>u.uid===s.user_id)?.email||s.user_id)+' · '+[s.report?'Reports':''].join(' ')+'</small>').join('')+'</div><div class="box" id="dataBackup"><h3>Business data backup</h3><small>JSON · Store tables and file references. Does not include login credentials or uploaded file contents. Keep this download private.</small>'+button('Download backup','backupData()')+'</div><div class="box" id="activityLog"><h3>Admin Activity</h3><small>Recorded login and business changes.</small>'+button('Open Activity Log',"opsTab('Admin Activity')")+'</div>');
  const form=$a('staffForm'),f=form.elements;
- f.uid.onchange=()=>{const row=staffList.find(x=>x.user_id===f.uid.value);for(const k of ['active','tickets','report'])f[k].checked=!!row?.[k]};
- form.onsubmit=async e=>{e.preventDefault();const row={user_id:f.uid.value,active:f.active.checked,tickets:f.tickets.checked,report:f.report.checked};if(!await confirm('Change staff access for '+f.uid.selectedOptions[0].textContent+'?'))return;try{await checked(db.from('af_staff').upsert(row));await securityPanel()}catch(err){alert(err.message)}}
+ f.uid.onchange=()=>{const row=staffList.find(x=>x.user_id===f.uid.value);for(const k of ['active','report'])f[k].checked=!!row?.[k]};
+ form.onsubmit=async e=>{e.preventDefault();const row={user_id:f.uid.value,active:f.active.checked,tickets:false,report:f.report.checked};if(!await confirm('Change staff access for '+f.uid.selectedOptions[0].textContent+'?'))return;try{await checked(db.from('af_staff').upsert(row));await securityPanel()}catch(err){alert(err.message)}}
 }
 let afActivityPage=0,afActivityRequest=0,afActivitySearchTimer=null;
 const afActivityPageSize=30;
