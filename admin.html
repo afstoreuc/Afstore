@@ -882,7 +882,14 @@ async function afShowResellers(){
    const out=await afResellerApi('admin_payment_settings');
    if(!Array.isArray(out.methods))throw Error('Invalid payment methods response');
    list.replaceChildren();
-   if(!out.methods.length)list.textContent='No saved payment methods.';
+   if(typeof out.modes?.manual_enabled!=='boolean')throw Error('Payment mode unavailable');
+   const master=document.createElement('div');master.style.cssText='border:1px solid #b89b5366;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:8px';
+   const masterTitle=document.createElement('strong');masterTitle.textContent='Manual Payments · '+(out.modes.manual_enabled?'ON':'OFF');
+   const masterInfo=document.createElement('div');masterInfo.textContent='Master setting for reseller deposits only. Individual account settings are preserved.';
+   const masterButton=document.createElement('button');masterButton.type='button';masterButton.textContent=out.modes.manual_enabled?'Turn Manual Payments OFF':'Turn Manual Payments ON';masterButton.style.cssText='padding:12px;border:1px solid #b89b5377;border-radius:10px;background:#d4af3722;color:inherit;font-weight:700';
+   masterButton.onclick=async()=>{if(save.disabled||editing)return;const next=!out.modes.manual_enabled;if(!confirm(next?'Enable reseller manual payments?':'Disable all reseller manual payments? Automatic payments are unavailable.'))return;save.disabled=true;masterButton.disabled=true;try{const result=await afResellerApi('admin_payment_modes',{manual_enabled:next,automatic_enabled:false});if(result.manual_enabled!==next)throw Error('Mode update not confirmed');note.textContent='Manual payment setting saved.';await loadMethods();}catch(err){note.textContent=err.message||'Unable to save mode.';}finally{save.disabled=false;masterButton.disabled=false;}};
+   master.append(masterTitle,masterInfo,masterButton);list.append(master);
+   if(!out.methods.length){const empty=document.createElement('p');empty.textContent='No saved payment methods.';list.append(empty);}
    out.methods.forEach(m=>{
     const card=document.createElement('div');card.style.cssText='border:1px solid #b89b5366;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:6px';
     const heading=document.createElement('strong');heading.textContent=m.method_name+' · '+(m.enabled?'ON':'OFF');
