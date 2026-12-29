@@ -1708,6 +1708,9 @@ async function getPacks(){
  document.querySelectorAll('a[href="#packs"]').forEach(a=>a.hidden=!getGame('PUBG Mobile'));
  const first=games.find(g=>catalog.some(p=>p.game===g.game))||games[0];
  if(first)chooseGame(gameNames.indexOf(first.game),false);else for(const id of ['packs','otherPacks'])Q(id).hidden=true;
+ const seoParams=new URLSearchParams(location.search),seoPack=seoParams.get('buy_pack');
+ if(seoPack){const p=catalog.find(x=>String(x.id)===seoPack);seoParams.delete('buy_pack');history.replaceState(history.state,'',location.pathname+(seoParams.size?'?'+seoParams.toString():'')+location.hash);if(p&&!p.manual_unavailable){afOpenPackResult(p);const game=p.game===gameNames[0]?'':p.game;buyNow(p.id,game?game+' - '+p.label:p.label,p.price,game,p.label)}else toast('Package currently unavailable. Please select another package.');}
+
  if(afCurrentUser)loadExtras()
  }catch(e){Q('gameEmpty').hidden=false;Q('gameEmpty').textContent='Store load nahi hua. ';const b=document.createElement('button');b.className='toolsButton';b.textContent='Retry';b.onclick=()=>getPacks();Q('gameEmpty').append(b);console.error(e)}
  finally{loadingCatalog=false}
