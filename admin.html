@@ -1521,13 +1521,38 @@ async function afShowCheckoutPaymentControls(){
   row('Manual Payment','Existing QR, account number and screenshot flow','manual_checkout_enabled')+
   row('Automatic Payment','Show / hide the automatic payment option','automatic_checkout_preview')+
   row('Gateway Approval Status','Mark Approved only after receiving RapidGateway confirmation','automatic_gateway_approval_reported','Approved','Pending')+
-  '<div class="miniRow"><div><b>Live Payment Activation</b><small id="afGatewayActivationHelp"></small></div><button type="button" class="btn" disabled>Locked</button></div><p class="sub">The sandbox cannot accept real payments. Reporting approval changes the customer status only; production API and signed payment verification must be connected and tested before live activation can be unlocked.</p>';
+  '<div class="miniRow"><div><b>Live Payment Activation</b><small id="afGatewayActivationHelp"></small></div><button type="button" class="btn" disabled>Locked</button></div><p class="sub">Real payments remain locked until live credentials, a signed live webhook, and order reconciliation are verified. Approval alone does not enable payments.</p>'+
+  '<div class="miniRow"><div><b>Live Connection Check</b><small id="afRgLiveSummary" aria-live="polite">Checking live configuration…</small></div><button type="button" class="btn" id="afRgRefreshStatus">Refresh</button></div><div id="afRgLiveChecklist" class="sub" aria-live="polite"><p>Loading connection status…</p></div><div class="toolbar"><button type="button" class="btn" id="afRgCheckOAuth">Check Live API</button></div><p class="sub">Checking the API does not charge customers or activate payments. Live keys must be stored securely on the server, never in the website.</p>';
   const paintApproval=()=>{
    const approval=config.automatic_gateway_approval_reported===true;
    const target=host.querySelector('#afGatewayActivationHelp');
    if(target)target.textContent=approval?'Approval marked received · Customer sees Activation Pending':'Awaiting gateway approval · Customer sees Coming Soon';
   };
   paintApproval();
+  const refreshLiveReadiness=async(check=false)=>{
+   if(!host.isConnected||panelKey!=='Payments'||!access.admin)return;
+   const summary=host.querySelector('#afRgLiveSummary'),list=host.querySelector('#afRgLiveChecklist');
+   const buttons=[host.querySelector('#afRgRefreshStatus'),host.querySelector('#afRgCheckOAuth')];
+   buttons.forEach(el=>el.disabled=true);summary.textContent=check?'Checking RapidGateway OAuth connection…':'Checking live configuration…';
+   try{
+    const {data,error}=await db.functions.invoke('af-rapidgateway-live',{body:{action:check?'check_oauth':'status'}});
+    if(error||!data||data.environment!=='LIVE')throw Error('Live readiness check unavailable');
+    if(!host.isConnected||panelKey!=='Payments'||!access.admin)return;
+    const rows=[
+     ['Live API credentials',data.credentialsConfigured?'Configured':'Not configured'],
+     ['Last live API check',!data.credentialsConfigured?'Waiting for live credentials':!data.oauthCheckedAt?'Not checked':data.oauthOk?'Last check passed':'Last check unsuccessful'],
+     ['Separate live webhook secret',data.webhookSecretConfigured?'Configured':'Not configured'],
+     ['Signed live webhook test',data.webhookTestVerified?'Verified':'Not verified'],
+     ['Payment-to-order verification',data.orderIntegrationReady?'Ready':'Pending integration']
+    ];
+    list.replaceChildren(...rows.map(([title,status])=>{const p=document.createElement('div');p.className='miniRow';const l=document.createElement('span'),r=document.createElement('b');l.textContent=title;r.textContent=status;p.append(l,r);return p;}));
+    summary.textContent='Live checkout locked · No customer payments enabled';
+   }catch(error){summary.textContent='Live readiness service unavailable';list.textContent='Could not verify current setup. Live payment remains locked.'}
+   finally{buttons.forEach(el=>el.disabled=false)}
+  };
+  host.querySelector('#afRgRefreshStatus').onclick=()=>refreshLiveReadiness(false);
+  host.querySelector('#afRgCheckOAuth').onclick=()=>refreshLiveReadiness(true);
+  void refreshLiveReadiness(false);
   host.querySelectorAll('[data-af-pay-setting]').forEach(btn=>btn.onclick=async()=>{
    if(!access.admin||panelKey!=='Payments')return;
    const field=btn.dataset.afPaySetting;
