@@ -866,22 +866,45 @@ async function afShowResellers(){
  const tab=wallet=>{root.querySelector('#afShopSection').hidden=wallet;root.querySelector('#afWalletSection').hidden=!wallet;root.querySelector('#afShopTab').setAttribute('aria-pressed',String(!wallet));root.querySelector('#afWalletTab').setAttribute('aria-pressed',String(wallet));window.afAdminWallet=wallet};root.querySelector('#afShopTab').onclick=()=>tab(false);root.querySelector('#afWalletTab').onclick=()=>tab(true);tab(!!window.afAdminWallet);
  const filter=()=>{const q=root.querySelector('#afShopSearch').value.toLowerCase().trim(),state=root.querySelector('#afShopFilter').value;root.querySelectorAll('.afResellerShop').forEach(f=>{const s=d.shops.find(x=>x.user_id===f.dataset.user);const promo=d.promos.find(p=>p.id===s?.promo_id);f.hidden=!!s&&((state&&s.state!==state)||!([s.shop_name,s.owner_name,s.email,promo?.code].join(' ').toLowerCase().includes(q)))})};root.querySelector('#afShopSearch').oninput=filter;root.querySelector('#afShopFilter').onchange=filter;
  root.querySelector('#afResellerRefresh').onclick=afShowResellers;
+
  const paymentAdd=document.createElement('section');
  paymentAdd.className='box';
- paymentAdd.innerHTML='<h3>Reseller Manual Payment Methods</h3><p>Add a payment account for reseller deposits only.</p><form style="display:grid;gap:10px"><label>Payment method / Bank name<input name="method_name" required maxlength="100" placeholder="EasyPaisa, JazzCash, Raast, Bank"></label><label>Account title<input name="account_title" required maxlength="150"></label><label>Account number / IBAN / Till ID<input name="account_identifier" required maxlength="150"></label><label>Payment instructions<textarea name="instructions" maxlength="1000"></textarea></label><label><input type="checkbox" name="enabled"> Enable this method</label><button type="submit">Add Payment Method</button><p role="status" aria-live="polite"></p></form>';
+ paymentAdd.innerHTML='<h3>Reseller Manual Payment Methods</h3><p>Payment accounts for reseller deposits only.</p><div data-method-list></div><h4 data-form-title>Add New Payment Method</h4><form style="display:grid;gap:10px"><label>Payment method / Bank name<input name="method_name" required minlength="2" maxlength="80" placeholder="EasyPaisa, JazzCash, Raast, Bank"></label><label>Account title<input name="account_title" required minlength="2" maxlength="120"></label><label>Account number / IBAN / Till ID<input name="account_identifier" required minlength="3" maxlength="120"></label><label>Payment instructions<textarea name="instructions" maxlength="1000"></textarea></label><label data-enable-label><input type="checkbox" name="enabled"> Enable this method</label><button type="submit">Add Payment Method</button><button type="button" data-cancel hidden>Cancel Edit</button><p role="status" aria-live="polite"></p></form>';
  root.prepend(paymentAdd);
- const paymentForm=paymentAdd.querySelector('form');
- paymentForm.onsubmit=async e=>{
-  e.preventDefault();
-  const f=paymentForm.elements,b=paymentForm.querySelector('button'),note=paymentForm.querySelector('[role="status"]');
-  if(b.disabled)return;
-  const payload={method_name:f.method_name.value.trim(),account_title:f.account_title.value.trim(),account_identifier:f.account_identifier.value.trim(),instructions:f.instructions.value.trim(),enabled:f.enabled.checked};
-  if(!payload.method_name||!payload.account_title||!payload.account_identifier){note.textContent='Complete all required fields.';return;}
-  b.disabled=true;note.textContent='Saving…';
-  try{const saved=await afResellerApi('admin_payment_method_save',payload);if(!saved.id)throw Error('Save could not be confirmed');paymentForm.reset();note.textContent='Payment method added successfully.';}
-  catch(err){note.textContent=err.message||'Unable to save payment method.';}
-  finally{b.disabled=false;}
+ const paymentForm=paymentAdd.querySelector('form'), fields=paymentForm.elements, list=paymentAdd.querySelector('[data-method-list]'), note=paymentForm.querySelector('[role="status"]'), save=paymentForm.querySelector('[type="submit"]'), cancel=paymentForm.querySelector('[data-cancel]');
+ let editing=null;
+ paymentAdd.querySelectorAll('input:not([type="checkbox"]),textarea,button').forEach(el=>{el.style.cssText='width:100%;box-sizing:border-box;padding:12px;border:1px solid #b89b5377;border-radius:10px;font:inherit;background:transparent;color:inherit';if(el.tagName==='BUTTON')el.style.cssText+=';background:#d4af3722;font-weight:700;cursor:pointer';});
+ const resetPayment=()=>{editing=null;paymentForm.reset();paymentAdd.querySelector('[data-form-title]').textContent='Add New Payment Method';save.textContent='Add Payment Method';cancel.hidden=true;paymentAdd.querySelector('[data-enable-label]').hidden=false;};
+ cancel.onclick=()=>{resetPayment();note.textContent='';};
+ const loadMethods=async()=>{
+  list.textContent='Loading payment methods…';
+  try{
+   const out=await afResellerApi('admin_payment_settings');
+   if(!Array.isArray(out.methods))throw Error('Invalid payment methods response');
+   list.replaceChildren();
+   if(!out.methods.length)list.textContent='No saved payment methods.';
+   out.methods.forEach(m=>{
+    const card=document.createElement('div');card.style.cssText='border:1px solid #b89b5366;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:6px';
+    const heading=document.createElement('strong');heading.textContent=m.method_name+' · '+(m.enabled?'ON':'OFF');
+    const details=document.createElement('div');details.textContent=m.account_title+' · '+m.account_identifier;
+    const instructions=document.createElement('div');instructions.textContent=m.instructions||'';
+    const edit=document.createElement('button');edit.type='button';edit.textContent='Edit Payment Method';edit.style.cssText='padding:10px;border:1px solid #b89b5377;border-radius:10px;background:#d4af3722;color:inherit;font-weight:700';
+    edit.onclick=()=>{if(save.disabled)return;editing=m;fields.method_name.value=m.method_name;fields.account_title.value=m.account_title;fields.account_identifier.value=m.account_identifier;fields.instructions.value=m.instructions||'';fields.enabled.checked=m.enabled;paymentAdd.querySelector('[data-enable-label]').hidden=true;paymentAdd.querySelector('[data-form-title]').textContent='Edit Payment Method';save.textContent='Save Changes';cancel.hidden=false;note.textContent='';paymentForm.scrollIntoView({block:'nearest'});};
+    card.append(heading,details,instructions,edit);list.append(card);
+   });
+  }catch(err){list.textContent=err.message||'Unable to load payment methods.';const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=loadMethods;list.append(retry);}
  };
+ paymentForm.onsubmit=async e=>{
+  e.preventDefault();if(save.disabled)return;
+  const payload={method_name:fields.method_name.value.trim(),account_title:fields.account_title.value.trim(),account_identifier:fields.account_identifier.value.trim(),instructions:fields.instructions.value.trim(),enabled:editing?editing.enabled:fields.enabled.checked};
+  if(editing)payload.id=editing.id;
+  if(payload.method_name.length<2||payload.account_title.length<2||payload.account_identifier.length<3){note.textContent='Complete all required fields.';return;}
+  save.disabled=true;cancel.disabled=true;note.textContent='Saving…';
+  try{const saved=await afResellerApi('admin_payment_method_save',payload);if(!saved.id)throw Error('Save could not be confirmed');const wasEdit=!!editing;resetPayment();note.textContent=wasEdit?'Payment method updated successfully.':'Payment method added successfully.';await loadMethods();}
+  catch(err){note.textContent=err.message||'Unable to save payment method.';}
+  finally{save.disabled=false;cancel.disabled=false;}
+ };
+ loadMethods();
 
  root.querySelectorAll('.afResellerShop').forEach(form=>form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button[type="submit"]'),note=form.querySelector('.afResellerResult');b.disabled=true;try{await afResellerApi('admin_config',{user_id:form.dataset.user,promo_id:form.elements.promo.value,rate:Number(form.elements.rate.value),customer_discount:Number(form.elements.customerDiscount.value),minimum:Number(form.elements.minimum.value),state:form.elements.state.value});await afShowResellers()}catch(err){note.textContent=err.message;b.disabled=false}});
  root.querySelectorAll('.afPhotoView').forEach(b=>b.onclick=async()=>{const form=b.closest('form'),note=form.querySelector('.afResellerResult');b.disabled=true;try{const out=await afResellerApi('admin_photo_url',{user_id:form.dataset.user});const preview=form.querySelector('.afPhotoPreview'),img=preview.querySelector('img');img.onload=()=>{const review=form.querySelector('.afPhotoReview');if(review)review.hidden=false;note.textContent='Review the storefront/signboard photo before making a decision.'};img.onerror=()=>{note.textContent='Photo could not be displayed. Reopen the photo.'};preview.hidden=false;img.src=out.url;note.textContent='Loading photo…'}catch(err){note.textContent=err.message}finally{b.disabled=false}});
