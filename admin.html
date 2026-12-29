@@ -889,6 +889,14 @@ async function afShowResellers(){
    const masterButton=document.createElement('button');masterButton.type='button';masterButton.textContent=out.modes.manual_enabled?'Turn Manual Payments OFF':'Turn Manual Payments ON';masterButton.style.cssText='padding:12px;border:1px solid #b89b5377;border-radius:10px;background:#d4af3722;color:inherit;font-weight:700';
    masterButton.onclick=async()=>{if(save.disabled||editing)return;const next=!out.modes.manual_enabled;if(!confirm(next?'Enable reseller manual payments?':'Disable all reseller manual payments? Automatic payments are unavailable.'))return;save.disabled=true;masterButton.disabled=true;try{const result=await afResellerApi('admin_payment_modes',{manual_enabled:next,automatic_enabled:false});if(result.manual_enabled!==next)throw Error('Mode update not confirmed');note.textContent='Manual payment setting saved.';await loadMethods();}catch(err){note.textContent=err.message||'Unable to save mode.';}finally{save.disabled=false;masterButton.disabled=false;}};
    master.append(masterTitle,masterInfo,masterButton);list.append(master);
+   const auto=document.createElement('div');auto.style.cssText='border:1px solid #b89b5366;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:8px';
+   const autoTitle=document.createElement('strong');autoTitle.textContent='Automatic Payments · '+(out.modes.automatic_enabled?'ON':'OFF');
+   const autoInfo=document.createElement('div');autoInfo.textContent='RapidGateway · Activation locked until gateway integration is verified.';
+   const autoButton=document.createElement('button');autoButton.type='button';autoButton.textContent=out.modes.automatic_enabled?'Turn Automatic Payments OFF':'Turn Automatic Payments ON (Locked)';autoButton.style.cssText='padding:12px;border:1px solid #b89b5377;border-radius:10px;background:#d4af3722;color:inherit;font-weight:700';
+   autoButton.disabled=!out.modes.automatic_enabled;
+   autoButton.onclick=async()=>{if(save.disabled||editing||!out.modes.automatic_enabled)return;if(!confirm('Disable reseller automatic payments?'))return;save.disabled=true;autoButton.disabled=true;try{const result=await afResellerApi('admin_payment_modes',{manual_enabled:out.modes.manual_enabled,automatic_enabled:false});if(result.automatic_enabled!==false)throw Error('Mode update not confirmed');note.textContent='Automatic payments disabled.';await loadMethods();}catch(err){note.textContent=err.message||'Unable to save mode.';}finally{save.disabled=false;autoButton.disabled=false;}};
+   auto.append(autoTitle,autoInfo,autoButton);list.append(auto);
+
    if(!out.methods.length){const empty=document.createElement('p');empty.textContent='No saved payment methods.';list.append(empty);}
    out.methods.forEach(m=>{
     const card=document.createElement('div');card.style.cssText='border:1px solid #b89b5366;border-radius:12px;padding:12px;margin:10px 0;display:grid;gap:6px';
