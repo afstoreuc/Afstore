@@ -83,7 +83,20 @@ dialog{border:1px solid #4a4030;border-radius:16px;background:#111;color:#fff;wi
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="viewer" aria-labelledby="viewer-title"><div class="viewer-top"><strong id="viewer-title">Photo gallery</strong><button type="button" id="close-viewer" aria-label="Close photo gallery">Close ✕</button></div><img class="viewer-image" id="viewer-image" alt=""><div class="viewer-nav"><button type="button" id="prev-photo" aria-label="Previous photo">‹ Previous</button><div class="viewer-caption"><span id="photo-count"></span><br><span id="photo-caption"></span></div><button type="button" id="next-photo" aria-label="Next photo">Next ›</button></div></dialog>
 <script>
-(function(){
+async function afLoadFounder(){
+try{const res=await fetch('https://exeafeygfhvgqoapqipl.supabase.co/rest/v1/af_founder_profile?id=eq.true&select=settings',{headers:{apikey:'sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6'},signal:AbortSignal.timeout(5000)});if(!res.ok)return;const v=(await res.json())[0]?.settings;if(!v)return;
+const set=(q,k)=>{const e=document.querySelector(q);if(e&&typeof v[k]==='string')e.textContent=v[k]};set('#owner-name','name');set('.role','role');set('.location','location');set('.content .section p','bio');
+for(const [i,k] of ['birth','founded'].entries()){const e=document.querySelectorAll('.facts time')[i];if(e&&v[k]){e.dateTime=v[k];e.textContent=v[k]}}
+if(v.seoTitle)document.title=v.seoTitle;if(v.seoDescription)document.querySelector('meta[name="description"]')?.setAttribute('content',v.seoDescription);
+const safe=u=>typeof u==='string'&&(u==='/afzaal-hassan.webp'||u.startsWith('https://exeafeygfhvgqoapqipl.supabase.co/storage/v1/object/public/af-founder-gallery/'));
+if(safe(v.cover)){const e=document.querySelector('.hero-photo img')||document.querySelector('img.hero-photo');if(e)e.src=v.cover}
+document.querySelectorAll('.socials a').forEach((e,i)=>{const k=['facebook','instagram','tiktok','professional','linkedin','business'][i];if(typeof v[k]==='string'){if(!v[k])e.hidden=true;else if(v[k].startsWith('https://'))e.href=v[k]}});
+if(Array.isArray(v.gallery)){const g=document.querySelector('.gallery');const originals=[...g.children];g.replaceChildren();for(const u of v.gallery){if(u==='existing-second'){if(originals[1])g.append(originals[1]);continue}if(!safe(u))continue;const b=document.createElement('button');b.type='button';b.className='gallery-button';const im=document.createElement('img');im.src=u;im.alt=(v.name||'Afzaal Hassan')+' gallery photo';im.loading='lazy';b.append(im);g.append(b)}[...g.children].forEach((b,i)=>b.dataset.photo=i);const all=document.querySelector('.section-head [data-photo]');if(all){all.textContent='View all ('+g.children.length+')';all.hidden=!g.children.length}}
+}catch(e){console.warn('Founder profile fallback',e)}
+}
+
+(async function(){
+await afLoadFounder();
 const root=document.documentElement;
 const themeButtons=document.querySelectorAll('[data-set-theme]');
 function applyTheme(theme,save){root.dataset.theme=theme;themeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.setTheme===theme)));document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111112':'#f7f3eb';if(save){try{localStorage.setItem('af-owner-theme',theme)}catch(_){}}}
