@@ -2,8 +2,8 @@
   "name": "AF TOP-UPS | ADMIN PANEL",
   "short_name": "AF TOP-UPS Admin",
   "display": "standalone",
-  "start_url": "./admin.html?app=1",
-  "scope": "./admin.html",
+  "start_url": "./admin?app=1",
+  "scope": "./admin",
   "background_color": "#080808",
   "theme_color": "#080808",
   "icons": [

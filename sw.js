@@ -12,7 +12,7 @@ self.addEventListener('notificationclick',event=>{
  if(!/^AF-\d{6,12}$/.test(order||''))return;
  event.notification.close();
  event.waitUntil((async()=>{
-  const url=new URL('./admin.html',self.registration.scope);
+  const url=new URL('./admin',self.registration.scope);
   url.searchParams.set('order',order);
   const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const tab=tabs.find(t=>new URL(t.url).pathname===url.pathname);
