@@ -19,16 +19,61 @@ html.reseller body{background:transparent}html.reseller main{padding:0}html.rese
 <script>
 const field=document.getElementById('promo'), discount=document.getElementById('discount'), shop=document.getElementById('shop'), canvas=document.getElementById('poster'), ctx=canvas.getContext('2d'), save=document.getElementById('save'), printBtn=document.getElementById('print');
 const original=new Image();let ready=false;
-const jazzLogo=new Image(),easyLogo=new Image();
+const jazzLogo=new Image(),easyLogo=new Image(),shopIcon=new Image(),officialBrandLogo=new Image();
 function loadPaymentLogo(img,url){return new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url})}
-const paymentLogosReady=Promise.all([loadPaymentLogo(jazzLogo,'./af-media/jazzcash-official.png'),loadPaymentLogo(easyLogo,'./af-media/easypaisa-official.png')]).then(()=>true,()=>false);
+const shopSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#16130b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l2-5h14l2 5M3 9v2a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9zM5 14v7h14v-7M9 21v-6h6v6"/></svg>';
+const paymentLogosReady=Promise.all([loadPaymentLogo(jazzLogo,'./af-media/jazzcash-official.png'),loadPaymentLogo(easyLogo,'./af-media/easypaisa-official.png'),loadPaymentLogo(shopIcon,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(shopSvg)),loadPaymentLogo(officialBrandLogo,'./af-media/af-logo-email-v2.png')]).then(()=>true,()=>false);
 function drawPaymentLogo(img,x,y,w,h){const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+// Localized header repair: erase only the baked-in old emblem, not the title or the gold ribbons.
+let brandPatch=null;
+function drawOfficialBrand(){
+ if(!brandPatch){
+  const x0=50,y0=8,w=230,h=216;
+  const patch=document.createElement('canvas');patch.width=w;patch.height=h;
+  const pc=patch.getContext('2d');pc.drawImage(original,x0,y0,w,h,0,0,w,h);
+  const base=pc.getImageData(0,0,w,h),out=pc.createImageData(w,h);
+  out.data.set(base.data);
+  const polygon=[[174,11],[187,14],[267,64],[278,78],[278,151],[272,165],[189,216],[174,218],[156,209],[106,180],[54,203],[58,186],[82,154],[79,144],[79,79],[86,65]];
+  for(let y=0;y<h;y++){
+   const ay=y+y0,intersections=[];
+   for(let k=0;k<polygon.length;k++){
+    const a=polygon[k],b=polygon[(k+1)%polygon.length];
+    if((a[1]<=ay&&b[1]>ay)||(b[1]<=ay&&a[1]>ay))intersections.push(a[0]+(ay-a[1])*(b[0]-a[0])/(b[1]-a[1]));
+   }
+   intersections.sort((a,b)=>a-b);
+   if(intersections.length<2)continue;
+   const left=Math.max(2,Math.floor(intersections[0]-x0)),right=Math.min(w-3,Math.ceil(intersections[intersections.length-1]-x0));
+   if(right<=left)continue;
+   for(let x=left;x<=right;x++){
+    const t=(x-left)/(right-left),blend=Math.min(1,(x-left)/3,(right-x)/3),i=(y*w+x)*4;
+    for(let c=0;c<3;c++){
+     const l=base.data[(y*w+Math.max(0,left-2))*4+c],r=base.data[(y*w+Math.min(w-1,right+2))*4+c];
+     out.data[i+c]=Math.round(base.data[i+c]*(1-blend)+(l*(1-t)+r*t)*blend);
+    }
+   }
+  }
+  pc.putImageData(out,0,0);brandPatch=patch;
+ }
+ ctx.drawImage(brandPatch,50,8);
+ drawPaymentLogo(officialBrandLogo,53,4,225,225);
+}
 function drawPaymentFooter(){
- ctx.save();const bg=ctx.createLinearGradient(650,1360,987,1427);bg.addColorStop(0,'#fff9e9');bg.addColorStop(.5,'#fffdf7');bg.addColorStop(1,'#fff9e9');
- ctx.fillStyle=bg;ctx.fillRect(650,1360,337,67);
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#17130b';ctx.font='bold 15px Arial,sans-serif';
- ctx.fillText('JazzCash aur Easypaisa se payment karein.',818.5,1372,327);
- drawPaymentLogo(jazzLogo,704,1381,62,44);drawPaymentLogo(easyLogo,789,1383,141,40);
+ ctx.save();
+ // Same payment panel for both free and paid plans; original gold frame remains.
+ const panel=ctx.createLinearGradient(49,1218,975,1334);
+ panel.addColorStop(0,'#fff9e9');panel.addColorStop(.5,'#fffdf7');panel.addColorStop(1,'#fff9e9');
+ ctx.fillStyle=panel;ctx.fillRect(49,1218,926,116);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#17130b';ctx.font='bold 32px Arial,sans-serif';
+ ctx.fillText('JazzCash aur Easypaisa',250,1257,375);
+ ctx.fillText('se payment karein.',250,1296,375);
+ ctx.fillStyle='#c29b3c';ctx.fillRect(448,1230,2,92);
+ drawPaymentLogo(jazzLogo,473,1220,115,112);
+ drawPaymentLogo(easyLogo,606,1226,350,100);
+ // Keep only the existing owner and mail art in the lower contact row.
+ const footer=ctx.createLinearGradient(39,1360,987,1427);
+ footer.addColorStop(0,'#fff9e9');footer.addColorStop(.5,'#fffdf7');footer.addColorStop(1,'#fff9e9');
+ ctx.fillStyle=footer;ctx.fillRect(39,1360,948,67);
+ ctx.drawImage(original,43,1361,591,65,216,1361,591,65);
  ctx.restore();
 }
 function drawNoDiscountArea(){
@@ -47,6 +92,73 @@ function fitText(value,x,y,maxWidth,size,color,spacing=1){
  do{ctx.font='700 '+size+'px AFPromo, Arial, sans-serif';if(measure()<=maxWidth)break;size--}while(size>8);
  let xx=x-measure()/2;
  for(const ch of letters){ctx.fillText(ch,xx,y);xx+=ctx.measureText(ch).width+spacing}
+ ctx.restore();
+}
+// Remove the old fixed-width yellow strip, preserving the surrounding promo card.
+let shopNameBackdrop=null;
+function clearFixedShopStrip(offset){
+ if(!shopNameBackdrop){
+  const sx=531,sy=1150,w=422,h=54;
+  const patch=document.createElement('canvas');patch.width=w;patch.height=h;
+  const pc=patch.getContext('2d');pc.drawImage(original,sx,sy,w,h,0,0,w,h);
+  const pixels=pc.getImageData(0,0,w,h);
+  const data=pixels.data;
+  for(let yy=0;yy<h;yy++){
+   const li=yy*w*4,ri=(yy*w+w-1)*4;
+   const left=Array.from(data.slice(li,li+4)),right=Array.from(data.slice(ri,ri+4));
+   for(let xx=1;xx<w-1;xx++){
+    const t=xx/(w-1),i=(yy*w+xx)*4;
+    for(let c=0;c<4;c++)data[i+c]=Math.round(left[c]*(1-t)+right[c]*t);
+   }
+  }
+  pc.putImageData(pixels,0,0);shopNameBackdrop=patch;
+ }
+ ctx.drawImage(shopNameBackdrop,531+offset,1150);
+}
+function drawShopName(value,x,y){
+ const maxWidth=408,pad=13,gap=8;
+ const name=String(value||'YOUR SHOP NAME').trim().replace(/\s+/g,' ');
+ const chars=Array.from(name);
+ ctx.save();
+ clearFixedShopStrip(x-741);
+ function font(size){ctx.font='700 '+size+'px AFPromo, Arial, sans-serif'}
+ function width(t){return ctx.measureText(t).width}
+ function iconSize(size,two){return two?25:Math.max(13,Math.min(26,size))}
+ function available(size,two){return maxWidth-2*pad-gap-iconSize(size,two)}
+ let size=27,lines=[name];
+ while(size>18){font(size);if(width(name)<=available(size,false))break;size--}
+ font(size);
+ if(width(name)>available(size,false)){
+  // For longer names use two balanced lines, preferring a word boundary.
+  size=18;
+  function splitName(){
+   const limit=available(size,true);let best=null;
+   for(let i=1;i<chars.length;i++){
+    const left=chars.slice(0,i).join('').trim(),right=chars.slice(i).join('').trim();
+    if(!left||!right||width(left)>limit||width(right)>limit)continue;
+    const boundary=/\s/.test(chars[i-1])||/\s/.test(chars[i]);
+    const score=Math.abs(width(left)-width(right))+(boundary?0:limit*.35);
+    if(!best||score<best.score)best={lines:[left,right],score};
+   }
+   return best?.lines||null;
+  }
+  let pair=null;
+  while(size>=10){font(size);pair=splitName();if(pair)break;size--}
+  if(pair)lines=pair;
+  else{size=10;lines=[chars.slice(0,Math.ceil(chars.length/2)).join(''),chars.slice(Math.ceil(chars.length/2)).join('')]}
+ }
+ font(size);
+ const two=lines.length===2,icon=iconSize(size,two),textWidth=Math.min(available(size,two),Math.max(...lines.map(width)));
+ const pillWidth=Math.min(maxWidth,2*pad+icon+gap+textWidth),pillHeight=two?42:Math.max(34,size+12);
+ const left=x-pillWidth/2,top=y-pillHeight/2;
+ const gold=ctx.createLinearGradient(0,top,0,top+pillHeight);gold.addColorStop(0,'#fff17b');gold.addColorStop(.48,'#ffda39');gold.addColorStop(1,'#efb51b');
+ ctx.beginPath();const rad=pillHeight/2;ctx.moveTo(left+rad,top);ctx.lineTo(left+pillWidth-rad,top);ctx.arcTo(left+pillWidth,top,left+pillWidth,top+rad,rad);ctx.arcTo(left+pillWidth,top+pillHeight,left+pillWidth-rad,top+pillHeight,rad);ctx.arcTo(left,top+pillHeight,left,top+rad,rad);ctx.arcTo(left,top,left+rad,top,rad);ctx.closePath();
+ ctx.fillStyle=gold;ctx.fill();ctx.strokeStyle='#c9971d';ctx.lineWidth=1.4;ctx.stroke();
+ ctx.drawImage(shopIcon,left+pad,y-icon/2,icon,icon);
+ ctx.fillStyle='#16130b';ctx.textAlign='center';ctx.textBaseline='middle';
+ const tx=left+pad+icon+gap+textWidth/2;
+ const lineHeight=Math.min(20,size+2);
+ for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],tx,y+(i-(lines.length-1)/2)*lineHeight,textWidth);
  ctx.restore();
 }
 function drawDiscount(value){
@@ -76,17 +188,17 @@ function validDiscount(){
 }
 function draw(){
  if(!ready||!resellerReady)return;
- ctx.drawImage(original,0,0);ctx.save();ctx.fillStyle='#fffaf0';ctx.fillRect(0,1536,1024,144);ctx.fillStyle='#b88a24';ctx.fillRect(0,1536,1024,3);ctx.fillStyle='#fff';ctx.fillRect(32,1542,132,132);ctx.fillStyle='#000';"000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000011111110110101000011111110000 000010000010100001000010000010000 000010111010101101111010111010000 000010111010001001000010111010000 000010111010100000001010111010000 000010000010011110000010000010000 000011111110101010101011111110000 000000000000001101111000000000000 000010011111101100101100101110000 000001111000101100010101111100000 000010100010011111110011010010000 000010011001111000100001011110000 000011111111001010110010000010000 000010001101100000111100100100000 000011110110110110111110111110000 000010101100110100110101011010000 000010010010110011011111101100000 000000000000111110001000101100000 000011111110110100101010100010000 000010000010110101011000100110000 000010111010111110111111100000000 000010111010110111111010000110000 000010111010010101010100111110000 000010000010010100100001101110000 000011111110110010001100010010000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000".split(' ').forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')ctx.fillRect(32+x*4,1542+y*4,4,4)}));ctx.fillStyle='#17130b';ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='bold 32px Arial';ctx.fillText('Scan to visit AF TOP-UPS',190,1585);ctx.font='26px Arial';ctx.fillText('www.aftopups.com',190,1629);ctx.restore();
+ ctx.drawImage(original,0,0);drawOfficialBrand();ctx.save();ctx.fillStyle='#fffaf0';ctx.fillRect(0,1536,1024,144);ctx.fillStyle='#b88a24';ctx.fillRect(0,1536,1024,3);ctx.fillStyle='#fff';ctx.fillRect(32,1542,132,132);ctx.fillStyle='#000';"000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000011111110110101000011111110000 000010000010100001000010000010000 000010111010101101111010111010000 000010111010001001000010111010000 000010111010100000001010111010000 000010000010011110000010000010000 000011111110101010101011111110000 000000000000001101111000000000000 000010011111101100101100101110000 000001111000101100010101111100000 000010100010011111110011010010000 000010011001111000100001011110000 000011111111001010110010000010000 000010001101100000111100100100000 000011110110110110111110111110000 000010101100110100110101011010000 000010010010110011011111101100000 000000000000111110001000101100000 000011111110110100101010100010000 000010000010110101011000100110000 000010111010111110111111100000000 000010111010110111111010000110000 000010111010010101010100111110000 000010000010010100100001101110000 000011111110110010001100010010000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000 000000000000000000000000000000000".split(' ').forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1')ctx.fillRect(32+x*4,1542+y*4,4,4)}));ctx.fillStyle='#17130b';ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='bold 32px Arial';ctx.fillText('Scan to visit AF TOP-UPS',190,1585);ctx.font='26px Arial';ctx.fillText('www.aftopups.com',190,1629);ctx.restore();
  const code=normalize(field.value), shopName=shop.value.trim();
- const percentage=validDiscount()?String(Number(discount.value))+'%':'—%';const noDiscount=validDiscount()&&Number(discount.value)===0;const promoOffset=noDiscount?-235:0;drawPaymentFooter();
+ const percentage=validDiscount()?String(Number(discount.value))+'%':'—%';const noDiscount=validDiscount()&&Number(discount.value)===0;const promoOffset=noDiscount?-235:0;
  save.disabled=printBtn.disabled=!code||!shopName||!validDiscount();
  // Variable percentage in the red discount area.
  if(noDiscount)drawNoDiscountArea();else drawDiscount(percentage);
  // Shop name on the gold strip, directly below promo code.
- fitText((shopName||'YOUR SHOP NAME').toUpperCase(),741+promoOffset,1175,372,27,'#16130b',.6);
+ drawShopName((shopName||'YOUR SHOP NAME').toUpperCase(),741+promoOffset,1175);
  // Replace only the promo-code placeholder region.
  if(code){ctx.fillStyle='#fcfcfc';ctx.fillRect(544+promoOffset,1079,399,52);
- fitText(code,743.5+promoOffset,1105,381,45,'#151515',2.0);} if(resellerMode){document.documentElement.classList.remove('loading');if(window.parent!==window)window.parent.postMessage({type:'af-poster-ready'},location.origin)}
+ fitText(code,743.5+promoOffset,1105,381,45,'#151515',2.0);} drawPaymentFooter(); if(resellerMode){document.documentElement.classList.remove('loading');if(window.parent!==window)window.parent.postMessage({type:'af-poster-ready'},location.origin)}
 }
 try{if(window.parent!==window&&window.parent.document.documentElement){const root=window.parent.document.documentElement;const sync=()=>document.documentElement.classList.toggle('day',(resellerMode?!root.classList.contains('dark'):root.classList.contains('day')));sync();const observer=new MutationObserver(sync);observer.observe(root,{attributes:true,attributeFilter:['class']});window.addEventListener('pagehide',()=>observer.disconnect(),{once:true})}}catch{}
 original.onerror=()=>{if(resellerMode&&window.parent!==window)window.parent.postMessage({type:'af-poster-error'},location.origin);const note=document.querySelector('.note');if(note)note.textContent='Poster load nahi hua. Internet connection check karke dobara open karein.'};
