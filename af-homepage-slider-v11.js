@@ -6,7 +6,7 @@
   const baseGames=[
     {key:'pubg',game:'PUBG Mobile',name:'PUBG MOBILE',sub:'UC TOP-UPS',en:'Choose your PUBG Mobile UC package.',ur:'Apna PUBG Mobile UC package select karein.',mode:'live'},
     {key:'freefire',game:'Free Fire',name:'FREE FIRE',sub:'DIAMOND TOP-UPS',en:'Choose your Free Fire Diamonds package.',ur:'Apna Free Fire Diamonds package select karein.',mode:'live'},
-    {key:'yalla',game:'Yalla Ludo',name:'YALLA LUDO',sub:'GOLD TOP-UPS',en:'Choose your Yalla Ludo Gold package.',ur:'Apna Yalla Ludo Gold package select karein.',mode:'soon'},
+    {key:'yalla',game:'Yalla Ludo',name:'YALLA LUDO',sub:'GOLD & DIAMONDS',en:'Choose your Yalla Ludo Gold or Diamonds package.',ur:'Apna Yalla Ludo Gold ya Diamonds package select karein.',mode:'soon'},
     {key:'ludoking',game:'Ludo King',name:'LUDO KING',sub:'COIN TOP-UPS',en:'Choose your Ludo King Coins package.',ur:'Apna Ludo King Coins package select karein.',mode:'soon'}
   ];
   const sparkSpecs=[[9,73,2,30],[16,92,3,-25],[24,56,2,32],[31,82,4,23],[39,96,2,-35],[45,60,3,41],[52,87,2,-26],[61,70,4,28],[69,94,3,-38],[77,48,2,20],[82,82,3,28],[93,93,2,-24],[91,65,2,15],[58,43,2,-19],[34,38,2,34],[73,28,2,-16]];

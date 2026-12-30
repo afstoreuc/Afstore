@@ -762,7 +762,17 @@ body:not(.light) .afAuthAlertCard[data-portal="customer"][data-kind="missing"],h
 .afGoogleButton:focus-visible{outline:3px solid #4285f4;outline-offset:3px}
 .afGoogleOr{display:flex;align-items:center;gap:12px;font:700 11px/1.4 Arial,sans-serif;opacity:.75;margin:14px 0}
 .afGoogleOr:before,.afGoogleOr:after{content:"";height:1px;flex:1;background:currentColor;opacity:.35}
-</style><link rel="stylesheet" href="./af-homepage-slider-v11.css?v=11"><script src="/af-google-auth.js"></script></head>
+</style><link rel="stylesheet" href="./af-homepage-slider-v11.css?v=11"><script src="/af-google-auth.js"></script><style>
+#otherPacks #yallaFilters{display:none}
+.afYallaPack .productImg{position:relative}
+.afYallaPack .productImg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 58%,#0005 73%,#000d 100%);pointer-events:none}
+.afYallaArtQty{position:absolute;z-index:2;left:6px;right:6px;bottom:8%;text-align:center;color:#fff5d6!important;font-size:12px;letter-spacing:.08em;font-weight:900;line-height:1.12;text-shadow:0 2px 6px #000;pointer-events:none}
+.afYallaArtQty strong{display:block;font-size:clamp(20px,2.65vw,34px);font-weight:950;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:3px}
+.afYalla-gold .afYallaArtQty strong{color:#ffdf74!important}
+.afYalla-diamonds .afYallaArtQty strong{color:#8deaff!important}
+@media(max-width:650px){.afYallaArtQty{font-size:10px;bottom:7%}.afYallaArtQty strong{font-size:clamp(18px,5vw,28px);letter-spacing:-.045em}}
+</style>
+</head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
@@ -960,7 +970,7 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 <p class="afRefundFooter">Aap refund request kar sakte hain.</p>
 <button type="button" class="btn secondary afRefundBtn" onclick="openRefundForm()">Request Refund <span aria-hidden="true">→</span></button>
 </div></section></section>
-<section id="otherPacks" hidden><div class="wrap"><div class="sectionHead"><div class="eyebrow">Game top-up</div><h2 id="gameTitle"></h2><p id="gameNote" aria-live="polite"></p></div><div class="filters" id="otherFilters" style="display:none"><button class="filter active" onclick="filterGame(false)">All Packs</button><button class="filter" onclick="filterGame(true)">Popular</button></div><div class="grid" id="otherGrid"></div></div></section><section id="packs"><div class="wrap"><div class="sectionHead"><div class="eyebrow">Choose your package</div><h2><span id="pubgTitle">PUBG MOBILE</span> <span style="color:var(--gold)">TOP-UPS</span></h2><p>Choose a pack, membership or item.</p></div><div class="filters" role="group" aria-label="PUBG categories"><button class="filter" data-pack="uc" onclick="renderProducts('uc')">UC Pack</button><button class="filter" data-pack="popular" onclick="renderProducts('popular')">Popular</button><button class="filter" data-pack="prime" onclick="renderProducts('prime')">Prime</button><button class="filter" data-pack="items" onclick="renderProducts('items')">Items</button></div><div class="grid" id="productGrid"></div></div></section>
+<section id="otherPacks" hidden><div class="wrap"><div class="sectionHead"><div class="eyebrow">Game top-up</div><h2 id="gameTitle"></h2><p id="gameNote" aria-live="polite"></p></div><div class="filters" id="otherFilters" style="display:none"><button class="filter active" onclick="filterGame(false)">All Packs</button><button class="filter" onclick="filterGame(true)">Popular</button></div><div class="filters" id="yallaFilters" style="display:none" aria-label="Yalla Ludo pack types"><button type="button" class="filter active" data-yalla-type="all" aria-pressed="true" onclick="filterYalla('all')">All Packs</button><button type="button" class="filter" data-yalla-type="gold" aria-pressed="false" onclick="filterYalla('gold')">Gold</button><button type="button" class="filter" data-yalla-type="diamonds" aria-pressed="false" onclick="filterYalla('diamonds')">Diamonds</button></div><div class="grid" id="otherGrid"></div></div></section><section id="packs"><div class="wrap"><div class="sectionHead"><div class="eyebrow">Choose your package</div><h2><span id="pubgTitle">PUBG MOBILE</span> <span style="color:var(--gold)">TOP-UPS</span></h2><p>Choose a pack, membership or item.</p></div><div class="filters" role="group" aria-label="PUBG categories"><button class="filter" data-pack="uc" onclick="renderProducts('uc')">UC Pack</button><button class="filter" data-pack="popular" onclick="renderProducts('popular')">Popular</button><button class="filter" data-pack="prime" onclick="renderProducts('prime')">Prime</button><button class="filter" data-pack="items" onclick="renderProducts('items')">Items</button></div><div class="grid" id="productGrid"></div></div></section>
 <section id="why"><div class="wrap"><div class="sectionHead"><div class="eyebrow">The AF TOP-UPS standard</div><h2>WHY CHOOSE <span style="color:var(--gold)">AF TOP-UPS?</span></h2><p>A premium buying experience built around clarity, support and trust.</p></div><div class="whyGrid"><div class="why"><strong>01</strong><h3>Clear Pricing</h3><p>Package prices displayed upfront, with no hidden calculations.</p></div><div class="why"><strong>02</strong><h3>Personal Support</h3><p>Reach our team directly through WhatsApp for order assistance.</p></div><div class="why"><strong>03</strong><h3>Easy Ordering</h3><p>Select your package, enter your game ID and submit your order.</p></div><div class="why"><strong>04</strong><h3>Premium Gaming</h3><p>Explore PUBG Mobile UC, Free Fire Diamonds, Yalla Ludo Gold and Ludo King Coins.</p></div></div></div></section>
 
 
@@ -1301,14 +1311,14 @@ function renderGlobalSearch(open=true){
  const panel=Q('afSearchResults'),list=Q('afSearchList'),summary=Q('afSearchSummary'),query=Q('gameSearch').value.trim();
  if(open){panel.hidden=false;Q('gameSearch').setAttribute('aria-expanded','true')}else if(panel.hidden)return;
  list.replaceChildren();
- const games=activeGames.filter(g=>!query||afSearchMatches(query,g.title+' '+g.game)).sort((a,b)=>Number(favs.has(b.game))-Number(favs.has(a.game))),packs=catalog.filter(p=>!query?p.popular:afSearchMatches(query,p.label+' '+p.game+' '+titleOf(p.game)+' '+(p.kind==='service'?'service membership':'pack topup')+' '+(p.description||'')));
+ const games=activeGames.filter(g=>!query||afSearchMatches(query,g.title+' '+g.game)).sort((a,b)=>Number(favs.has(b.game))-Number(favs.has(a.game))),packs=catalog.filter(p=>!query?p.popular:afSearchMatches(query,p.label+' '+(afYallaPackInfo(p)?.label||'')+' '+p.game+' '+titleOf(p.game)+' '+(p.kind==='service'?'service membership':'pack topup')+' '+(p.description||'')));
  const groups=[['Games',games,true],['Packs & Services',packs,false]];
  summary.textContent=loadingCatalog&&!activeGames.length?'Loading catalogue…':query?games.length+packs.length+' matching results':'Explore games & popular packs';
  if(!games.length&&!packs.length){const empty=document.createElement('p');empty.className='afSearchEmpty';empty.textContent=loadingCatalog?'Catalogue is loading.':'No matching games or packages found.';list.append(empty);return}
  for(const [name,rows,isGame] of groups){if(!rows.length)continue;const h=document.createElement('h3');h.textContent=name;list.append(h);
  for(const item of rows){const row=document.createElement('button');row.type='button';row.className='afSearchRow';
  const img=document.createElement('img'),path=isGame?imagePath(item.poster||design.logo||'af-media/af-logo-dark.webp'):packPicture(item);if(path){img.src=path;img.alt='';img.loading='lazy';row.append(img)}
- const info=document.createElement('span'),label=document.createElement('b'),note=document.createElement('small');label.textContent=isGame?(favs.has(item.game)?'★ ':'')+item.title:item.label;
+ const info=document.createElement('span'),label=document.createElement('b'),note=document.createElement('small');label.textContent=isGame?(favs.has(item.game)?'★ ':'')+item.title:(afYallaPackInfo(item)?.label||item.label);
  note.textContent=isGame?(design.maintenance||item.mode==='maintenance'?'Maintenance':item.mode==='soon'||!catalog.some(p=>p.game===item.game)?'Coming Soon':item.eta||'Game'):(titleOf(item.game)+' · '+(item.kind==='service'?'Service':'Pack'));
  info.append(label,note);row.append(info);
  if(!isGame){const price=document.createElement('strong');price.className='afSearchPrice';price.textContent=money(item.price);row.append(price)}
@@ -1768,6 +1778,14 @@ async function getPacks(){
 const gameNames=['PUBG Mobile','Free Fire','Yalla Ludo','Ludo King'], byId=id=>document.getElementById(id);
 let catalog=[],selectedGame=0,packState='Loading packages…',packFilter='uc',loadingCatalog=false;
 const orderGame=()=>cart[0]?.game||'';
+function afYallaPackInfo(p){
+ if(p.game!=='Yalla Ludo')return null;
+ const m=String(p.label||'').match(/^([0-9][0-9,]*)\s+(Gold|Diamonds?)$/i);
+ if(!m)return null;
+ const quantity=Number(m[1].replace(/,/g,''));if(!Number.isSafeInteger(quantity)||quantity<1)return null;
+ const type=/^gold$/i.test(m[2])?'gold':'diamonds',unit=type==='gold'?'Gold':'Diamonds',formatted=quantity.toLocaleString('en-US');
+ return {type,unit,formatted,label:formatted+' '+unit}
+}
 function packPicture(p){
  return !p.picture?'':p.picture.startsWith('af-media/')?p.picture:supabaseClient.storage.from('af-community-media').getPublicUrl(p.picture).data.publicUrl}
 async function refreshUidUnavailableState(uid){
@@ -1805,7 +1823,7 @@ async function refreshUidUnavailableState(uid){
 }
 function packCard(p,service=false){
  const card=document.createElement('article');card.className=service?'service':'product';card.dataset.afPack=String(p.id);
- const url=packPicture(p),label=escapeHtml(p.label);
+ const url=packPicture(p),yalla=afYallaPackInfo(p),label=escapeHtml(yalla?.label||p.label);
  const image=url?'<img '+(service?'class="servicePoster" ':'')+'src="'+escapeHtml(url)+'" alt="'+label+'" loading="lazy">':'';
  const art=service?(image||'<div class="serviceIcon">🔥</div>'):'<div class="productImg">'+(image||'<div style="height:100%;display:grid;place-items:center;color:var(--gold);font-size:23px;font-weight:bold;text-align:center">'+label+'</div>')+'</div>';
  const sub=p.description||(p.kind==='service'?'Special Service':titleOf(p.game).toUpperCase()+' · DIGITAL PACKAGE');
@@ -1813,6 +1831,11 @@ function packCard(p,service=false){
  card.innerHTML=art+'<div class="'+(service?'':'productBody')+'">'+(p.popular?'<small style="color:var(--gold2);font-weight:800">★ POPULAR</small>':'')+(unavailable?'<div class="afUnavailableBadge">UNAVAILABLE</div>':'')+'<h3>'+label+'</h3><div class="sub">'+escapeHtml(sub)+'</div><div class="price">'+money(p.price)+'</div><div class="productActions"><button class="buyBtn" '+(unavailable?'disabled':'')+'>BUY NOW</button></div></div>';
  if(unavailable)card.classList.add('afPackUnavailable');
  if(url)brandPack(card.querySelector('img'),p.picture);
+ if(yalla&&url&&!service){
+  card.classList.add('afYallaPack','afYalla-'+yalla.type);
+  const badge=document.createElement('span');badge.className='afYallaArtQty';badge.setAttribute('aria-hidden','true');
+  const number=document.createElement('strong');number.textContent=yalla.formatted;badge.append(number,document.createTextNode(yalla.unit.toUpperCase()));card.querySelector('.productImg').append(badge);
+ }
  const priceEl=card.querySelector('.price');priceEl.dataset.rateId=p.id;drawRate(priceEl,p);
  if(saleActive(p)){
  const promo=document.createElement('small');promo.className='sale';promo.dataset.saleEnd=p.sale_end;promo.innerHTML='⚡ Sale ends · <time></time>';card.querySelector('.price').after(promo)
@@ -1836,7 +1859,18 @@ function renderProducts(filter=packFilter){
  }
  if(!grid.childElementCount)grid.textContent=pubg.length?'No packs available in this category.':packState;
 }
+function filterYalla(type='all'){
+ if(gameNames[selectedGame]!=='Yalla Ludo')return;
+ type=['all','gold','diamonds'].includes(type)?type:'all';
+ byId('otherFilters').style.display='none';byId('yallaFilters').style.display='flex';
+ document.querySelectorAll('#yallaFilters .filter').forEach(b=>{const active=b.dataset.yallaType===type;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
+ const rows=catalog.filter(p=>p.game==='Yalla Ludo'&&(type==='all'||afYallaPackInfo(p)?.type===type)).sort((a,b)=>a.price-b.price||Number(afYallaPackInfo(a)?.type==='diamonds')-Number(afYallaPackInfo(b)?.type==='diamonds'));
+ const grid=byId('otherGrid');grid.replaceChildren();rows.forEach(p=>grid.append(packCard(p)));
+ byId('gameNote').textContent=rows.length?'Choose your package · '+rows.length+' packs':packState;
+}
 function filterGame(popularOnly){
+ if(gameNames[selectedGame]==='Yalla Ludo'){filterYalla('all');return}
+ byId('yallaFilters').style.display='none';
  const rows=catalog.filter(p=>p.game===gameNames[selectedGame]);
  byId('otherFilters').style.display=rows.some(p=>p.popular)?'flex':'none';
  document.querySelectorAll('#otherFilters .filter').forEach((b,k)=>{
@@ -1855,7 +1889,7 @@ function chooseGame(i,move=true){
  const paused=design.maintenance||selected.mode!=='live';
  if(paused){
  for(const id of ['packs'])Q(id).hidden=true;
- Q('otherPacks').hidden=false;Q('otherGrid').replaceChildren();Q('otherFilters').style.display='none';Q('gameTitle').textContent=selected.title;Q('gameNote').textContent=selected.mode==='soon'?'Coming Soon':'Maintenance · Orders paused';
+ Q('otherPacks').hidden=false;Q('otherGrid').replaceChildren();Q('otherFilters').style.display='none';Q('yallaFilters').style.display='none';Q('gameTitle').textContent=selected.title;Q('gameNote').textContent=selected.mode==='soon'?'Coming Soon':'Maintenance · Orders paused';
  if(move)Q('otherPacks').scrollIntoView({behavior:'smooth'});return
  }
  for(const id of ['packs'])byId(id).hidden=!!i;
@@ -1898,7 +1932,7 @@ function renderCheckoutPackSummary(){
  box.replaceChildren();
  const title=document.createElement('div');title.className='checkoutPackTitle';
  const label=document.createElement('span');label.textContent='Selected Package';
- const hint=document.createElement('small');const units=cart.map(x=>String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?)\b/i));hint.textContent=units.every(m=>m&&m[2].toUpperCase()==='UC')?'Total UC':units.every(m=>m&&/^diamond/i.test(m[2]))?'Total Diamonds':'';
+ const hint=document.createElement('small');const units=cart.map(x=>String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?|Gold)\b/i));hint.textContent=units.every(m=>m&&m[2].toUpperCase()==='UC')?'Total UC':units.every(m=>m&&/^diamond/i.test(m[2]))?'Total Diamonds':units.every(m=>m&&/^gold$/i.test(m[2]))?'Total Gold':'';
  title.append(label,hint);box.append(title);
  const rows=document.createElement('div');rows.className='checkoutPackRows';
  for(const x of cart){
@@ -1911,7 +1945,7 @@ function renderCheckoutPackSummary(){
   const s=document.createElement('small');s.textContent=money(x.price)+' each · '+money(x.price*x.qty);
   info.append(b,s);
   const qty=document.createElement('div');qty.className='checkoutQty';
-  const count=document.createElement('span');const unit=String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?)\b/i);count.textContent=unit?(Number(unit[1].replace(/,/g,''))*Number(x.qty||1)).toLocaleString('en-PK')+' '+unit[2]:'';
+  const count=document.createElement('span');const unit=String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?|Gold)\b/i);count.textContent=unit?(Number(unit[1].replace(/,/g,''))*Number(x.qty||1)).toLocaleString('en-PK')+' '+unit[2]:'';
   qty.append(count);row.append(info,qty);rows.append(row);
  }
  box.append(rows);
@@ -3840,6 +3874,6 @@ body.light #modeButton .afSunIcon,body:not(.light) #modeButton .afMoonIcon{displ
 </style>
 <script>
 /* Fail closed: the existing welcome/legacy slider remains until the approved V11 asset is available. */
-(()=>{const t=document.createElement('script');t.src='./af-homepage-slider-v11.js?v=11hd2';t.async=true;t.onerror=()=>t.remove();document.head.append(t)})();
+(()=>{const t=document.createElement('script');t.src='./af-homepage-slider-v11.js?v=11hd2-yalla';t.async=true;t.onerror=()=>t.remove();document.head.append(t)})();
 </script>
 </body></html>
