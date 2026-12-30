@@ -26,11 +26,20 @@ const shopSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill=
 const paymentLogosReady=Promise.all([loadPaymentLogo(jazzLogo,'./af-media/jazzcash-official.png'),loadPaymentLogo(easyLogo,'./af-media/easypaisa-official.png'),loadPaymentLogo(shopIcon,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(shopSvg))]).then(()=>true,()=>false);
 function drawPaymentLogo(img,x,y,w,h){const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*scale,dh=img.naturalHeight*scale;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 function drawPaymentFooter(){
- ctx.save();const bg=ctx.createLinearGradient(650,1360,987,1427);bg.addColorStop(0,'#fff9e9');bg.addColorStop(.5,'#fffdf7');bg.addColorStop(1,'#fff9e9');
- ctx.fillStyle=bg;ctx.fillRect(650,1360,337,67);
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#17130b';ctx.font='bold 15px Arial,sans-serif';
- ctx.fillText('JazzCash aur Easypaisa se payment karein.',818.5,1368,327);
- drawPaymentLogo(jazzLogo,674,1375,55,51);drawPaymentLogo(easyLogo,762,1376,198,50);
+ ctx.save();
+ // Replace only the four-benefit panel, retaining the original gold frame.
+ const panel=ctx.createLinearGradient(49,1218,975,1334);
+ panel.addColorStop(0,'#fff9e9');panel.addColorStop(.5,'#fffdf7');panel.addColorStop(1,'#fff9e9');
+ ctx.fillStyle=panel;ctx.fillRect(49,1218,926,116);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#17130b';ctx.font='bold 20px Arial,sans-serif';
+ ctx.fillText('JazzCash aur Easypaisa se payment karein.',512,1231,884);
+ drawPaymentLogo(jazzLogo,205,1241,112,92);
+ drawPaymentLogo(easyLogo,493,1247,320,82);
+ // Remove the former payment/telephone area; keep the original owner and mail art centered.
+ const footer=ctx.createLinearGradient(39,1360,987,1427);
+ footer.addColorStop(0,'#fff9e9');footer.addColorStop(.5,'#fffdf7');footer.addColorStop(1,'#fff9e9');
+ ctx.fillStyle=footer;ctx.fillRect(39,1360,948,67);
+ ctx.drawImage(original,43,1361,591,65,216,1361,591,65);
  ctx.restore();
 }
 function drawNoDiscountArea(){
