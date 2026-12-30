@@ -2,7 +2,7 @@ import fs from 'node:fs';
 const base='https://www.aftopups.com', api='https://exeafeygfhvgqoapqipl.supabase.co';
 const key='sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6';
 async function read(path){const r=await fetch(api+'/rest/v1/'+path,{headers:{apikey:key}});if(!r.ok)throw Error('Catalog fetch '+r.status);return r.json()}
-const [games,packs]=await Promise.all([read('af_games?select=game,title,mode&mode=neq.off'),read('af_game_packs?select=id,game,label,price,picture,manual_unavailable&active=eq.true&order=price')]);
+const [games,packs]=await Promise.all([read('af_games?select=game,title,mode,poster&mode=neq.off'),read('af_game_packs?select=id,game,label,price,picture,manual_unavailable&active=eq.true&order=price')]);
 if(!games.length||!packs.length)throw Error('Empty catalog; refusing to publish');
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -12,6 +12,11 @@ const sitemap=fs.readFileSync('sitemap.xml','utf8');
 const old=[...sitemap.matchAll(/<loc>https:\/\/www\.aftopups\.com\/([^<]+)\/<\/loc>/g)].map(m=>m[1]);
 const urls=new Set(), used=new Set();
 if(!games.some(g=>slug(g.game)==='yalla-ludo'))games.push({game:'Yalla Ludo',mode:'off'});
+function serviceHeading(html,src){
+ if(!src)return html;
+ const clean=html.replace(/<div class="service-heading"><img [^>]*>(<h1>.*?<\/h1>)<\/div>/,'$1');
+ return clean.replace('/seo-store.css?v=storetheme3','/seo-store.css?v=service4').replace(/<h1>.*?<\/h1>/,h=>'<div class="service-heading"><img src="'+src+'" alt="" width="96" height="96" fetchpriority="high" onerror="this.hidden=true">'+h+'</div>');
+}
 function write(path,s){fs.mkdirSync(path,{recursive:true});fs.writeFileSync(path+'/index.html',s)}
 function enrich(s,game,name,amount,available,base){
  if(!['pubg-mobile','free-fire','yalla-ludo'].includes(game))return s;
@@ -31,11 +36,12 @@ function enrich(s,game,name,amount,available,base){
  .replace(/<p>(?:Listed base price\.|Confirm current price)[\s\S]*?<\/article>/,()=>'<p>'+check+' Review the final PKR total at checkout.</p><h2>Payment and order tracking</h2><p>See <a href="/'+game+'/#payment">how to pay for '+label+' with JazzCash or Easypaisa</a>. Keep the order number to track your purchase.</p><a href="/'+game+'/">Compare all '+label+' packs</a></article>');
 }
 for(const g of games){const game=slug(g.game);if(!game)continue;const list=packs.filter(p=>p.game===g.game&&g.mode==='live');const cards=[],entries=[];
+const serviceImage=esc(image({picture:g.poster}));
 if(game==='yalla-ludo')list.sort((a,b)=>Number(/gold/i.test(a.label))-Number(/gold/i.test(b.label))||Number(a.price)-Number(b.price));
 for(const p of list){let path=game+'-'+slug(p.label);if(used.has(path))path+='-'+p.id;used.add(path);const displayLabel=game==='yalla-ludo'?p.label.replace(/^\d+/,qty=>Number(qty).toLocaleString('en-PK')):p.label;
 const name=g.game+' '+displayLabel,im=image(p),price=Number(p.price);if(!Number.isFinite(price)||price<0)throw Error('Invalid price');const buy='/?buy_pack='+encodeURIComponent(p.id);const schema={'@context':'https://schema.org','@type':'Product',name,sku:p.id,image:im||undefined,offers:{'@type':'Offer',url:base+'/'+path+'/',priceCurrency:'PKR',price,availability:'https://schema.org/'+(p.manual_unavailable?'OutOfStock':'InStock')}};let s=template.replace(/<title>.*?<\/title>/,()=>'<title>'+esc(name)+' Price in Pakistan | AF TOP-UPS</title>').replace(/<meta name="description" content="[^"]*">/,()=>'<meta name="description" content="'+esc('Buy '+name+' with Easypaisa or JazzCash in Pakistan.')+'">').replace(/<link rel="canonical" href="[^"]*">/,()=>'<link rel="canonical" href="'+base+'/'+path+'/">').replace(/<meta property="og:image" content="[^"]*">/,()=>'<meta property="og:image" content="'+esc(im)+'">').replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,()=>'<script type="application/ld+json">'+JSON.stringify(schema).replace(/</g,'\\u003c')+'</script>').replace(/<article>[\s\S]*?<\/article>/,()=>'<article><a href="/'+game+'/">‹ All packages</a><h1>'+esc(name)+'</h1>'+(im?'<img class="detail-art" src="'+esc(im)+'" alt="'+esc(name)+'">':'')+'<h2 class="price">Rs. '+price.toLocaleString('en-PK')+'</h2>'+(p.manual_unavailable?'<p>Currently unavailable</p>':'<a class="cta" href="'+buy+'">BUY NOW</a>')+'<p>Confirm current price and availability in checkout.</p><h2>Pay with Easypaisa or JazzCash</h2><p>Choose an available payment option in checkout. UPaisa and Zindigi (Zindagi) are not currently listed as direct options; contact support before transferring.</p></article>');s=enrich(s,game,name,price,!p.manual_unavailable,base);
 entries.push({'@type':'ListItem',position:entries.length+1,url:base+'/'+path+'/',name});
-write(path,s);urls.add(path);cards.push('<section class="pack">'+(im?'<img src="'+esc(im)+'" alt="'+esc(name)+'" loading="lazy">':'')+'<div><h3>'+esc(displayLabel)+'</h3><p>PKR '+price.toLocaleString('en-PK')+'</p>'+(p.manual_unavailable?'<p>Unavailable</p>':'<a class="cta" href="'+buy+'">BUY NOW</a>')+'<a href="/'+path+'/">Package details</a></div></section>')}
+write(path,serviceHeading(s,serviceImage));urls.add(path);cards.push('<section class="pack">'+(im?'<img src="'+esc(im)+'" alt="'+esc(name)+'" loading="lazy">':'')+'<div><h3>'+esc(displayLabel)+'</h3><p>PKR '+price.toLocaleString('en-PK')+'</p>'+(p.manual_unavailable?'<p>Unavailable</p>':'<a class="cta" href="'+buy+'">BUY NOW</a>')+'<a href="/'+path+'/">Package details</a></div></section>')}
 const file=game+'/index.html';if(fs.existsSync(file)){let s=fs.readFileSync(file,'utf8');if(game==='yalla-ludo'&&!cards.length)cards.push('<section class="pack"><p>No packs currently available.</p></section>');s=s.replace(/<div class="catalog">[\s\S]*?<\/section><\/div>/,()=>'<div class="catalog">'+cards.join('')+'</div>');if(!s.includes('class="catalog"')&&cards.length)s=s.replace('</article>','<div class="catalog">'+cards.join('')+'</div></article>');if(['pubg-mobile','free-fire','yalla-ludo'].includes(game)){
  s=s.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,(tag,data)=>{
   const schema=JSON.parse(data);
@@ -44,7 +50,7 @@ const file=game+'/index.html';if(fs.existsSync(file)){let s=fs.readFileSync(file
   return '<script type="application/ld+json">'+JSON.stringify(schema).replace(/</g,'\\u003c')+'</script>';
  });
 }
-write(game,s);urls.add(game)}
+write(game,serviceHeading(s,serviceImage));urls.add(game)}
 }
 const fixed=['pubg-mobile','free-fire','yalla-ludo','ludo-king','game-topups','reseller-program'];for(const p of fixed)if(fs.existsSync(p+'/index.html'))urls.add(p);
 for(const p of old)if(!urls.has(p)&&!fixed.includes(p)&&/^[a-z0-9-]+$/.test(p)&&fs.existsSync(p+'/index.html')){const s=fs.readFileSync(p+'/index.html','utf8');if(s.includes('"@type":"Product"'))write(p,'<!doctype html><meta name="robots" content="noindex"><title>Package unavailable</title><p>This package is no longer available.</p><a href="/">Browse current packages</a>')}
