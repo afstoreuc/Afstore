@@ -1224,17 +1224,30 @@ new MutationObserver(ms=>{if(urdu)for(const m of ms)for(const n of m.addedNodes)
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
 async function installStore(){if(installEvent){await installEvent.prompt();installEvent=null}else toast('Chrome menu ⋮ → Add to Home screen / Install app')}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
+function afStartApprovedHeroV9(d){
+ if(!window.AFHeroV9||typeof window.AFHeroV9.install!=='function')return false;
+ const hero=document.querySelector('.heroPoster'),bar=Q('slideNav');if(!hero||!bar)return false;
+ // Always keep the original welcome artwork as the first slide.
+ const previous=hero.dataset.banner;hero.dataset.banner='';updateBrand();
+ try{
+  if(!window.AFHeroV9.install({heroShopEnabled:d.hero_shop_enabled!==false})){hero.dataset.banner=previous||'';updateBrand();return false}
+  clearInterval(slideTimer);bar.replaceChildren();hero.hidden=false;return true;
+ }catch(e){hero.dataset.banner=previous||'';updateBrand();console.warn('Approved hero not initialized',e);return false}
+}
+window.afHeroV9Ready=()=>afStartApprovedHeroV9(design);
 function applyDesign(){
  const d=design;WA=d.helpline||WA;const WA_TITLE=String(d.whatsapp_title||'WHATSAPP SUPPORT').trim()||'WHATSAPP SUPPORT';
  const heroWAEnabled=d.hero_whatsapp_enabled!==false,contactWAEnabled=d.contact_whatsapp_enabled!==false,heroShopEnabled=d.hero_shop_enabled!==false;
  Q('heroWhatsAppBtn').hidden=!heroWAEnabled;Q('contactWhatsAppLine').hidden=!contactWAEnabled;Q('heroShopNowBtn').hidden=!heroShopEnabled;
  if(d.accent)document.documentElement.style.setProperty('--gold',d.accent);
  updateBrand();
+ if(!afStartApprovedHeroV9(d)){
  const slides=[d.banner,...(d.slides||[])].filter(Boolean),hero=document.querySelector('.heroPoster'),bar=Q('slideNav');
  let selected=0;clearInterval(slideTimer);bar.replaceChildren();hero.hidden=!slides.length;
  function move(i){selected=i;hero.dataset.banner=slides[i];updateBrand();[...bar.children].forEach((b,j)=>b.classList.toggle('selected',i===j))}
  if(slides.length>1){slides.forEach((s,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Banner '+(i+1));b.onclick=()=>move(i);bar.append(b)});if(!matchMedia('(prefers-reduced-motion: reduce)').matches)slideTimer=setInterval(()=>move((selected+1)%slides.length),6000)}
  if(slides.length)move(0);
+ }
  const msg=[d.maintenance?'Maintenance · New orders are paused. Tracking and support remain available.':'',d.announcement].filter(Boolean).join('\n');
  Q('shopNotice').hidden=!msg;Q('shopNotice').textContent=msg;
  document.querySelectorAll('a[href*="wa.me/"]').forEach(a=>{a.href='https://wa.me/'+WA;if(a.closest('.contactLine'))a.textContent='+'+WA});document.querySelectorAll('[data-wa-title]').forEach(el=>{el.textContent=WA_TITLE});
@@ -3815,4 +3828,8 @@ body.light #modeButton .afSunIcon,body:not(.light) #modeButton .afMoonIcon{displ
 @media(prefers-reduced-motion:reduce){#updatesDialog[open],#afOrderAlert{animation:none}.quickTools .afQuickBar button{transition:none}}
 
 </style>
+<script>
+/* Fail closed: existing welcome/legacy slider remains until the approved asset is available. */
+(()=>{const t=document.createElement('script');t.src='./af-homepage-slider-v9.js?v=approvedV9';t.async=true;t.onerror=()=>t.remove();document.head.append(t)})();
+</script>
 </body></html>
