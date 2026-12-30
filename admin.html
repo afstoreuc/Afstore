@@ -991,7 +991,7 @@ root.querySelectorAll('.afResellerDecision').forEach(b=>b.onclick=async()=>{if(!
 function afShowPromotionPoster(){
   if(!access.admin)return;
   const card=document.createElement('div');card.className='box';card.style.padding='8px';
-  const frame=document.createElement('iframe');frame.title='Promotion Poster Editor';frame.src='./admin-poster.html?v=1';frame.style.cssText='display:block;width:100%;height:1200px;border:0;border-radius:10px;background:transparent';
+  const frame=document.createElement('iframe');frame.title='Promotion Poster Editor';frame.src='./admin-poster.html?v=approvedposterV5';frame.style.cssText='display:block;width:100%;height:1200px;border:0;border-radius:10px;background:transparent';
   const full=document.createElement('a');full.className='btn';full.href=frame.src;full.target='_blank';full.rel='noopener';full.textContent='Open editor in browser';full.style.cssText='display:inline-flex;margin:4px 4px 8px';
   card.append(full,frame);pl().replaceChildren(card);
   frame.addEventListener('load',()=>{try{const doc=frame.contentDocument;const main=doc?.querySelector('main');if(!main)return;const resize=()=>{if(!frame.isConnected){observer.disconnect();return}if(main.offsetHeight>0)frame.style.height=(main.offsetHeight+4)+'px'};const observer=new ResizeObserver(resize);observer.observe(main);resize();}catch{}});
