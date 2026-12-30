@@ -1,0 +1,132 @@
+/* AF TOP-UPS approved V11 — scoped entirely to the homepage hero. */
+.hero.afV11Active {
+  position:relative;isolation:isolate;overflow:hidden;min-height:clamp(420px,45vw,630px);
+  background:#060504;display:block;touch-action:pan-y
+}
+body.light .hero.afV11Active {background:#fffdfa}
+.hero.afV11Active:before,.hero.afV11Active:after {display:none}
+.hero.afV11Active > .heroPoster,.hero.afV11Active > .wrap{display:none!important}
+.hero.afV11Active .afHomeV11 {
+  --af-v11-bg:#060504;--af-v11-ink:#fff9ec;--af-v11-muted:#c6c0b6;--af-v11-gold:#f5c64c;
+  position:absolute;inset:0;width:100%;overflow:hidden;color:var(--af-v11-ink);isolation:isolate;
+}
+body.light .hero.afV11Active .afHomeV11{
+  --af-v11-bg:#fffdfa;--af-v11-ink:#262218;--af-v11-muted:#595345;--af-v11-gold:#946000;
+}
+.afHomeV11 .afV11Layer{
+  --fx-rgb:255,186,55;--fx-rgb-2:255,241,166;--fx-intensity:.83;
+  position:absolute;inset:0;isolation:isolate;overflow:hidden;background:var(--af-v11-bg);
+}
+body:not(.light) .afHomeV11 .afV11Layer{--fx-intensity:1}
+.afHomeV11 .afV11Layer[data-game="freefire"]{--fx-rgb:255,90,28;--fx-rgb-2:255,207,92}
+.afHomeV11 .afV11Layer[data-game="yalla"]{--fx-rgb:25,195,151;--fx-rgb-2:137,255,211}
+.afHomeV11 .afV11Layer[data-game="ludoking"]{--fx-rgb:157,104,255;--fx-rgb-2:255,204,93}
+.afHomeV11 .afV11Layer.outgoing{z-index:3;pointer-events:none}
+.afHomeV11 .afV11Artwork {
+  position:absolute;display:block;right:0;top:0;height:100%;width:auto;max-width:100%;
+  aspect-ratio:1;object-fit:contain;object-position:right center;z-index:0;pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 0%,#000 24%);-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 24%);
+}
+.afHomeV11 .afV11Copy{
+  position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  width:51%;height:100%;padding:2.5% 0 4% 6.1%;gap:11px;text-align:left;
+}
+.hero.afV11Active .afV11Eyebrow{
+  font-weight:800;font-size:clamp(10px,1.05vw,14px);letter-spacing:.15em;
+  color:var(--af-v11-gold);text-transform:uppercase;line-height:1.2
+}
+.hero.afV11Active .afV11Title{
+  font-family:inherit;font-size:clamp(36px,5.2vw,74px);font-weight:900;line-height:1.02;
+  letter-spacing:-.04em;text-transform:uppercase;margin:0;color:var(--af-v11-ink);max-width:100%;
+}
+.hero.afV11Active .afV11Title span{display:block;color:var(--af-v11-gold)}
+.hero.afV11Active .afV11Desc{
+  font-size:clamp(12px,1.35vw,18px);line-height:1.4;max-width:490px;margin:0;
+  color:var(--af-v11-muted);width:auto;
+}
+.afHomeV11 .afV11Charge{display:flex;align-items:flex-start;gap:7px;max-width:430px;color:var(--af-v11-ink)}
+.afHomeV11 .afV11Charge svg{width:23px;height:23px;color:var(--af-v11-gold);flex:none}
+.afHomeV11 .afV11Charge b{display:block;color:var(--af-v11-gold);font-size:clamp(10px,1.1vw,15px);line-height:1.2}
+.afHomeV11 .afV11Charge small{display:block;margin-top:3px;font-size:clamp(10px,1vw,13px);line-height:1.25}
+.afHomeV11 .afV11Payment{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:12px}
+.afHomeV11 .afV11Logos{display:flex;gap:7px;align-items:center;padding:5px 9px;background:#fffdfa;border:1px solid #d8c8a2;border-radius:7px;color:#15110c}
+.afHomeV11 .afV11Logos img{object-fit:contain;display:block}
+.afHomeV11 .afV11Logos .jazz{width:40px;height:40px}
+.afHomeV11 .afV11Logos .easy{width:106px;height:32px}
+.afHomeV11 .afV11Logos .fallback{display:none;font-size:11px;font-weight:800}
+.afHomeV11 .afV11Logos .missing img{display:none}
+.afHomeV11 .afV11Logos .missing .fallback{display:block}
+.afHomeV11 .afV11Actions{display:flex;flex-wrap:wrap;gap:7px}
+.hero.afV11Active .afV11Shop{
+  display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+  text-decoration:none;border:0;background:linear-gradient(130deg,#ffda64,#efb527);
+  color:#201707!important;border-radius:9px;font-weight:850;padding:13px 18px;
+  font-size:clamp(12px,1.05vw,14px);line-height:1.3;cursor:pointer;white-space:nowrap;
+  box-shadow:0 5px 15px #b887142b;
+}
+.hero.afV11Active .afV11Shop.secondary{background:transparent;color:var(--af-v11-gold)!important;border:1px solid var(--af-v11-gold);box-shadow:none}
+.afHomeV11 .afV11Shop:not(.secondary)::after{content:"";position:absolute;top:-35%;left:0;width:35%;height:170%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);pointer-events:none;opacity:0}
+.afHomeV11 .afV11Controls{
+  position:absolute;bottom:9px;left:50%;transform:translateX(-50%);z-index:5;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  max-width:95%;padding:4px 8px;border-radius:22px;background:color-mix(in srgb,var(--af-v11-bg) 82%,transparent);
+}
+.afHomeV11 .afV11Controls button{appearance:none;cursor:pointer;font:inherit;flex:none;padding:0;border:0;background:transparent;color:var(--af-v11-gold);line-height:1}
+.afHomeV11 .afV11Arrow,.afHomeV11 .afV11Pause{width:28px;height:28px;display:grid;place-items:center;font-size:17px!important}
+.afHomeV11 .afV11Dots{display:flex;align-items:center;gap:7px}
+.afHomeV11 .afV11Dots button{width:9px;height:9px;border:1px solid var(--af-v11-gold);border-radius:10px;background:var(--af-v11-bg);transition:width .2s}
+.afHomeV11 .afV11Dots button[aria-current="true"]{width:23px;background:var(--af-v11-gold)}
+.afHomeV11 button:focus-visible,.afHomeV11 a:focus-visible{outline:2px solid var(--af-v11-gold);outline-offset:3px}
+.afHomeV11 .afV11Fx{
+  position:absolute;inset:0 0 0 43%;z-index:1;overflow:hidden;pointer-events:none;isolation:isolate;contain:paint;
+  mask-image:linear-gradient(90deg,transparent,#000 25%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 25%)
+}
+.afHomeV11 .afV11Glow{position:absolute;width:84%;height:100%;top:0;right:-13%;background:radial-gradient(ellipse at center,rgba(var(--fx-rgb),.32),rgba(var(--fx-rgb),.09) 42%,transparent 69%);opacity:0;mix-blend-mode:screen}
+.afHomeV11 .afV11Beam{position:absolute;inset:-30% -16%;opacity:0;background:linear-gradient(109deg,transparent 39%,rgba(var(--fx-rgb-2),.04) 44%,rgba(var(--fx-rgb-2),.27) 49%,rgba(var(--fx-rgb-2),.04) 53%,transparent 58%);mix-blend-mode:screen}
+.afHomeV11 .afV11Spark{position:absolute;left:var(--x);top:var(--y);display:block;width:var(--size);height:var(--size);border-radius:50%;background:rgb(var(--fx-rgb-2));opacity:0;box-shadow:0 0 6px 2px rgba(var(--fx-rgb),.73),0 0 14px rgba(var(--fx-rgb),.65)}
+.afHomeV11 .afV11Layer[data-game="pubg"] .afV11Spark,.afHomeV11 .afV11Layer[data-game="freefire"] .afV11Spark{height:calc(var(--size)*2);border-radius:70%}
+.afHomeV11 .afV11Layer[data-game="ludoking"] .afV11Spark{border-radius:1px}
+@keyframes afV11Art{0%{transform:scale(1.135) translateX(1.4%);opacity:.62}18%{transform:scale(1.035);opacity:1}100%{transform:scale(1.075) translateX(-.85%);opacity:1}}
+@keyframes afV11Title{0%{opacity:0;transform:translateY(22px);clip-path:inset(0 0 100% 0)}100%{opacity:1;transform:none;clip-path:inset(0)}}
+@keyframes afV11Copy{0%{opacity:0;transform:translateX(-19px)}100%{opacity:1;transform:none}}
+@keyframes afV11Glow{0%{opacity:0;transform:scale(.82)}30%{opacity:calc(var(--fx-intensity)*.85);transform:translateX(-7%) scale(1.03)}100%{opacity:calc(var(--fx-intensity)*.38);transform:translateX(-16%) scale(1.16)}}
+@keyframes afV11Beam{0%{opacity:0;transform:translateX(-85%)}18%{opacity:calc(var(--fx-intensity)*.75)}65%{opacity:calc(var(--fx-intensity)*.78)}100%{opacity:0;transform:translateX(85%)}}
+@keyframes afV11Spark{0%{opacity:0;transform:translate3d(0,30px,0) scale(.4) rotate(15deg)}22%{opacity:calc(var(--fx-intensity)*.9)}65%{opacity:calc(var(--fx-intensity)*.63)}100%{opacity:0;transform:translate3d(var(--drift),-98px,0) scale(1.05) rotate(50deg)}}
+@keyframes afV11Button{0%{opacity:0;transform:translateY(12px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes afV11Sweep{0%{transform:translateX(-145%) skewX(-18deg);opacity:0}22%{opacity:.56}70%,100%{transform:translateX(340%) skewX(-18deg);opacity:0}}
+.afHomeV11 .motion-in .afV11Artwork{transform-origin:82% 50%;animation:afV11Art var(--af-v11-duration,6s) cubic-bezier(.18,.72,.28,1) both}
+.afHomeV11 .motion-in .afV11Glow{animation:afV11Glow var(--af-v11-duration,6s) ease-out both}
+.afHomeV11 .motion-in .afV11Beam{animation:afV11Beam 2.45s ease-in-out .3s both}
+.afHomeV11 .motion-in .afV11Spark{animation:afV11Spark var(--duration) linear var(--delay) infinite}
+.afHomeV11 .motion-in .afV11Eyebrow{animation:afV11Copy .65s .1s both}
+.afHomeV11 .motion-in .afV11Title{animation:afV11Title .83s cubic-bezier(.17,.8,.24,1) .18s both}
+.afHomeV11 .motion-in .afV11Desc{animation:afV11Copy .65s .39s both}
+.afHomeV11 .motion-in .afV11Charge{animation:afV11Copy .65s .5s both}
+.afHomeV11 .motion-in .afV11Payment{animation:afV11Copy .65s .61s both}
+.afHomeV11 .motion-in .afV11Actions{animation:afV11Button .72s cubic-bezier(.2,.75,.25,1) .72s both}
+.afHomeV11 .motion-in .afV11Shop:not(.secondary)::after{animation:afV11Sweep 1.4s ease-out 1.55s both}
+.afHomeV11.motion-paused .afV11Fx *{animation-play-state:paused!important}
+@media(max-width:760px){
+  .hero.afV11Active{min-height:0;aspect-ratio:1/1;width:100%}
+  .afHomeV11 .afV11Artwork{width:100%;height:100%;mask-image:none;-webkit-mask-image:none}
+  .afHomeV11 .afV11Copy{width:49%;padding:2vw 0 8vw 4vw;gap:1.3vw}
+  .hero.afV11Active .afV11Eyebrow{display:block;font-size:2.1vw;letter-spacing:.08em}
+  .hero.afV11Active .afV11Title{font-size:6.6vw;line-height:1.03;letter-spacing:-.042em}
+  .hero.afV11Active .afV11Desc{font-size:3vw;line-height:1.25}
+  .afHomeV11 .afV11Charge{gap:1vw}.afHomeV11 .afV11Charge svg{width:4.1vw;height:4.1vw}
+  .afHomeV11 .afV11Charge b{font-size:2.65vw}.afHomeV11 .afV11Charge small{font-size:2.5vw;line-height:1.19;margin-top:.7vw}
+  .afHomeV11 .afV11Payment{gap:1vw;font-size:2.5vw;flex-direction:column;align-items:flex-start}
+  .afHomeV11 .afV11Logos{gap:1vw;padding:.7vw 1.3vw;border-radius:1.6vw}
+  .afHomeV11 .afV11Logos .jazz{width:7.5vw;height:7.5vw}.afHomeV11 .afV11Logos .easy{width:21vw;height:6vw}
+  .afHomeV11 .afV11Logos .fallback{font-size:2.4vw}
+  .hero.afV11Active .afV11Shop{padding:2.2vw 3vw;font-size:2.8vw;line-height:1.2;border-radius:1.9vw}
+  .afHomeV11 .afV11Controls{bottom:4px;padding:1px 6px;gap:5px}
+  .afHomeV11 .afV11Arrow,.afHomeV11 .afV11Pause{width:24px;height:24px;font-size:15px!important}
+  .afHomeV11 .afV11Dots{gap:5px}.afHomeV11 .afV11Dots button{width:7px;height:7px}.afHomeV11 .afV11Dots button[aria-current="true"]{width:17px}
+  .afHomeV11 .afV11Fx{inset:0 0 0 48%}.afHomeV11 .afV11Spark{box-shadow:0 0 5px 1px rgba(var(--fx-rgb),.7)}
+  .afHomeV11 .motion-in .afV11Artwork{transform-origin:88% 50%}
+}
+@media(prefers-reduced-motion:reduce){
+  .afHomeV11 .motion-in .afV11Artwork,.afHomeV11 .motion-in .afV11Copy>*{animation:none!important;transform:none!important;clip-path:none!important;opacity:1}
+  .afHomeV11 .afV11Fx,.afHomeV11 .afV11Shop::after{display:none!important}
+}

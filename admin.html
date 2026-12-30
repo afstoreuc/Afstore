@@ -684,7 +684,7 @@ const sectionMap={Orders:'ordersSection',Refunds:'refundsSection',Reviews:'revie
 const securityLinks={'Staff Access':'staffAccess','Data Backup':'dataBackup'};
 function opMenu(){
  const groups=[
- ['Owner',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7l5 4 4-7 4 7 5-4-2 12H5z M5 21h14'/></svg>",['Overview','Reports','Suppliers','Costs','Games','Game Packages','Order Fields','Founder Profile','Design','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']],
+ ['Owner',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7l5 4 4-7 4 7 5-4-2 12H5z M5 21h14'/></svg>",['Overview','Reports','Suppliers','Costs','Games','Game Packages','Order Fields','Founder Profile','Design','Homepage Slider Settings','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']],
  ['Reseller',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 9l2-6h14l2 6v3H3z M5 12v9h14v-9 M9 21v-6h6v6'/></svg>",['Resellers','Reseller Deposit Plans','Promo Codes','Promotion Poster']],
  ['Customer',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0 1 16 0v2z'/></svg>",['Orders','Customers','Invites & Rewards','Payments','Special Offer Banner','AI Chats','Customer Messages','Refunds','Reviews','Email Delivery','Website Notifications']]
  ];
@@ -708,7 +708,7 @@ function opMenu(){
 }
 function afUpdateConnection(){const el=$a('afConnection');if(el){el.textContent=navigator.onLine?'Online':'Offline';el.classList.toggle('offline',!navigator.onLine)}}
 window.addEventListener('online',afUpdateConnection);window.addEventListener('offline',afUpdateConnection);
-const afSearchSections=['Overview','Orders','AI Chats','Customers','Resellers','Refunds','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Founder Profile','Reseller Deposit Plans','Promo Codes','Promotion Poster','Payments','Design','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
+const afSearchSections=['Overview','Orders','AI Chats','Customers','Resellers','Refunds','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Founder Profile','Reseller Deposit Plans','Promo Codes','Promotion Poster','Payments','Design','Homepage Slider Settings','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
 function afOpenGlobalSearch(){if(!access.admin)return;closeAdminMenu();closeAlerts();const shade=$a('afGlobalShade'),input=$a('afGlobalInput');shade.hidden=false;input.value='';afRenderGlobalSearch();setTimeout(()=>input.focus(),30);if(!afOrdersReady&&!afOrdersLoading)loadOrders().then(()=>{if(!shade.hidden)afRenderGlobalSearch()}).catch(()=>{});}
 function afCloseGlobalSearch(){const shade=$a('afGlobalShade');if(shade)shade.hidden=true;}
 function afRenderGlobalSearch(){
@@ -788,7 +788,7 @@ async function resetCustomerMessage(i){
 async function afRoyalFillServices(root,client){if(!client||document.getElementById('afGameWatermarks'))return;try{const {data,error}=await client.from('af_games').select('game,title,poster,mode');if(error||!Array.isArray(data)||document.getElementById('afGameWatermarks'))return;const games=data.filter(g=>['pubgmobile','freefire','yallaludo','ludoking'].includes(String(g.game||g.title).toLowerCase().replace(/[^a-z]/g,''))&&g.poster);if(!games.length)return;const layer=document.createElement('div');layer.id='afGameWatermarks';layer.setAttribute('aria-hidden','true');for(let i=0;i<24;i++){const g=games[i%games.length];const img=document.createElement('img');img.alt='';img.src=g.poster.startsWith('af-media/')?g.poster:client.storage.from('af-community-media').getPublicUrl(g.poster).data.publicUrl;img.style.transform='rotate('+ (i%2?12:-12)+'deg)';img.onerror=()=>img.remove();layer.append(img)}document.body.prepend(layer)}catch(e){console.warn('Background artwork unavailable')}}
 async function opsTab(t,focusId=""){
  if(t==='Tickets')return;
- if((t==='Promotion Poster'||t==='Resellers')&&!access.admin)return;
+ if((t==='Promotion Poster'||t==='Resellers'||t==='Homepage Slider Settings')&&!access.admin)return;
  if(panelKey==='AI Chats'&&t!=='AI Chats')afChatClearDraft();
  closeAdminMenu();
  ensureCustomerMessagesSection();
@@ -819,6 +819,7 @@ async function opsTab(t,focusId=""){
  if(t==='Email Delivery')return await showEmailDelivery();
  if(t==='Website Notifications')return await showWebsiteNotifications();
  if(t==='Admin Panel Settings')return showAdminSettings();
+ if(t==='Homepage Slider Settings')return await showHomepageSliderSettings();
  if(t==='Admin Activity'||t==='Login & Activity')return showAdminActivity();
  if(t==='Resellers'){window.afResellerAdminView=Object.hasOwn(afResellerViews,focusId)?focusId:'list';window.afResellerOpenShop=null;return await afShowResellers();}
  if(t==='Founder Profile')return await afFounderManager();
@@ -1022,10 +1023,34 @@ function showAdminSettings(){
  group('Website & app',[
   afWebSetting('Special offer banner','Edit offer content and expiry','Open',"opsTab('Special Offer Banner')"),
   afWebSetting('Store design','Website logo, banner and maintenance settings','Open',"opsTab('Design')"),
+   afWebSetting('Homepage slider settings','Control how long each homepage slide is displayed','Open',"opsTab('Homepage Slider Settings')"),
   afWebSetting('Website notifications','Customer notices and promotions','Open',"opsTab('Website Notifications')"),
   ...(window.AFNativePush?[]:[afWebSetting('Install admin web app','Browser installation option','Install','installAdminApp()')])
  ])+'</div></div>';
 }
+async function showHomepageSliderSettings(){
+ if(!access.admin)return;
+ const row=await checked(db.from('af_design').select('homepage_slider_seconds').eq('id',1).single());
+ if(panelKey!=='Homepage Slider Settings'||!access.admin)return;
+ const current=Number(row.homepage_slider_seconds),value=Number.isInteger(current)&&current>=3&&current<=30?current:6;
+ pl().innerHTML='<div class="box" style="max-width:660px"><h2>Homepage Slider Settings</h2><p class="sub">Choose how long each slide stays visible. This setting applies to the public website, including the Welcome slide.</p><form id="afHeroTimingForm" class="field"><label for="afHeroTimingSeconds">Slide duration (seconds)</label><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><input id="afHeroTimingSeconds" name="seconds" type="number" required min="3" max="30" step="1" value="'+value+'" style="width:110px"><strong id="afHeroTimingValue">'+value+' sec</strong></div><input aria-label="Slide duration range" id="afHeroTimingRange" type="range" min="3" max="30" step="1" value="'+value+'" style="width:100%;accent-color:var(--gold)"><small>Default: 6 seconds · Allowed: 3–30 seconds</small><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="submit" class="btn primary">Save Settings</button><button type="button" class="btn" id="afHeroTimingReset">Reset to 6 sec</button></div><p role="status" id="afHeroTimingStatus" class="sub">Current saved duration: '+value+' seconds.</p></form></div>';
+ const form=$a('afHeroTimingForm'),number=$a('afHeroTimingSeconds'),range=$a('afHeroTimingRange'),label=$a('afHeroTimingValue'),status=$a('afHeroTimingStatus'),submit=form.querySelector('[type=submit]');
+ const sync=v=>{number.value=v;range.value=v;label.textContent=v+' sec'};
+ range.addEventListener('input',()=>sync(range.value));
+ number.addEventListener('input',()=>{const n=Number(number.value);if(Number.isInteger(n)&&n>=3&&n<=30){range.value=n;label.textContent=n+' sec'}else label.textContent='3–30 sec'});
+ $a('afHeroTimingReset').onclick=()=>sync(6);
+ form.onsubmit=async e=>{
+  e.preventDefault();if(!access.admin||submit.disabled)return;
+  const n=Number(number.value);if(!Number.isInteger(n)||n<3||n>30){status.textContent='Enter a whole number from 3 to 30.';return}
+  submit.disabled=true;status.textContent='Saving…';
+  try{
+   const result=await checked(db.from('af_design').update({homepage_slider_seconds:n}).eq('id',1).select('homepage_slider_seconds').single());
+   if(Number(result.homepage_slider_seconds)!==n)throw Error('Saved duration could not be verified.');
+   sync(n);status.textContent='Saved: '+n+' seconds. The website uses the new time on its next load.';
+  }catch(err){status.textContent='Could not save slider duration: '+err.message}finally{submit.disabled=false}
+ };
+}
+
 async function showOfferSettings(){
  if(!access.admin)return;
  const [design,promo]=await Promise.all([checked(db.from('af_design').select('offer_title,offer_enabled').eq('id',1).single()),checked(db.from('af_promos').select('id,code,percent,expires,active').eq('code','AFUC5').maybeSingle())]);

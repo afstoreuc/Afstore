@@ -762,7 +762,7 @@ body:not(.light) .afAuthAlertCard[data-portal="customer"][data-kind="missing"],h
 .afGoogleButton:focus-visible{outline:3px solid #4285f4;outline-offset:3px}
 .afGoogleOr{display:flex;align-items:center;gap:12px;font:700 11px/1.4 Arial,sans-serif;opacity:.75;margin:14px 0}
 .afGoogleOr:before,.afGoogleOr:after{content:"";height:1px;flex:1;background:currentColor;opacity:.35}
-</style><script src="/af-google-auth.js"></script></head>
+</style><link rel="stylesheet" href="./af-homepage-slider-v11.css?v=11"><script src="/af-google-auth.js"></script></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
@@ -1197,7 +1197,7 @@ function updateBrand(){
  const banner=hero.dataset.banner;
  const standard=!banner||['af-media/0d4fd26296d6d403.webp','af-media/af-banner-dark.webp'].includes(banner);
  hero.closest('.hero').classList.toggle('crownHero',standard);
- hero.src=standard?'af-media/af-banner-'+mode+'.webp'+(light?'':'?v=matched'):imagePath(banner)
+ hero.src=standard?'af-media/af-banner-'+mode+'.webp'+(light?'':'?v=matched'):imagePath(banner);window.AFHeroV11?.refresh()
 }
 function themeToggle(change=true){
  const light=change?!document.body.classList.contains('light'):localStorage.getItem('af_mode')==='light';
@@ -1218,30 +1218,40 @@ function translateArea(node){
 }
 function languageToggle(change=true){
  if(change)urdu=!urdu;localStorage.setItem('af_lang',urdu?'ur':'en');document.documentElement.lang=urdu?'ur-Latn':'en';
- Q('langButton').querySelector('.afQuickLabel').textContent=urdu?'English':'Roman Urdu';Q('updatesButton').querySelector('.afQuickLabel').textContent=urdu?'Khabrein':'Updates';Q('installApp').querySelector('.afQuickLabel').textContent=urdu?'App lagayein':'Install App';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);updateUcNoticeLanguage();updateRefundFormLanguage();afAuthAlertRefresh(Q('accountAuthMsg'),urdu);window.AFGoogleAuth?.refresh(Q('afGoogleCustomer'),urdu);showPublicOffer();noticeBadge();if(Q('updatesDialog').open)renderUpdates()
+ Q('langButton').querySelector('.afQuickLabel').textContent=urdu?'English':'Roman Urdu';Q('updatesButton').querySelector('.afQuickLabel').textContent=urdu?'Khabrein':'Updates';Q('installApp').querySelector('.afQuickLabel').textContent=urdu?'App lagayein':'Install App';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);updateUcNoticeLanguage();updateRefundFormLanguage();afAuthAlertRefresh(Q('accountAuthMsg'),urdu);window.AFGoogleAuth?.refresh(Q('afGoogleCustomer'),urdu);showPublicOffer();noticeBadge();if(Q('updatesDialog').open)renderUpdates();window.AFHeroV11?.refresh()
 }
 new MutationObserver(ms=>{if(urdu)for(const m of ms)for(const n of m.addedNodes)translateArea(n.nodeType===1?n:n.parentElement)}).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
 async function installStore(){if(installEvent){await installEvent.prompt();installEvent=null}else toast('Chrome menu ⋮ → Add to Home screen / Install app')}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
-function afStartApprovedHeroV9(d){
- if(!window.AFHeroV9||typeof window.AFHeroV9.install!=='function')return false;
+function afStartApprovedHeroV11(d){
+ if(!window.AFHeroV11||typeof window.AFHeroV11.install!=='function')return false;
  const hero=document.querySelector('.heroPoster'),bar=Q('slideNav');if(!hero||!bar)return false;
- // Always keep the original welcome artwork as the first slide.
- const previous=hero.dataset.banner;hero.dataset.banner='';updateBrand();
+ const previous=hero.dataset.banner;
  try{
-  if(!window.AFHeroV9.install({heroShopEnabled:d.hero_shop_enabled!==false})){hero.dataset.banner=previous||'';updateBrand();return false}
+  hero.dataset.banner=d.banner||'';updateBrand();
+  const ready=window.AFHeroV11.install({
+   duration:d.homepage_slider_seconds,heroShopEnabled:d.hero_shop_enabled!==false,
+   heroWhatsAppEnabled:d.hero_whatsapp_enabled===true,whatsappTitle:d.whatsapp_title||'WHATSAPP SUPPORT',
+   whatsappNumber:d.helpline||WA,maintenance:!!d.maintenance,
+   games:Object.keys(d).length?activeGames:undefined,
+   paymentNames:Object.keys(d).length?payMethods.map(m=>m.name):undefined,
+   extraSlides:(d.slides||[]).filter(Boolean).map(imagePath),
+   chooseGame:game=>{const i=gameNames.indexOf(game);if(i<0||!getGame(game))return false;chooseGame(i,true);return true},
+   readDuration:async()=>{const data=await expectData(storeDB.from('af_design').select('homepage_slider_seconds').eq('id',1).single());return data?.homepage_slider_seconds}
+  });
+  if(!ready){hero.dataset.banner=previous||'';updateBrand();return false}
   clearInterval(slideTimer);bar.replaceChildren();hero.hidden=false;return true;
- }catch(e){hero.dataset.banner=previous||'';updateBrand();console.warn('Approved hero not initialized',e);return false}
+ }catch(e){hero.dataset.banner=previous||'';updateBrand();console.warn('Approved V11 hero not initialized',e);return false}
 }
-window.afHeroV9Ready=()=>afStartApprovedHeroV9(design);
+window.afHeroV11Ready=()=>afStartApprovedHeroV11(design);
 function applyDesign(){
  const d=design;WA=d.helpline||WA;const WA_TITLE=String(d.whatsapp_title||'WHATSAPP SUPPORT').trim()||'WHATSAPP SUPPORT';
  const heroWAEnabled=d.hero_whatsapp_enabled!==false,contactWAEnabled=d.contact_whatsapp_enabled!==false,heroShopEnabled=d.hero_shop_enabled!==false;
  Q('heroWhatsAppBtn').hidden=!heroWAEnabled;Q('contactWhatsAppLine').hidden=!contactWAEnabled;Q('heroShopNowBtn').hidden=!heroShopEnabled;
  if(d.accent)document.documentElement.style.setProperty('--gold',d.accent);
  updateBrand();
- if(!afStartApprovedHeroV9(d)){
+ if(!afStartApprovedHeroV11(d)){
  const slides=[d.banner,...(d.slides||[])].filter(Boolean),hero=document.querySelector('.heroPoster'),bar=Q('slideNav');
  let selected=0;clearInterval(slideTimer);bar.replaceChildren();hero.hidden=!slides.length;
  function move(i){selected=i;hero.dataset.banner=slides[i];updateBrand();[...bar.children].forEach((b,j)=>b.classList.toggle('selected',i===j))}
@@ -3829,7 +3839,7 @@ body.light #modeButton .afSunIcon,body:not(.light) #modeButton .afMoonIcon{displ
 
 </style>
 <script>
-/* Fail closed: existing welcome/legacy slider remains until the approved asset is available. */
-(()=>{const t=document.createElement('script');t.src='./af-homepage-slider-v9.js?v=approvedV9';t.async=true;t.onerror=()=>t.remove();document.head.append(t)})();
+/* Fail closed: the existing welcome/legacy slider remains until the approved V11 asset is available. */
+(()=>{const t=document.createElement('script');t.src='./af-homepage-slider-v11.js?v=11';t.async=true;t.onerror=()=>t.remove();document.head.append(t)})();
 </script>
 </body></html>
