@@ -10,7 +10,7 @@
     {key:'ludoking',game:'Ludo King',name:'LUDO KING',sub:'COIN TOP-UPS',en:'Choose your Ludo King Coins package.',ur:'Apna Ludo King Coins package select karein.',mode:'soon'}
   ];
   const sparkSpecs=[[9,73,2,30],[16,92,3,-25],[24,56,2,32],[31,82,4,23],[39,96,2,-35],[45,60,3,41],[52,87,2,-26],[61,70,4,28],[69,94,3,-38],[77,48,2,20],[82,82,3,28],[93,93,2,-24],[91,65,2,15],[58,43,2,-19],[34,38,2,34],[73,28,2,-16]];
-  let hero,root,controls,dots,pauseButton,layer,slides=[],options={},active=0,seconds=6,playing=!reduce.matches,timer,transition,touch,lastKey='',lastTheme='',lastLanguage='',preloaded=[],focusTimer=0;
+  let hero,root,controls,dots,layer,slides=[],options={},active=0,seconds=6,playing=!reduce.matches,timer,transition,touch,lastKey='',lastTheme='',lastLanguage='',preloaded=[],focusTimer=0;
   const clampDuration=value=>Number.isInteger(Number(value))&&Number(value)>=3&&Number(value)<=30?Number(value):6;
   const isUr=()=>document.documentElement.lang.toLowerCase().startsWith('ur');
   const isDark=()=>!document.body.classList.contains('light');
@@ -88,7 +88,7 @@
       dots.replaceChildren(...slides.map((g,i)=>{const b=make('button');b.type='button';b.setAttribute('aria-label',g.name+' slide');b.onclick=()=>go(i);return b}));
     }
     [...dots.children].forEach((b,i)=>{b.setAttribute('aria-current',String(i===active));b.setAttribute('aria-label',slides[i].name+' slide')});
-    pauseButton.textContent=playing?'❚❚':'▶';pauseButton.setAttribute('aria-label',playing?'Pause automatic slides':'Play automatic slides');root.classList.toggle('motion-paused',!playing);
+    root.classList.toggle('motion-paused',!playing);
     controls.hidden=slides.length<2;
   }
   function restart(){clearTimeout(timer);if(playing&&slides.length>1&&!document.hidden)timer=setTimeout(()=>go(active+1),seconds*1000)}
@@ -133,9 +133,9 @@
     const ui=make('div','afHomeV11');ui.setAttribute('role','region');ui.setAttribute('aria-label','AF TOP-UPS homepage slider');ui.setAttribute('aria-roledescription','carousel');ui.tabIndex=0;
     controls=make('div','afV11Controls');
     const prev=make('button','afV11Arrow','‹'),next=make('button','afV11Arrow','›');
-    pauseButton=make('button','afV11Pause','❚❚');dots=make('div','afV11Dots');
-    for(const [button,label,action] of [[prev,'Previous slide',()=>go(active-1)],[next,'Next slide',()=>go(active+1)],[pauseButton,'Pause automatic slides',()=>{playing=!playing;syncControls();restart()}]]){button.type='button';button.setAttribute('aria-label',label);button.onclick=action}
-    controls.append(prev,dots,pauseButton,next);ui.append(controls);root=ui;root.style.setProperty('--af-v11-duration',seconds+'s');
+    dots=make('div','afV11Dots');
+    for(const [button,label,action] of [[prev,'Previous slide',()=>go(active-1)],[next,'Next slide',()=>go(active+1)]]){button.type='button';button.setAttribute('aria-label',label);button.onclick=action}
+    controls.append(prev,dots,next);ui.append(controls);root=ui;root.style.setProperty('--af-v11-duration',seconds+'s');
     ui.addEventListener('touchstart',e=>{touch=[e.changedTouches[0].clientX,e.changedTouches[0].clientY]},{passive:true});
     ui.addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))go(active+(dx<0?1:-1))},{passive:true});
     ui.addEventListener('touchcancel',()=>{touch=null},{passive:true});
