@@ -53,12 +53,13 @@ const date=v=>v?new Date(v).toLocaleDateString('en-PK',{timeZone:'Asia/Karachi'}
 function notice(el,t,kind,title){if(!el)return;el.replaceChildren();el.classList.remove('error','success','pending','failure');el.classList.add('resNotice');el.setAttribute('role','status');if(!t)return;const raw=String(t);if(!kind){if(/Monday only/i.test(raw)){kind='pending';title='Monday Withdrawal Policy';t='You can submit your withdrawal request on Monday (Pakistan time).'}else if(/already exists this week|weekly withdrawal/i.test(raw)){kind='pending';title='Weekly Withdrawal Limit Reached';t='You have already submitted a withdrawal request this week. You can submit your next request next week.'}else if(/below minimum|exceeds available/i.test(raw)){kind='failure';title='Invalid Withdrawal Amount';t='Enter an amount within your available balance and minimum withdrawal limit.'}else if(/invalid login credentials/i.test(raw)){kind='failure';title='Unable to Sign In';t='Please check your Gmail and password, then try again.'}else if(/passwords do not match/i.test(raw)){kind='failure';title='Passwords Do Not Match';t='Please make sure both password fields match.'}else if(/verify your email|email not confirmed/i.test(raw)){kind='pending';title='Email Verification Required';t='Please verify your Gmail before signing in.'}else if(/saved|removed|updated successfully|discount saved/i.test(raw)){kind='success';title='Changes Saved Successfully'}else if(/reset link will arrive|loading|taking longer/i.test(raw)){kind='pending';title='Please Check Your Status'}else{kind='failure';title='Unable to Complete Request';if(/failed to fetch|network/i.test(raw))t='Please check your internet connection and try again.'}}el.classList.add(kind);const icon=document.createElement('span');icon.className='resNoticeIcon';icon.textContent=kind==='success'?'✓':kind==='pending'?'◷':'!';icon.setAttribute('aria-hidden','true');const body=document.createElement('span'),head=document.createElement('strong'),detail=document.createElement('small');head.textContent=title||'AF TOP-UPS';detail.textContent=t;body.append(head,detail);el.append(icon,body)}
 
 // AF account alerts: localize from selected language; only use explicit provider distinctions.
-function afAuthAlertKind(message,code,signup=false){
+const afKnownLoginEmails=new Set();
+function afAuthAlertKind(message,code,signup=false,email=''){
  const t=String(message||'').toLowerCase(),c=String(code||'').toLowerCase();
  if(signup&&(/already (?:been )?registered|already exists|account already created|already has an account|duplicate/i.test(t)||['email_exists','user_already_exists'].includes(c)))return 'existing';
  if(!signup&&(['user_not_found','account_not_found'].includes(c)||/^(?:user|account) not found[.!]?$/.test(t)))return 'missing';
  if(!signup&&(['wrong_password','invalid_password'].includes(c)||/^(?:incorrect|wrong|invalid) password[.!]?$/.test(t)))return 'wrong';
- if(!signup&&(c==='invalid_credentials'||/invalid (?:login )?credentials/.test(t)))return 'invalid';
+ if(!signup&&(c==='invalid_credentials'||/invalid (?:login )?credentials/.test(t)))return afKnownLoginEmails.has(String(email).trim().toLowerCase())?'wrong':'invalid';
  return '';
 }
 function afAuthAlertClear(el){if(el)el.afAuthAlertState=null;}
@@ -68,7 +69,7 @@ function afAuthAlertRender(el,kind,roman,portal,actions){
  existing:{en:['Account Already Created','Account Already Created, Please Login.','Login'],ur:['Account Pehle Se Bna Hai','Apka Account Pehle Se Bna Howa Hai. Please Login Kare','Login Karein']},
  wrong:{en:['Wrong Password','Your Password Is Wrong, Forget Here','Forgot Password'],ur:['Ghalat Password','Apka Login Password Galt Hai, Forget Kare','Password Reset Karein']},
  missing:{en:['Account Not Found','Your Account Does Not Exist. Please Create a New Account.','Create Account'],ur:['Account Nahi Mila','Apka Account Bna Howa Nahi Hai. Please Account Naya Create Kare.','Naya Account Banayein']},
- invalid:{en:['Login Details Incorrect','Your email or password is incorrect. Reset your password or create an account if you are new.','Forgot Password'],ur:['Login Details Ghalat Hain','Apka email ya password ghalat hai. Password reset karein, ya agar account nahi bana to naya account banayein.','Password Reset Karein']}
+ invalid:{en:['Login Failed','Unable to log in. Please check your password or reset it.','Forgot Password'],ur:['Login Nahi Ho Saka','Apna password check karein ya password reset karein.','Password Reset Karein']}
  }[kind];
  if(!copy)return;const words=copy[roman?'ur':'en'];
  el.afAuthAlertState={kind,portal,actions};el.replaceChildren();el.style.removeProperty('color');
@@ -81,7 +82,6 @@ function afAuthAlertRender(el,kind,roman,portal,actions){
  const body=document.createElement('div');body.className='afAuthAlertBody';const title=document.createElement('div');title.className='afAuthAlertTitle';title.textContent=words[0];const detail=document.createElement('div');detail.className='afAuthAlertText';detail.textContent=words[1];const buttons=document.createElement('div');buttons.className='afAuthAlertActions';
  function addButton(label,fn,alt=false){if(typeof fn!=='function')return;const b=document.createElement('button');b.type='button';b.className='afAuthAlertBtn'+(alt?' afAuthAlt':'');b.append(document.createTextNode(label));const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 16 16');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';b.append(arrow);b.onclick=fn;buttons.append(b)}
  addButton(words[2],kind==='existing'?actions.login:kind==='missing'?actions.signup:actions.forgot);
- if(kind==='invalid')addButton(roman?'Naya Account':'Create Account',actions.signup,true);
  body.append(title,detail,buttons);card.append(icon,body);el.append(card);
 }
 function afAuthAlertRefresh(el,roman){const s=el?.afAuthAlertState;if(s)afAuthAlertRender(el,s.kind,roman,s.portal,s.actions)}
@@ -144,12 +144,12 @@ function authScreen(mode='login',prefill=''){
     }finally{await db.auth.signOut({scope:'local'})}
    }else result=await db.auth.signInWithPassword({email,password});
    if(result.error)throw result.error;
-   if(result.data.session){await dashboard();return}
+   if(result.data.session){afKnownLoginEmails.add(email);await dashboard();return}
    if(signup){
     main.innerHTML='<section class="card auth"><h1>Check your Gmail</h1><p>Confirmation requested for <strong>'+esc(email)+'</strong>. Verify your email, then sign in to submit your reseller profile for approval. If this email already has an account, use sign in instead.</p><div class="actions"><button id="backLogin" type="button">Back to sign in</button></div></section>';
     document.getElementById('backLogin').onclick=()=>authScreen('login',email);
    }else msg('Please verify your email and sign in again.');
-  }catch(err){const k=afAuthAlertKind(err.message,err.code,signup);if(k){const el=document.getElementById('message');el.classList.remove('error','success','pending','failure','resNotice');afAuthAlertRender(el,k,afResAlertLang==='ur','reseller',{login:()=>authScreen('login',email),signup:()=>authScreen('signup',email),forgot:()=>forgotScreen(email)})}else msg(err.message||'Unable to complete the request. Please try again.')}finally{buttons.forEach(b=>b.disabled=false);submit.textContent=signup?'Create account':'Sign in'}
+  }catch(err){const k=afAuthAlertKind(err.message,err.code,signup,email);if(k==='existing')afKnownLoginEmails.add(email);if(k){const el=document.getElementById('message');el.classList.remove('error','success','pending','failure','resNotice');afAuthAlertRender(el,k,afResAlertLang==='ur','reseller',{login:()=>authScreen('login',email),signup:()=>authScreen('signup',email),forgot:()=>forgotScreen(email)})}else msg(err.message||'Unable to complete the request. Please try again.')}finally{buttons.forEach(b=>b.disabled=false);submit.textContent=signup?'Create account':'Sign in'}
  };
 }
 async function afRoyalFillServices(root,client){if(!client||document.getElementById('afGameWatermarks'))return;try{const {data,error}=await client.from('af_games').select('game,title,poster,mode');if(error||!Array.isArray(data)||document.getElementById('afGameWatermarks'))return;const games=data.filter(g=>['pubgmobile','freefire','yallaludo','ludoking'].includes(String(g.game||g.title).toLowerCase().replace(/[^a-z]/g,''))&&g.poster);if(!games.length)return;const layer=document.createElement('div');layer.id='afGameWatermarks';layer.setAttribute('aria-hidden','true');for(let i=0;i<24;i++){const g=games[i%games.length];const img=document.createElement('img');img.alt='';img.src=g.poster.startsWith('af-media/')?g.poster:client.storage.from('af-community-media').getPublicUrl(g.poster).data.publicUrl;img.style.transform='rotate('+ (i%2?12:-12)+'deg)';img.onerror=()=>img.remove();layer.append(img)}document.body.prepend(layer)}catch(e){console.warn('Background artwork unavailable')}}
