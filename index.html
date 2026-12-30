@@ -3072,12 +3072,13 @@ function openAccount(){document.getElementById('afAccountModal').classList.add('
 function closeAccount(){document.getElementById('afAccountModal').classList.remove('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','true')}
 
 // AF account alerts: localize from selected language; only use explicit provider distinctions.
-function afAuthAlertKind(message,code,signup=false){
+const afKnownLoginEmails=new Set();
+function afAuthAlertKind(message,code,signup=false,email=''){
  const t=String(message||'').toLowerCase(),c=String(code||'').toLowerCase();
  if(signup&&(/already (?:been )?registered|already exists|account already created|already has an account|duplicate/i.test(t)||['email_exists','user_already_exists'].includes(c)))return 'existing';
  if(!signup&&(['user_not_found','account_not_found'].includes(c)||/^(?:user|account) not found[.!]?$/.test(t)))return 'missing';
  if(!signup&&(['wrong_password','invalid_password'].includes(c)||/^(?:incorrect|wrong|invalid) password[.!]?$/.test(t)))return 'wrong';
- if(!signup&&(c==='invalid_credentials'||/invalid (?:login )?credentials/.test(t)))return 'invalid';
+ if(!signup&&(c==='invalid_credentials'||/invalid (?:login )?credentials/.test(t)))return afKnownLoginEmails.has(String(email).trim().toLowerCase())?'wrong':'invalid';
  return '';
 }
 function afAuthAlertClear(el){if(el)el.afAuthAlertState=null;}
@@ -3087,7 +3088,7 @@ function afAuthAlertRender(el,kind,roman,portal,actions){
  existing:{en:['Account Already Created','Account Already Created, Please Login.','Login'],ur:['Account Pehle Se Bna Hai','Apka Account Pehle Se Bna Howa Hai. Please Login Kare','Login Karein']},
  wrong:{en:['Wrong Password','Your Password Is Wrong, Forget Here','Forgot Password'],ur:['Ghalat Password','Apka Login Password Galt Hai, Forget Kare','Password Reset Karein']},
  missing:{en:['Account Not Found','Your Account Does Not Exist. Please Create a New Account.','Create Account'],ur:['Account Nahi Mila','Apka Account Bna Howa Nahi Hai. Please Account Naya Create Kare.','Naya Account Banayein']},
- invalid:{en:['Login Details Incorrect','Your email or password is incorrect. Reset your password or create an account if you are new.','Forgot Password'],ur:['Login Details Ghalat Hain','Apka email ya password ghalat hai. Password reset karein, ya agar account nahi bana to naya account banayein.','Password Reset Karein']}
+ invalid:{en:['Login Failed','Unable to log in. Please check your password or reset it.','Forgot Password'],ur:['Login Nahi Ho Saka','Apna password check karein ya password reset karein.','Password Reset Karein']}
  }[kind];
  if(!copy)return;const words=copy[roman?'ur':'en'];
  el.afAuthAlertState={kind,portal,actions};el.replaceChildren();el.style.removeProperty('color');
@@ -3100,7 +3101,6 @@ function afAuthAlertRender(el,kind,roman,portal,actions){
  const body=document.createElement('div');body.className='afAuthAlertBody';const title=document.createElement('div');title.className='afAuthAlertTitle';title.textContent=words[0];const detail=document.createElement('div');detail.className='afAuthAlertText';detail.textContent=words[1];const buttons=document.createElement('div');buttons.className='afAuthAlertActions';
  function addButton(label,fn,alt=false){if(typeof fn!=='function')return;const b=document.createElement('button');b.type='button';b.className='afAuthAlertBtn'+(alt?' afAuthAlt':'');b.append(document.createTextNode(label));const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 16 16');arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';b.append(arrow);b.onclick=fn;buttons.append(b)}
  addButton(words[2],kind==='existing'?actions.login:kind==='missing'?actions.signup:actions.forgot);
- if(kind==='invalid')addButton(roman?'Naya Account':'Create Account',actions.signup,true);
  body.append(title,detail,buttons);card.append(icon,body);el.append(card);
 }
 function afAuthAlertRefresh(el,roman){const s=el?.afAuthAlertState;if(s)afAuthAlertRender(el,s.kind,roman,s.portal,s.actions)}
@@ -3192,8 +3192,10 @@ async function customerInstantSignup(){
   if(error||!data?.ok){
    let message=data?.error;
    if(!message&&error?.context){try{const response=error.context;const payload=await response.clone().json();if(typeof payload?.error==='string')message=payload.error;}catch{}}
+   if(afAuthAlertKind(message,'',true)==='existing')afKnownLoginEmails.add(email);
    accountMessage(message||'Account abhi create nahi ho saka. Please retry.',true);return;
   }
+  afKnownLoginEmails.add(email);
   if(guestId&&data?.user?.id){
    afWriteLocal('af_pending_registration',{guestId,target:data.user.id,name,email});
    try{await saveGuestClaim(data.user.id,true)}catch{}
@@ -3239,7 +3241,7 @@ async function finishProvisionalPassword(){
 }
 
 async function customerSignup(){return customerInstantSignup()}
-async function customerLogin(){const email=document.getElementById('accountEmail').value.trim().toLowerCase(),password=document.getElementById('accountPassword').value;if(!email||!password){accountMessage('Gmail / email aur password enter karein.',true);return}accountMessage('Login ho raha hai...');if(afDeviceGuest()){const link=afGuestLink();if(!(link?.guestId===afCurrentUser.id&&link.target)){try{const guestId=afCurrentUser.id;const counts=await Promise.all(['orders','pubg_player_ids','af_saved_games'].map(table=>storeDB.from(table).select('id',{head:true,count:'exact'}).eq('user_id',guestId)));if(counts.some(r=>r.error||r.count>0)){if(!await saveGuestClaim(null,false)){accountMessage('Could not secure guest orders. Try again before logging in.',true);return}}}catch{accountMessage('Could not secure guest orders. Try again.',true);return}}}const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){const msg=String(error.message||'').toLowerCase();const alertKind=afAuthAlertKind(error.message,error.code,false);if(alertKind)accountMessage(error.message,true,alertKind);else if(msg.includes('email not confirmed'))accountMessage('Account bana hua hai, lekin Gmail verify nahi hui. Pehle confirmation email se verify karein.',true);else accountMessage(error.message,true);return}accountMessage('Login successful!');}
+async function customerLogin(){const email=document.getElementById('accountEmail').value.trim().toLowerCase(),password=document.getElementById('accountPassword').value;if(!email||!password){accountMessage('Gmail / email aur password enter karein.',true);return}accountMessage('Login ho raha hai...');if(afDeviceGuest()){const link=afGuestLink();if(!(link?.guestId===afCurrentUser.id&&link.target)){try{const guestId=afCurrentUser.id;const counts=await Promise.all(['orders','pubg_player_ids','af_saved_games'].map(table=>storeDB.from(table).select('id',{head:true,count:'exact'}).eq('user_id',guestId)));if(counts.some(r=>r.error||r.count>0)){if(!await saveGuestClaim(null,false)){accountMessage('Could not secure guest orders. Try again before logging in.',true);return}}}catch{accountMessage('Could not secure guest orders. Try again.',true);return}}}const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){const msg=String(error.message||'').toLowerCase();const alertKind=afAuthAlertKind(error.message,error.code,false,email);if(alertKind)accountMessage(error.message,true,alertKind);else if(msg.includes('email not confirmed'))accountMessage('Account bana hua hai, lekin Gmail verify nahi hui. Pehle confirmation email se verify karein.',true);else accountMessage(error.message,true);return}afKnownLoginEmails.add(email);accountMessage('Login successful!');}
 
 async function customerResetPassword(){const email=document.getElementById('accountEmail').value.trim().toLowerCase();if(!email){accountMessage('Pehle apni email enter karein.',true);return}const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin});accountMessage(error?error.message:'Password reset email bhej di gayi hai.',!!error)}
 async function removeAccountDP(){
