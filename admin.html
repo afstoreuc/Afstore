@@ -3,7 +3,13 @@
 <head>
 <meta name="robots" content="noindex">
 <meta charset="UTF-8">
-<script>if(location.pathname==='/admin.html')history.replaceState(history.state,'','/admin'+location.search+location.hash);</script>
+<script>
+ // Android checks the exact /admin.html path before enabling its native tools.
+ if(['/admin','/admin.html'].includes(location.pathname)){
+  const path=window.AFNativePush||window.AFNativeSupplier?'/admin.html':'/admin';
+  if(location.pathname!==path)history.replaceState(history.state,'',path+location.search+location.hash);
+ }
+</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AF TOP-UPS | ADMIN PANEL</title>
@@ -639,7 +645,7 @@ if(window.AFNativePush){
   if(appVersion)sessionStorage.setItem('af_native_nav_version',appVersion);
   rememberedVersion=sessionStorage.getItem('af_native_nav_version')||'';
  }catch{}
- afNativeWebNavFallback=/^4\.4(?:\.\d+)?$/.test(appVersion||rememberedVersion);
+ afNativeWebNavFallback=location.pathname!=='/admin.html'&&/^4\.4(?:\.\d+)?$/.test(appVersion||rememberedVersion);
  document.body.classList.toggle('afNativeWebNav',afNativeWebNavFallback);
 }
 try{document.documentElement.classList.toggle('afPrivacyMode',localStorage.getItem('afAdminPrivacy')==='1')}catch{}
@@ -1775,6 +1781,7 @@ function afOpenSupplierPlainLink(event,link){
 }
 function afShowSupplierInApp(url){
  if(!access.admin||!afValidSupplierURL(url))return;
+ if(location.pathname!=='/admin.html'){alert('Refresh the admin panel to enable the supplier viewer.');return}
  if(typeof window.AFNativeSupplier?.postMessage!=='function'){
   alert('In-app supplier requires AF TOP-UPS Admin v4.4 or newer.');return;
  }
@@ -1818,6 +1825,10 @@ function afOrderSupplierActions(o){
   if(auto){
    result.push('<button type="button" class="btn afSupplierOpen" data-af-auto="true"'+attrs+'>Supplier · '+esc(p.row.name)+' · Auto UID</button>');
    result.push('<button type="button" class="btn" data-url="'+esc(p.url)+'"'+attrs+'>Open in app without autofill</button>');
+   continue;
+  }
+  if(afSupplierWebView()){
+   result.push('<button type="button" class="btn afSupplierOpen" data-url="'+esc(p.url)+'"'+attrs+'>Supplier · '+esc(p.row.name)+' · In app</button>');
    continue;
   }
   result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+'"'+attrs+'>↗ Supplier · '+esc(p.row.name)+'</a>');
