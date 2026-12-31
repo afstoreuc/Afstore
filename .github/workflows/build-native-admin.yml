@@ -43,6 +43,22 @@ jobs:
           cat > native-admin/app/src/main/res/drawable/nav_settings.xml <<'EOF'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M10,3H14L15,6L18,7L21,7L22,11L20,13L19,16L20,19L17,21L14,19L11,20L9,22L6,20L6,17L3,15L2,11L5,9L6,6L9,6ZM12,8A4,4 0,1 0,12,16A4,4 0,1 0,12,8"/></vector>
           EOF
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12 2a10 10 0 1 0 0 20c4 0 0-6 4-6h2c7 0 4-14-6-14z M6 11h1 M10 7h1 M15 7h1 M18 11h1"/></vector>' > native-admin/app/src/main/res/drawable/ui_palette.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M2 5h13 M8 2v3 M12 5Q10 14 3 17 M5 9l6 6 M13 22l5-13 5 13 M15 18h6"/></vector>' > native-admin/app/src/main/res/drawable/ui_lang.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12 2l9 4v6q0 6-9 10-9-4-9-10V6z M9 11h6v5H9z M10 11V9a2 2 0 0 1 4 0v2"/></vector>' > native-admin/app/src/main/res/drawable/ui_lock.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12 5a8.5 8.5 0 1 0 0.1 0 M10 2h4 M12 9v5l3 2 M18 7l2-2"/></vector>' > native-admin/app/src/main/res/drawable/ui_timer.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3 8V3h5 M16 3h5v5 M3 16v5h5 M16 21h5v-5 M6 14l4-5 4 5 2-2 2 3H6z"/></vector>' > native-admin/app/src/main/res/drawable/ui_screen.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></vector>' > native-admin/app/src/main/res/drawable/ui_grid.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4 16L17 3l4 4-13 13-5 1z M14 6l4 4"/></vector>' > native-admin/app/src/main/res/drawable/ui_edit.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M2 3h3l4 13h10l3-10H6 M10 20h1 M17 20h1"/></vector>' > native-admin/app/src/main/res/drawable/ui_cart.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4 10a8 8 0 0 1 14-4l2 3 M20 4v5h-5 M20 14a8 8 0 0 1-14 4l-2-3 M4 20v-5h5"/></vector>' > native-admin/app/src/main/res/drawable/ui_refund.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 4q7 8 0 16"/></vector>' > native-admin/app/src/main/res/drawable/ui_speaker.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8 3h8v18H8z M4 8v8 M20 8v8 M1 10v4 M23 10v4"/></vector>' > native-admin/app/src/main/res/drawable/ui_vibe.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12 2v13 M6 9l6 6 6-6 M3 15v6h18v-6"/></vector>' > native-admin/app/src/main/res/drawable/ui_download.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3 14l12-12 7 7-12 12H9z M8 9l8 8 M10 21h11"/></vector>' > native-admin/app/src/main/res/drawable/ui_clear.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></vector>' > native-admin/app/src/main/res/drawable/ui_layers.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M21 12H3 M11 4l-8 8 8 8"/></vector>' > native-admin/app/src/main/res/drawable/ui_back.xml
+          echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:strokeColor="#FFCF65" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12 2l3 2h4l1 4 2 4-2 4-1 4h-4l-3 2-3-2H5l-1-4-2-4 2-4 1-4h4z M8 12l3 3 5-6"/></vector>' > native-admin/app/src/main/res/drawable/ui_check.xml
           mkdir -p native-admin/app/src/main/res/raw
           python3 - <<'PY_TONES'
           import math, wave, struct
@@ -89,8 +105,8 @@ jobs:
               applicationId 'com.aftopups.adminapp'
               minSdk 23
               targetSdk 35
-              versionCode 9
-              versionName '4.4.0'
+              versionCode 10
+              versionName '4.5.0'
             }
             buildTypes { release { minifyEnabled false } }
             compileOptions {
@@ -237,8 +253,8 @@ jobs:
             private String revision="",lastPanel="",unread="";
             private int selectedNav=0;
             private long lastRevisionCheck=0;
-            private static final String APP_VERSION="4.4.0";
-            private static final int APP_CODE=9;
+            private static final String APP_VERSION="4.5.0";
+            private static final int APP_CODE=10;
             private String registeredToken="";
             private final Runnable tick=new Runnable(){public void run(){
               if(!active)return;
@@ -296,15 +312,18 @@ jobs:
               web.evaluateJavascript("Boolean(typeof window.afNativeOpenProfile==='function'&&window.afNativeOpenProfile())",v->{if(!"true".equals(v)){toast("Profile is loading. Try again.");settings();}});
             }
             private void renderLiveMenu(){
-              LinearLayout profile=group(tr("ADMIN ACCOUNT","ADMIN ACCOUNT"));
-              settingRow(profile,R.drawable.ic_af_notification,nativeProfileName.isEmpty()?tr("Admin profile","Admin profile"):nativeProfileName,tr("Profile photo, update or remove DP","Profile photo update ya remove karein"),nativeProfileRole.isEmpty()?"Open":nativeProfileRole,()->openProfileEditor());
+            profileCard();
+            LinearLayout profile=card(false);
+            settingRow(profile,R.drawable.ui_grid,"Admin controls","",showControls?"▾":"›",()->{showControls=!showControls;renderSettings();});
+            if(!showControls)return;
+
               if(!menuLoaded){
                 settingRow(profile,R.drawable.nav_settings,tr("Live admin menu","Live admin menu"),tr("Load available sections from the website.","Website se menu options load karein."),"Load",()->loadSettingsMenu());return;
               }
               java.util.LinkedHashMap<String,ArrayList<JSONObject>> groups=new java.util.LinkedHashMap<>();
               for(int i=0;i<adminMenuData.length();i++){JSONObject entry=adminMenuData.optJSONObject(i);if(entry==null)continue;String title=entry.optString("group","More controls");if(!groups.containsKey(title))groups.put(title,new ArrayList<>());groups.get(title).add(entry);}
               ArrayList<JSONObject> account=groups.remove("Account controls");if(account!=null)for(JSONObject entry:account)settingRow(profile,R.drawable.nav_settings,entry.optString("label"),"","›",()->runLiveMenuAction(entry.optString("action")));
-              LinearLayout sections=group(tr("ADMIN PANEL SECTIONS","ADMIN PANEL SECTIONS"));
+            LinearLayout sections=profile;
               for(java.util.Map.Entry<String,ArrayList<JSONObject>> pair:groups.entrySet()){
                 final String name=pair.getKey();final ArrayList<JSONObject> entries=pair.getValue();boolean expanded=expandedMenuGroups.contains(name);
                 int icon="Business".equals(name)?R.drawable.nav_orders:"Support".equals(name)?R.drawable.nav_chat:"Account".equals(name)?R.drawable.ic_af_notification:R.drawable.nav_settings;
@@ -320,39 +339,147 @@ jobs:
               if(Build.VERSION.SDK_INT>=30&&settingsScroll!=null){window.setDecorFitsSystemWindows(false);settingsScroll.setOnApplyWindowInsetsListener((v,insets)->{Insets p=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(p.left,p.top,p.right,p.bottom);return WindowInsets.CONSUMED;});settingsScroll.requestApplyInsets();}
             }
             private void settings(){if(locked||!adminReady||isFinishing())return;lastInteraction=SystemClock.elapsedRealtime();if(settingsDialog!=null&&settingsDialog.isShowing())return;
-              menuLoaded=false;adminMenuData=new org.json.JSONArray();nativeProfileName="";nativeProfileRole="";expandedMenuGroups.clear();
-              settingsDialog=new Dialog(this,light()?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);
+              alertsPage=false;showControls=false;menuLoaded=false;adminMenuData=new org.json.JSONArray();nativeProfileName="";nativeProfileRole="";expandedMenuGroups.clear();
+              settingsDialog=new Dialog(this,light()?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar){@Override public void onBackPressed(){settingsBack();}};
               settingsScroll=new ScrollView(this);settingsScroll.setFillViewport(true);settingsScroll.setOnTouchListener((v,e)->{lastInteraction=SystemClock.elapsedRealtime();return false;});settingsBody=new LinearLayout(this);settingsBody.setOrientation(LinearLayout.VERTICAL);settingsBody.setPadding(dp(18),dp(18),dp(18),dp(24));settingsScroll.addView(settingsBody,new ScrollView.LayoutParams(-1,-2));
-              settingsDialog.setContentView(settingsScroll);settingsDialog.setOnDismissListener(d->{settingsDialog=null;settingsBody=null;settingsScroll=null;pushValue=null;});settingsDialog.show();
+              settingsDialog.setContentView(settingsScroll);settingsDialog.setOnDismissListener(d->{stopNativePreview();settingsDialog=null;settingsBody=null;settingsScroll=null;pushValue=null;});settingsDialog.show();
               if(settingsDialog.getWindow()!=null){settingsDialog.getWindow().setLayout(-1,-1);applySettingsWindow();}
               renderSettings();settingsBody.setAlpha(0f);settingsBody.animate().alpha(1f).setDuration(190).start();loadSettingsMenu();
             }
-            private LinearLayout group(String title){TextView h=label(title,13,accent(),true);h.setPadding(dp(4),dp(19),dp(4),dp(9));settingsBody.addView(h);LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(6),dp(3),dp(6),dp(3));box.setBackground(panel(surface(),line(),16));settingsBody.addView(box,new LinearLayout.LayoutParams(-1,-2));return box;}
-            private TextView settingRow(LinearLayout group,int icon,String title,String desc,String value,Runnable click){LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(dp(68));row.setPadding(dp(11),dp(10),dp(11),dp(10));row.setBackground(tapBackground(surface(),0,12));ImageView im=new ImageView(this);im.setImageResource(icon);im.setColorFilter(accent());LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(24),dp(24));ip.setMargins(0,0,dp(13),0);row.addView(im,ip);LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.addView(label(title,15,ink(),true));TextView detail=label(desc,12,muted(),false);detail.setPadding(0,dp(4),0,0);if(!desc.isEmpty())words.addView(detail);row.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView tail=label(value,12,accent(),true);tail.setGravity(Gravity.CENTER);tail.setPadding(dp(9),dp(6),dp(9),dp(6));tail.setBackground(panel(light()?0xfffff0ce:0xff322819,0,10));LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.setMargins(dp(9),0,0,0);row.addView(tail,tp);if(group.getChildCount()>0){View div=new View(this);div.setBackgroundColor(line());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(dp(48),0,dp(8),0);group.addView(div,lp);}group.addView(row,new LinearLayout.LayoutParams(-1,-2));row.setOnClickListener(v->{lastInteraction=SystemClock.elapsedRealtime();v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);click.run();});return tail;}
+            private boolean alertsPage, showControls;
+            private int savedOffset,nextScroll=-1;
+            private void changePage(boolean alerts){
+             stopNativePreview();
+             if(alerts)savedOffset=settingsScroll.getScrollY();
+             alertsPage=alerts;nextScroll=alerts?0:savedOffset;
+             renderSettings();
+             settingsScroll.scrollTo(0,alerts?0:savedOffset);
+            }
+            private void settingsBack(){
+             if(alertsPage)changePage(false);
+             else if(settingsDialog!=null)settingsDialog.dismiss();
+            }
+            private int tintBox(){return light()?0xffffefcc:0xff332919;}
+            private LinearLayout strip(){
+             LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);
+             r.setMinimumHeight(dp(54));return r;
+            }
+            private ImageView symbol(int icon){
+             ImageView im=new ImageView(this);im.setImageResource(icon);im.setColorFilter(accent());
+             im.setBackground(panel(tintBox(),0,10));im.setPadding(dp(7),dp(7),dp(7),dp(7));return im;
+            }
+            private LinearLayout card(boolean gold){
+             LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
+             box.setPadding(dp(8),dp(3),dp(8),dp(3));
+             GradientDrawable paint=panel(surface(),gold?accent():line(),16);
+             if(gold)paint.setColors(new int[]{tintBox(),surface()});
+             box.setBackground(paint);
+             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(10);settingsBody.addView(box,p);return box;
+            }
+            private LinearLayout group(String title){
+             TextView h=label(title,17,ink(),true);h.setPadding(dp(3),dp(17),0,0);settingsBody.addView(h);return card(false);
+            }
+            private void action(View row,Runnable click){
+             row.setOnClickListener(v->{lastInteraction=SystemClock.elapsedRealtime();v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);click.run();});
+            }
+            private TextView settingRow(LinearLayout group,int icon,String title,String desc,String value,Runnable click){
+             LinearLayout row=strip();row.setPadding(dp(4),dp(7),dp(5),dp(7));
+             row.setBackground(tapBackground(android.graphics.Color.TRANSPARENT,0,12));
+             row.addView(symbol(icon),dp(35),dp(35));
+             LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);
+             words.setPadding(dp(10),0,dp(5),0);words.addView(label(title,15,ink(),true));
+             row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+             boolean push="Native push".equals(title);
+             boolean toggle=push||"On".equals(value)||"Off".equals(value);
+             TextView tail=label(value,12,accent(),true);
+             if(toggle){
+              if(push)words.addView(tail);
+              android.widget.Switch sw=new android.widget.Switch(this);
+              sw.setChecked(push?prefs.getBoolean("push",false):"On".equals(value));
+              sw.setClickable(false);sw.setFocusable(false);sw.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+              sw.setTrackTintList(ColorStateList.valueOf(sw.isChecked()?0xffffc643:0xff646466));
+              sw.setThumbTintList(ColorStateList.valueOf(sw.isChecked()?0xff211807:0xffeeeeee));
+              row.setContentDescription(title+", "+value);row.addView(sw);
+             }else{
+              if(!java.util.Arrays.asList("Open","Refresh","Clear","Check","Test","›","▾","").contains(value)){
+               tail.setPadding(dp(7),dp(5),dp(7),dp(5));tail.setBackground(panel(tintBox(),0,9));row.addView(tail);
+              }
+              row.addView(label("▾".equals(value)?"  ▾":"  ›",20,accent(),true));
+             }
+             if(group.getChildCount()>0){View lineView=new View(this);lineView.setBackgroundColor(line());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.leftMargin=dp(49);group.addView(lineView,lp);}
+             group.addView(row,-1,-2);action(row,click);return tail;
+            }
+            private void profileCard(){
+             LinearLayout box=card(true),top=strip();top.setPadding(dp(5),dp(9),dp(5),dp(10));
+             String name=nativeProfileName.trim();String initials="";
+             for(String part:name.split("\\s+"))if(!part.isEmpty()&&initials.length()<2)initials+=part.substring(0,1);
+             TextView avatar=label(initials.isEmpty()?"AF":initials.toUpperCase(Locale.ROOT),19,accent(),true);
+             avatar.setGravity(Gravity.CENTER);avatar.setBackground(panel(bg(),accent(),28));top.addView(avatar,dp(54),dp(54));
+             LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(10),0,dp(6),0);
+             TextView user=label(name.isEmpty()?"Admin profile":name,17,ink(),true);
+             if("OWNER".equalsIgnoreCase(nativeProfileRole)){user.setCompoundDrawablesWithIntrinsicBounds(0,0,R.drawable.ui_check,0);user.setCompoundDrawablePadding(dp(4));}
+             words.addView(user);
+             if(!nativeProfileRole.isEmpty()){TextView role=label(nativeProfileRole,12,accent(),true);role.setPadding(dp(8),dp(3),dp(8),dp(3));role.setBackground(panel(tintBox(),0,8));words.addView(role);}
+             top.addView(words,new LinearLayout.LayoutParams(0,-2,1));top.addView(symbol(R.drawable.ui_edit),dp(36),dp(36));action(top,()->openProfileEditor());box.addView(top);
+             View divider=new View(this);divider.setBackgroundColor(line());box.addView(divider,-1,dp(1));
+             LinearLayout state=strip();state.setMinimumHeight(dp(40));state.setPadding(dp(7),0,dp(7),0);
+             boolean online=adminReady&&page()&&!loadFailed;
+             state.addView(label("●  ",16,online?(light()?0xff268439:0xff72da58):accent(),true));
+             state.addView(label(panelUpdate?"Update available":online?"Panel connected":"Panel offline",14,ink(),true),new LinearLayout.LayoutParams(0,-2,1));
+             state.addView(label("v"+APP_VERSION,13,accent(),true));box.addView(state);
+            }
+            private void soundCard(){
+             LinearLayout box=card(true),row=strip();row.setPadding(dp(4),dp(12),0,dp(12));
+             row.addView(symbol(R.drawable.ui_speaker),dp(36),dp(36));
+             LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(10),0,dp(8),0);
+             words.addView(label("Notification sound",15,ink(),true));words.addView(label(NativeSounds.name(this),13,muted(),false));
+             View wave=new View(this){
+              final android.graphics.Paint paint=new android.graphics.Paint(1);
+              protected void onDraw(android.graphics.Canvas c){
+               paint.setColor(accent());paint.setStrokeWidth(dp(2));paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+               float y=getHeight()/2f;
+               for(int i=0;i<36;i++){float x=(i+.5f)*getWidth()/36;float a=y*(.12f+.68f*Math.abs((float)(Math.sin(i*.74)*Math.sin(i*.22))));c.drawLine(x,y-a,x,y+a,paint);}
+              }
+             };words.addView(wave,-1,dp(27));row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+             action(row,this::showNativeSoundPicker);
+             TextView play=label("▶",19,0xff17120a,true);play.setGravity(Gravity.CENTER);play.setContentDescription("Preview notification sound");play.setBackground(tapBackground(0xffffca46,0,25));action(play,()->previewNativeSound(NativeSounds.uriFor(this,NativeSounds.key(this))));
+             row.addView(play,dp(48),dp(48));box.addView(row);
+            }
+
             private String onOff(String key){return prefs.getBoolean(key,false)?tr("On","On"):tr("Off","Off");}
-            private void renderSettings(){if(settingsBody==null||settingsScroll==null)return;int scroll=settingsScroll.getScrollY();settingsBody.removeAllViews();settingsBody.setBackgroundColor(bg());settingsScroll.setBackgroundColor(bg());LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.af_logo);logo.setContentDescription("AF TOP-UPS");head.addView(logo,new LinearLayout.LayoutParams(dp(59),dp(59)));LinearLayout title=new LinearLayout(this);title.setOrientation(LinearLayout.VERTICAL);title.setPadding(dp(12),0,0,0);title.addView(label("AF TOP-UPS",20,accent(),true));title.addView(label(tr("App settings","App ki settings"),14,muted(),false));head.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView close=label("×",28,ink(),true);close.setGravity(Gravity.CENTER);close.setBackground(tapBackground(surface(),line(),14));close.setContentDescription("Close settings");head.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));close.setOnClickListener(v->{if(settingsDialog!=null)settingsDialog.dismiss();});settingsBody.addView(head);
-              LinearLayout hero=new LinearLayout(this);hero.setOrientation(LinearLayout.VERTICAL);hero.setPadding(dp(18),dp(16),dp(18),dp(16));hero.setBackground(panel(light()?0xffffefc4:0xff302410,line(),18));TextView ht=label(tr("Live admin panel","Live admin panel"),18,accent(),true);hero.addView(ht);TextView hd=label(tr("Website updates appear when you reopen or refresh the panel. Native features update separately.","Website ki changes reopen ya refresh karne par milti hain. Native features ki update alag hoti hai."),13,ink(),false);hd.setPadding(0,dp(6),0,0);hero.addView(hd);TextView version=label("V"+APP_VERSION+(panelUpdate?"  •  Panel update available":"  •  Connected shell"),12,accent(),true);version.setPadding(0,dp(10),0,0);hero.addView(version);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=dp(18);settingsBody.addView(hero,hp);
+            private void renderSettings(){if(settingsBody==null||settingsScroll==null)return;int scroll=nextScroll>=0?nextScroll:settingsScroll.getScrollY();nextScroll=-1;settingsBody.removeAllViews();settingsBody.setBackgroundColor(bg());settingsScroll.setBackgroundColor(bg());
+              pushValue=null;applySettingsWindow();
+              LinearLayout head=strip();ImageView arrow=symbol(R.drawable.ui_back);arrow.setContentDescription("Back");action(arrow,this::settingsBack);head.addView(arrow,dp(44),dp(44));
+              head.addView(label(alertsPage?"  Notifications":"  "+tr("Settings","Settings"),21,ink(),true),new LinearLayout.LayoutParams(0,-2,1));
+              ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.af_logo);head.addView(logo,dp(42),dp(42));settingsBody.addView(head);
+              if(!alertsPage){
+
               renderLiveMenu();
-              LinearLayout appearance=group(tr("APPEARANCE","DESIGN"));
-              settingRow(appearance,R.drawable.nav_settings,tr("Theme","Theme"),tr("Match your phone or choose a theme.","Phone ke theme ke mutabiq ya apni pasand."),prefs.getString("theme","system").toUpperCase(Locale.ROOT),()->themedDialog().setTitle(tr("App theme","App theme")).setItems(new String[]{"System","Light","Dark"},(d,n)->{prefs.edit().putString("theme",new String[]{"system","light","dark"}[n]).apply();theme();renderSettings();}).show());
-              settingRow(appearance,R.drawable.nav_chat,tr("Language","Zabaan"),tr("Native app settings language.","App ki settings ki zabaan."),urdu()?"Roman Urdu":"English",()->themedDialog().setTitle("App language").setItems(new String[]{"English","Roman Urdu"},(d,n)->{prefs.edit().putBoolean("urdu",n==1).apply();styleNav();renderSettings();}).show());
-              LinearLayout safety=group(tr("SECURITY","SECURITY"));
-              settingRow(safety,R.drawable.ic_af_notification,tr("App lock","App lock"),tr("Fingerprint or device PIN for reopening.","Fingerprint ya phone PIN se app unlock."),onOff("lock"),()->{if(prefs.getBoolean("lock",false)){prefs.edit().putBoolean("lock",false).apply();renderSettings();toast("App lock disabled.");}else{if(settingsDialog!=null)settingsDialog.dismiss();authenticate(true);}});
-              settingRow(safety,R.drawable.ic_af_notification,tr("Auto lock","Auto lock"),tr("Lock on inactivity or after backgrounding.","Inactivity par app lock kar dein."),prefs.getInt("timeout",2)+" min",()->themedDialog().setTitle("Auto-lock timeout").setItems(new String[]{"1 minute","2 minutes","5 minutes","10 minutes"},(d,n)->{prefs.edit().putInt("timeout",new int[]{1,2,5,10}[n]).apply();renderSettings();}).show());
-              settingRow(safety,R.drawable.ic_af_notification,tr("Screenshot protection","Screenshot protection"),tr("Hide sensitive content from screenshots.","Sensitive content ke screenshots rokein."),onOff("secure"),()->{prefs.edit().putBoolean("secure",!prefs.getBoolean("secure",false)).apply();privacy();if(settingsDialog!=null&&settingsDialog.getWindow()!=null){if(prefs.getBoolean("secure",false))settingsDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else settingsDialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);}renderSettings();});
-              LinearLayout n=group(tr("NOTIFICATIONS","NOTIFICATIONS"));
+              LinearLayout appearance=group(tr("Appearance","Design"));
+              settingRow(appearance,R.drawable.ui_palette,tr("Theme","Theme"),tr("Match your phone or choose a theme.","Phone ke theme ke mutabiq ya apni pasand."),prefs.getString("theme","system").toUpperCase(Locale.ROOT),()->themedDialog().setTitle(tr("App theme","App theme")).setItems(new String[]{"System","Light","Dark"},(d,n)->{prefs.edit().putString("theme",new String[]{"system","light","dark"}[n]).apply();theme();renderSettings();}).show());
+              settingRow(appearance,R.drawable.ui_lang,tr("Language","Zabaan"),tr("Native app settings language.","App ki settings ki zabaan."),urdu()?"Roman Urdu":"English",()->themedDialog().setTitle("App language").setItems(new String[]{"English","Roman Urdu"},(d,n)->{prefs.edit().putBoolean("urdu",n==1).apply();styleNav();renderSettings();}).show());
+              LinearLayout safety=group(tr("Security","Security"));
+              settingRow(safety,R.drawable.ui_lock,tr("App lock","App lock"),tr("Fingerprint or device PIN for reopening.","Fingerprint ya phone PIN se app unlock."),onOff("lock"),()->{if(prefs.getBoolean("lock",false)){prefs.edit().putBoolean("lock",false).apply();renderSettings();toast("App lock disabled.");}else{if(settingsDialog!=null)settingsDialog.dismiss();authenticate(true);}});
+              settingRow(safety,R.drawable.ui_timer,tr("Auto lock","Auto lock"),tr("Lock on inactivity or after backgrounding.","Inactivity par app lock kar dein."),prefs.getInt("timeout",2)+" min",()->themedDialog().setTitle("Auto-lock timeout").setItems(new String[]{"1 minute","2 minutes","5 minutes","10 minutes"},(d,n)->{prefs.edit().putInt("timeout",new int[]{1,2,5,10}[n]).apply();renderSettings();}).show());
+              settingRow(safety,R.drawable.ui_screen,tr("Screenshot protection","Screenshot protection"),tr("Hide sensitive content from screenshots.","Sensitive content ke screenshots rokein."),onOff("secure"),()->{prefs.edit().putBoolean("secure",!prefs.getBoolean("secure",false)).apply();privacy();if(settingsDialog!=null&&settingsDialog.getWindow()!=null){if(prefs.getBoolean("secure",false))settingsDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);else settingsDialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);}renderSettings();});
+            settingRow(card(true),R.drawable.nav_bell,"Notifications","","›",()->changePage(true));
+            }else{
+            LinearLayout n=card(false);
               pushValue=settingRow(n,R.drawable.nav_bell,tr("Native push","Native push"),tr("Background order, chat and refund alerts.","App band ho to order, chat aur refund alerts."),prefs.getBoolean("push",false)?prefs.getString("pushStatus","Connecting"):"Off",()->{if(prefs.getBoolean("push",false)){disablePush();renderSettings();}else{prefs.edit().putBoolean("push",true).putLong("lastSync",0).putString("pushStatus","Connecting").apply();if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2098);}else registerPush();renderSettings();}});
-              settingRow(n,R.drawable.nav_orders,tr("New orders","New orders"),tr("Notify when a customer places an order.","Naye order ki notification."),prefs.getBoolean("order",true)?"On":"Off",()->toggleCategory("order"));
+              settingRow(n,R.drawable.ui_cart,tr("New orders","New orders"),tr("Notify when a customer places an order.","Naye order ki notification."),prefs.getBoolean("order",true)?"On":"Off",()->toggleCategory("order"));
               settingRow(n,R.drawable.nav_chat,tr("Customer chats","Customer chats"),tr("Customer text, voice and file messages.","Customer ke text, voice aur file messages."),prefs.getBoolean("chat",true)?"On":"Off",()->toggleCategory("chat"));
-              settingRow(n,R.drawable.nav_orders,tr("Refund requests","Refund requests"),tr("Receive new refund requests.","Nayi refund request ka alert."),prefs.getBoolean("refund",true)?"On":"Off",()->toggleCategory("refund"));
-              settingRow(n,R.drawable.nav_bell,tr("Notification sound","Notification sound"),tr("Choose a tone or add your own audio for native order, chat and refund alerts.","Native order, chat aur refund alerts ke liye apna sound chunain."),NativeSounds.name(this),()->showNativeSoundPicker());
-              settingRow(n,R.drawable.nav_bell,tr("Sounds & vibration","Sound aur vibration"),tr("Manage Android notification volume, vibration and permissions.","Android ki sound, vibration aur permission settings."),"Open",()->{AdminMessaging.channels(this);if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));else toast("Manage notification sounds in Android Settings.");});
-              settingRow(n,R.drawable.nav_bell,tr("Test notification","Test notification"),tr("Preview AF branding, sound and vibration.","AF logo, sound aur vibration ka test."),"Test",()->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2097);}else AdminMessaging.test(this);});
-              LinearLayout data=group(tr("LIVE PANEL & APP","LIVE PANEL & APP"));
-              settingRow(data,R.drawable.nav_home,tr("Load latest admin panel","Latest admin panel"),tr("Refresh live website without reinstalling.","APK reinstall kiye baghair live panel refresh."),panelUpdate?"New":"Refresh",()->{if(settingsDialog!=null)settingsDialog.dismiss();refresh();});
-              settingRow(data,R.drawable.nav_home,tr("Check panel update","Panel update check"),tr("Detect newly published website changes.","Website ki nayi changes check karein."),"Check",()->checkPanelRevision(true));
-              settingRow(data,R.drawable.nav_settings,tr("Clear cache","Cache clear"),tr("Clears web cache, not login or order records.","Login aur order records delete nahi honge."),"Clear",()->{if(web!=null){web.clearCache(true);toast("Web cache cleared.");}});
-              settingRow(data,R.drawable.nav_settings,tr("Native APK version","APK version"),tr("Check for a new signed Android release.","Naye signed APK ki update check karein."),"V"+APP_VERSION,()->checkVersion());
+              settingRow(n,R.drawable.ui_refund,tr("Refund requests","Refund requests"),tr("Receive new refund requests.","Nayi refund request ka alert."),prefs.getBoolean("refund",true)?"On":"Off",()->toggleCategory("refund"));
+            soundCard();
+              settingRow(card(false),R.drawable.ui_vibe,tr("Sounds & vibration","Sound aur vibration"),tr("Manage Android notification volume, vibration and permissions.","Android ki sound, vibration aur permission settings."),"Open",()->{AdminMessaging.channels(this);if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));else toast("Manage notification sounds in Android Settings.");});
+            TextView test=label("Test notification",16,accent(),true);test.setCompoundDrawablesWithIntrinsicBounds(R.drawable.nav_bell,0,0,0);test.setPadding(dp(20),0,dp(20),0);test.setGravity(Gravity.CENTER);test.setBackground(tapBackground(tintBox(),accent(),14));
+            LinearLayout.LayoutParams testLp=new LinearLayout.LayoutParams(-1,dp(52));testLp.topMargin=dp(12);settingsBody.addView(test,testLp);
+            action(test,()->{if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},2097);}else AdminMessaging.test(this);});
+            LinearLayout data=group("Panel & app");
+              settingRow(data,R.drawable.ui_refund,tr("Reload panel","Latest admin panel"),tr("Refresh live website without reinstalling.","APK reinstall kiye baghair live panel refresh."),panelUpdate?"New":"Refresh",()->{if(settingsDialog!=null)settingsDialog.dismiss();refresh();});
+              settingRow(data,R.drawable.ui_download,tr("Check for updates","Panel update check"),tr("Detect newly published website changes.","Website ki nayi changes check karein."),"Check",()->checkPanelRevision(true));
+              settingRow(data,R.drawable.ui_clear,tr("Clear cache","Cache clear"),tr("Clears web cache, not login or order records.","Login aur order records delete nahi honge."),"Clear",()->{if(web!=null){web.clearCache(true);toast("Web cache cleared.");}});
+              settingRow(data,R.drawable.ui_layers,tr("APK version","APK version"),tr("Check for a new signed Android release.","Naye signed APK ki update check karein."),"V"+APP_VERSION,()->checkVersion());
+            }
               settingsScroll.post(()->{if(settingsScroll!=null)settingsScroll.scrollTo(0,scroll);});
             }
             private static final int PICK_NATIVE_SOUND=2417;
