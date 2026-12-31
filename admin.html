@@ -1941,7 +1941,7 @@ async function showCollection(t){
 // Explicit, read-only supplier checks. No Gamers Pay request runs on approval or page load.
 function afGamersPayConnectionPanel(){
  if(!access.admin||panelKey!=='Suppliers'||$a('afGamersPayConnection'))return;
- pl().insertAdjacentHTML('beforeend',`<div class="box" id="afGamersPayConnection"><h3>Gamers Pay API</h3><p class="sub">Connection and live catalog checks only. No order is sent by either button.</p><div class="actions"><button type="button" class="btn primary" onclick="afGamersPayCheck('balance',this)">Check Wallet Balance</button><button type="button" class="btn" onclick="afGamersPayCheck('catalog',this)">Load Live Catalog</button></div><div id="afGamersPayResult" class="meta" role="status" aria-live="polite" style="margin-top:12px">Not checked yet.</div></div>`);
+ pl().insertAdjacentHTML('beforeend',`<div class="box" id="afGamersPayConnection"><h3>Gamers Pay API</h3><p class="sub">PUBG Mobile only · UC, Prime and supported PUBG services. These connection checks never submit orders.</p><div class="actions"><button type="button" class="btn primary" onclick="afGamersPayCheck('balance',this)">Check Wallet Balance</button><button type="button" class="btn" onclick="afGamersPayCheck('catalog',this)">Load Live Catalog</button></div><div id="afGamersPayResult" class="meta" role="status" aria-live="polite" style="margin-top:12px">Not checked yet.</div></div>`);
 }
 async function afGamersPayCheck(action,btn){
  if(!access.admin||panelKey!=='Suppliers'||!['balance','catalog'].includes(action))return;
@@ -1961,7 +1961,7 @@ async function afGamersPayCheck(action,btn){
    const balance=data.balance==null?'Connected. Wallet amount returned in an unrecognized format.':String(data.currency||'USD')+' '+Number(data.balance).toFixed(3);
    out.textContent='Connected · '+balance;
   }else{
-   const games=Array.isArray(data.games)?data.games:[];
+   const games=Array.isArray(data.games)?data.games.filter(g=>['pubg','pubg_mobile'].includes(g.game)):[];
    out.innerHTML='<p class="ok">Connected · '+games.length+' games · live supplier prices (USD)</p>'+games.map(g=>'<details style="margin-top:10px"><summary><b>'+esc(g.display_name)+' · '+esc(g.game)+'</b> · '+g.items.length+' products</summary>'+g.items.map(i=>'<div class="miniRow"><div><b>'+esc(i.display)+'</b><small>'+esc(i.sku)+'</small></div><span>'+esc(i.price==null?'Price unavailable':'$'+Number(i.price).toFixed(3))+' · '+(i.in_stock?'In stock':'Out of stock')+'</span></div>').join('')+'</details>').join('');
   }
  }catch(e){if(out.isConnected)out.textContent=e.message||'Connection check failed.'}
@@ -2999,15 +2999,97 @@ function queueOrderRefresh(delay=300){
  clearTimeout(afOrderReloadTimer);afOrderReloadTimer=setTimeout(()=>{
  if(!access.admin||document.hidden)return;if(afOrdersLoading){queueOrderRefresh(500);return}loadOrders().catch(console.error)},delay);
 }
+
+const afGpJobs=new Map(),afGpBusy=new Set(),afGpPolling=new Set();
+const afGpLocked=j=>!!j&&['sending','processing','review'].includes(j.state);
+async function afGpLoadJobs(){
+ try{return await pageAll(()=>db.from('af_gamerspay_jobs').select('order_id,reference_id,supplier_order_id,game,sku,display,quantity,max_price,amount_charged,state,message,created_at,updated_at').order('order_id'))}catch(e){console.warn('Gamers Pay status unavailable');return null}
+}
+function afGpCanShow(o,items){
+ const games=afOrderGames(o);
+ return access.admin&&o.status==='approved'&&!o.delivered_at&&(!o.refund_status||o.refund_status==='rejected')&&items.length===1&&games.length===1&&games[0]==='pubg mobile'&&!afGpJobs.has(String(o.id));
+}
+async function afGpInvoke(body){
+ const {data,error}=await db.functions.invoke('af-gamerspay-order',{body});
+ if(error){let msg='Gamers Pay request could not be confirmed. Refresh the order before trying any delivery.';try{const detail=await error.context?.json();if(typeof detail?.message==='string')msg=detail.message}catch(_){}throw Error(msg)}
+ if(!data?.ok)throw Error(data?.message||'Gamers Pay request failed.');return data;
+}
+function afGpApplyJob(job){
+ if(!job?.order_id)return;afGpJobs.set(String(job.order_id),job);
+ if(panelKey==='Orders'&&access.admin)renderOrders();
+}
+function afGpQuoteDialog(d){
+ return new Promise(resolve=>{
+  const modal=document.createElement('dialog');modal.setAttribute('aria-label','Gamers Pay Auto Top-Up');modal.style.cssText='width:min(94vw,440px);max-height:90dvh;overflow:auto;border:1px solid var(--edge);border-radius:20px;background:var(--surface);color:var(--ink);padding:20px;box-shadow:0 20px 80px #0008;';
+  modal.innerHTML='<h3 style="margin:0 0 12px">⚡ Auto Top-Up · Gamers Pay</h3><div class="box" style="margin:0 0 12px"><b id="afGpQuoteOrder"></b><p id="afGpQuoteItem" style="margin:8px 0"></p><small id="afGpQuoteUid"></small></div><label style="display:block;margin:12px 0">Supplier product<select id="afGpQuoteSelect" style="width:100%;margin-top:6px"></select></label><div class="box" style="margin:10px 0"><small>Maximum charge (USD)</small><h2 id="afGpQuoteCost" style="margin:5px 0;color:var(--gold2)"></h2><small id="afGpQuoteDetails"></small></div><p class="sub">Verify the supplier product and amount. This will debit your Gamers Pay wallet.</p><label class="check" style="display:flex;align-items:center;gap:8px;margin:14px 0"><input type="checkbox" id="afGpQuoteAck"><span>I confirm this order has not been delivered manually and the selected product is correct.</span></label><div class="actions"><button type="button" class="btn primary" id="afGpQuoteSend" disabled>Confirm Auto Top-Up</button><button type="button" class="btn" id="afGpQuoteCancel">Cancel</button></div>';
+  document.body.appendChild(modal);
+  const q=s=>modal.querySelector(s),select=q('#afGpQuoteSelect'),ack=q('#afGpQuoteAck'),send=q('#afGpQuoteSend');
+  q('#afGpQuoteOrder').textContent=d.order_number;q('#afGpQuoteItem').textContent=d.item+' × '+d.order_quantity;q('#afGpQuoteUid').textContent='Player ID: '+d.player_id;
+  d.options.forEach((p,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=p.display+' × '+p.quantity+' · USD '+Number(p.total).toFixed(3);select.appendChild(o)});
+  const refresh=()=>{const p=d.options[Number(select.value)];q('#afGpQuoteCost').textContent=p?'$'+Number(p.total).toFixed(3):'—';q('#afGpQuoteDetails').textContent=p?p.game+' · '+p.sku+' · '+p.quantity+' × $'+Number(p.price).toFixed(3):'';send.disabled=!ack.checked||!p};
+  let finished=false;const finish=value=>{if(finished)return;finished=true;try{modal.close()}catch(_){}modal.remove();resolve(value)};
+  select.onchange=()=>{ack.checked=false;refresh()};ack.onchange=refresh;send.onclick=()=>{if(!send.disabled)finish(d.options[Number(select.value)])};q('#afGpQuoteCancel').onclick=()=>finish(null);modal.addEventListener('cancel',e=>{e.preventDefault();finish(null)});refresh();
+  if(typeof modal.showModal==='function')modal.showModal();else{modal.setAttribute('open','');modal.style.cssText+='position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:99999;'}
+ });
+}
+async function afGpStart(id){
+ if(!access.admin||afGpBusy.has(id))return;
+ const o=orders.find(x=>String(x.id)===String(id));if(!o||o.status!=='approved'||afGpJobs.has(String(id)))return;
+ afGpBusy.add(id);
+ try{
+  const d=await afGpInvoke({action:'preview',order_id:id});
+  if(d.job){afGpApplyJob(d.job);await loadOrders();return}
+  if(!Array.isArray(d.options)||!d.options.length){await alert('No exact supported Gamers Pay PUBG pack is available. Use existing manual delivery.');return}
+  const p=await afGpQuoteDialog(d);if(!p)return;
+  const result=await afGpInvoke({action:'submit',order_id:id,game:p.game,sku:p.sku,quantity:p.quantity,max_price:p.price,confirm:true});
+  afGpApplyJob(result.job);await loadOrders();
+  if(result.job?.state==='processing'||result.job?.state==='sending'){afGpPoll(id);await alert('Gamers Pay order submitted. Status will refresh automatically while the admin panel is open.')}
+  else if(result.job)await alert(result.job.message||'Gamers Pay status updated.');
+ }catch(e){await loadOrders();await alert(e.message||'Gamers Pay request could not be confirmed. Do not send a duplicate.')}
+ finally{afGpBusy.delete(id)}
+}
+async function afGpStatus(id,silent=false){
+ if(!access.admin||afGpBusy.has(id))return null;
+ afGpBusy.add(id);
+ try{
+  const result=await afGpInvoke({action:'status',order_id:id});
+  afGpApplyJob(result.job);await loadOrders();
+  if(!silent&&result.job)await alert(result.job.message||'Supplier status updated.');
+  return result.job;
+ }catch(e){if(!silent)await alert(e.message||'Status check failed.');return null}
+ finally{afGpBusy.delete(id)}
+}
+function afGpPoll(id){
+ if(afGpPolling.has(id))return;
+ afGpPolling.add(id);let tries=0;
+ const tick=async()=>{if(!access.admin||tries++>=15){afGpPolling.delete(id);return}if(afGpBusy.has(id)){setTimeout(tick,6000);return}
+  const j=await afGpStatus(id,true);
+  if(j&&['sending','processing'].includes(j.state))setTimeout(tick,6000);
+  else afGpPolling.delete(id);
+ };
+ setTimeout(tick,6000);
+}
+async function afGpManualRelease(id){
+ if(!access.admin||afGpBusy.has(id)||afGpJobs.get(String(id))?.state!=='review')return;
+ if(!await confirm('Only release if you have checked Gamers Pay order history and wallet, confirmed no pending delivery, and know exactly what remains undelivered. Automatic retry will remain blocked. Release to manual?'))return;
+ afGpBusy.add(id);try{const result=await afGpInvoke({action:'release',order_id:id,confirm:true});afGpApplyJob(result.job);await loadOrders();await alert('Manual delivery unlocked. Automatic retry is blocked.')}catch(e){await alert(e.message)}finally{afGpBusy.delete(id)}
+}
+function afGpJobInfo(j){
+ if(!j)return '';
+ const labels={sending:'Submitting',processing:'Processing',review:'Review Required',completed:'Delivered',failed:'Failed · supplier refunded',manual_release:'Manual Release'};
+ return '<div class="box" style="margin-top:10px"><b>Gamers Pay · '+esc(labels[j.state]||j.state)+'</b><p class="meta" style="margin:8px 0">'+esc(j.display)+' × '+esc(j.quantity)+(j.supplier_order_id?' · '+esc(j.supplier_order_id):'')+'</p><p class="sub">'+esc(j.message||'')+'</p>'+(j.amount_charged!=null?'<small>Supplier charged: USD '+esc(j.amount_charged)+'</small>':'')+'</div>';
+}
+
 async function loadOrders(){
  if(!access.admin)return;
  afRefreshSupplierRows();
  const seq=++loadSeq;afOrdersLoading++;
  if(!afOrdersReady){$a('orders').innerHTML='<div class="empty">Loading orders…</div>';$a('afOrderListSummary').textContent='Loading orders…'}
  try{
-  const [data,orderLedger]=await Promise.all([pageAll(()=>db.from('orders').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),pageAll(()=>db.from('af_ledger').select('*').order('order_id'))]);
+  const [data,orderLedger,gpRows]=await Promise.all([pageAll(()=>db.from('orders').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),pageAll(()=>db.from('af_ledger').select('*').order('order_id')),afGpLoadJobs()]);
   if(seq!==loadSeq||!access.admin)return;
-  const rows=data||[],nextLedger=orderLedger||[],signature=JSON.stringify([rows,nextLedger,flags]),changed=!afOrdersReady||signature!==afOrdersSignature;
+  if(Array.isArray(gpRows)){afGpJobs.clear();gpRows.forEach(j=>afGpJobs.set(String(j.order_id),j))}
+   const rows=data||[],nextLedger=orderLedger||[],signature=JSON.stringify([rows,nextLedger,flags,[...afGpJobs.values()]]),changed=!afOrdersReady||signature!==afOrdersSignature;
   orders=rows;ledger=nextLedger;afOrdersReady=true;afOrdersSignature=signature;afOrderSyncTime=Date.now();if(changed)afLastOverdueCalc=0;
   if(changed&&panelKey==='Orders')renderOrders();else{updateStats();afUpdateOrderSyncLabel()}
   if(changed)afterOrders(rows);else if(panelKey==='Overview')showReport('Overview').catch(console.error);
@@ -3102,12 +3184,18 @@ function orderCard(o,expanded=false){
   try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items||'[]')}catch(_){}
   const itemHtml=items.map(i=>`<li>${esc(i.name)} × ${esc(i.qty)} — ${money(i.line_total)}</li>`).join('');
   const created=o.created_at?new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
-  const actions=[...afOrderSupplierActions(o)];
+  const gpJob=afGpJobs.get(String(o.id)),gpLocked=afGpLocked(gpJob);
+  const actions=gpLocked?[]:[...afOrderSupplierActions(o)];
   if(o.status==='pending'){
     actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ ${guest?'Guest Payment Approved':'Account Payment Approved'}</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
   }
-  if(o.status==='approved'){
+  if(o.status==='approved'&&gpLocked){
+    actions.push('<button class="btn primary" data-gp-id="'+esc(o.id)+'" onclick="afGpStatus(this.dataset.gpId)">Check Gamers Pay Status</button>');
+    if(gpJob.state==='review')actions.push('<button class="btn" data-gp-id="'+esc(o.id)+'" onclick="afGpManualRelease(this.dataset.gpId)">Release to Manual</button>');
+  }
+  if(o.status==='approved'&&!gpLocked){
+    if(afGpCanShow(o,items))actions.unshift('<button class="btn primary" data-gp-id="'+esc(o.id)+'" onclick="afGpStart(this.dataset.gpId)">⚡ Auto Top-Up · Gamers Pay</button>');
     if(isFreeFireOrder(o)){
       actions.push(`<button class="btn green" onclick="addFreeFireRedeemCode('${o.id}')">🧾 Add Redeem Code</button>`);
     }
@@ -3120,7 +3208,7 @@ function orderCard(o,expanded=false){
   if(o.status==='delivered'){
     if(orderEmailEligible(o))actions.push(`<button class="btn" onclick="resendDeliveryEmail('${o.id}')">📧 Resend Delivery Email</button>`);
     actions.push(`<button class="btn" onclick="setStatus('${o.id}','approved')">↺ Re-open</button>`);
-  }  actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
+  }  if(!gpLocked)actions.push(`<button class="btn red" onclick="deleteOrder('${o.id}')">🗑 Delete Order</button>`);
   return `<article class="order afCompactOrder"><details class="afOrderFold" name="afOrderList" data-order-number="${esc(o.order_number)}"${expanded?' open':''}>${afCompactSummary(o,items)}<div class="afFullOrder">${ledgerInfo(o)}
     <div class="orderHead">
       <div><div class="orderNo">${esc(o.order_number||'AF-ORDER')} <span class="afOrigin ${guest?'guest':'account'}">${guest?'Guest Account':'Registered Account'}</span></div><div class="meta">${esc(created)}${o.status==='delivered'?` · Receipt No: <b style="color:var(--ink,#ddd)">${esc(o.order_number)}</b>`:''}</div></div>
@@ -3148,6 +3236,7 @@ function orderCard(o,expanded=false){
         <div class="meta" style="margin-top:8px">${o.privateError?'Private screenshot load nahi hua. Refresh karein.':'Is order ke sath payment screenshot available nahi hai.'}</div>
       </div>`}
     ${o.rejection_reason?`<div class="reason">Rejection reason: ${esc(o.rejection_reason)}</div>`:''}
+    ${afGpJobInfo(gpJob)}
     <div class="actions">${actions.join('')}</div>
     ${o.status==='delivered'?`<div class="ok" style="margin-top:10px">✓ Receipt unlocked for customer. Receipt No: ${esc(o.order_number)}</div>`:''}
   </div></details></article>`;
