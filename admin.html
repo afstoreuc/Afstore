@@ -1742,7 +1742,7 @@ function afOrderGames(o){
  return [...new Set(vals.map(afGameKey).filter(Boolean))];
 }
 function afNativeUidPayload(order,game,portal){
- if(!order||order.status!=='approved'||!portal)return null;
+ if(!order||!['approved','delivered'].includes(order.status)||!portal)return null;
  const games=afOrderGames(order),key=afGameKey(game),uid=String(order.player_id||'').trim();
  if(games.length!==1||games[0]!==key||!/^[0-9]{4,20}$/.test(uid))return null;
  try{
@@ -1801,10 +1801,9 @@ function afOpenOrderSupplier(event,link){
  if(link.dataset.afAuto==='true'){
   event.preventDefault();
   event.stopPropagation();
-  if(!afSendNativeSupplier(order,game,portal))alert('Auto UID unavailable. Refresh Orders and check the approved order and supplier link.');
+  if(!afSendNativeSupplier(order,game,portal))alert('Auto UID unavailable. Refresh Orders and check the order and supplier link.');
   return false;
  }
- if(order?.status==='approved')afCopySupplierPlayerId(order.id);
  return afOpenSupplierPlainLink(event,link);
 }
 function afAutoOpenApprovedSupplier(order){
@@ -1823,7 +1822,7 @@ function afOrderSupplierActions(o){
   const auto=afNativeUidPayload(o,game,p)&&typeof window.AFNativeSupplier?.postMessage==='function';
   const attrs=' data-af-order-id="'+esc(o.id)+'" data-af-game="'+esc(game)+'" onclick="return afOpenOrderSupplier(event,this)"';
   if(auto){
-   result.push('<button type="button" class="btn afSupplierOpen" data-af-auto="true"'+attrs+'>Supplier · '+esc(p.row.name)+' · Auto UID</button>');
+   result.push('<button type="button" class="btn afSupplierOpen" data-af-auto="true"'+attrs+'>Supplier · '+esc(p.row.name)+' · Auto Fill UID</button>');
    result.push('<button type="button" class="btn" data-url="'+esc(p.url)+'"'+attrs+'>Open in app without autofill</button>');
    continue;
   }
@@ -1833,9 +1832,21 @@ function afOrderSupplierActions(o){
   }
   result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+'"'+attrs+'>↗ Supplier · '+esc(p.row.name)+'</a>');
  }
+ if(access.admin&&['approved','delivered'].includes(o.status)&&String(o.player_id||'').trim()){
+  result.push('<button type="button" class="btn" data-af-order-id="'+esc(o.id)+'" onclick="afCopySupplierPlayerId(this)">Copy UID</button>');
+ }
  return result;
 }
-function afCopySupplierPlayerId(id){const o=orders.find(x=>x.id===id),uid=String(o?.player_id||'').trim();if(uid)copyText(uid).catch(()=>{})}
+async function afCopySupplierPlayerId(btn){
+ const order=orders.find(x=>String(x.id)===btn.dataset.afOrderId);
+ if(!access.admin||!order||!['approved','delivered'].includes(order.status))return;
+ const uid=String(order.player_id||'').trim();
+ if(!uid)return;
+ if(!await copyText(uid)){await alert('Copy failed. UID: '+uid);return}
+ btn.textContent='✓ UID copied';
+ clearTimeout(btn.afCopyTimer);
+ btn.afCopyTimer=setTimeout(()=>{btn.textContent='Copy UID'},1800);
+}
 function afFreeFireSupplierURL(){return afSupplierForGame('Free Fire')?.url||''}
 function afSupplierEditFields(r){
  const p=afSupplierPortal(r);
