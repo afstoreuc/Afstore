@@ -253,6 +253,13 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 #paymentInfo .payAccounts{display:grid;gap:10px;padding:4px 0}
 #paymentInfo .qrPayment .payAccounts{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:10px;padding:4px 0}
 #paymentInfo .qrPayment .payAccounts div{display:grid;gap:4px}
+/* Full-width account details when no QR is supplied. */
+#paymentInfo>.payAccounts{grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+#paymentInfo>.payAccounts>div{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0}
+#paymentInfo>.payAccounts small{display:block}
+#paymentInfo>.payAccounts b,#paymentInfo>.payAccounts strong{display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.35}
+#paymentInfo>.payAccounts strong{font-size:clamp(14px,4.2vw,18px);letter-spacing:0}
+#paymentInfo .tillHelp[hidden]{display:none!important}
 #paymentInfo .payAccounts small{color:var(--muted);font-size:12px}
 #paymentInfo .payAccounts strong{font-size:18px;letter-spacing:.3px;font-variant-numeric:tabular-nums;user-select:all;overflow-wrap:anywhere}
 #paymentInfo{border:1px solid var(--pickerLine);border-radius:14px;padding:13px;background:var(--picker)}
@@ -1228,7 +1235,7 @@ function translateArea(node){
 }
 function languageToggle(change=true){
  if(change)urdu=!urdu;localStorage.setItem('af_lang',urdu?'ur':'en');document.documentElement.lang=urdu?'ur-Latn':'en';
- Q('langButton').querySelector('.afQuickLabel').textContent=urdu?'English':'Roman Urdu';Q('updatesButton').querySelector('.afQuickLabel').textContent=urdu?'Khabrein':'Updates';Q('installApp').querySelector('.afQuickLabel').textContent=urdu?'App lagayein':'Install App';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);updateUcNoticeLanguage();updateRefundFormLanguage();afAuthAlertRefresh(Q('accountAuthMsg'),urdu);window.AFGoogleAuth?.refresh(Q('afGoogleCustomer'),urdu);showPublicOffer();noticeBadge();if(Q('updatesDialog').open)renderUpdates();window.AFHeroV11?.refresh()
+ Q('langButton').querySelector('.afQuickLabel').textContent=urdu?'English':'Roman Urdu';Q('updatesButton').querySelector('.afQuickLabel').textContent=urdu?'Khabrein':'Updates';Q('installApp').querySelector('.afQuickLabel').textContent=urdu?'App lagayein':'Install App';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);const paymentHint=Q('paymentInfo').querySelector('[data-af-customer-message]');if(paymentHint)applyAfCustomerMessage(paymentHint,paymentHint.dataset.afCustomerMessage);updateUcNoticeLanguage();updateRefundFormLanguage();afAuthAlertRefresh(Q('accountAuthMsg'),urdu);window.AFGoogleAuth?.refresh(Q('afGoogleCustomer'),urdu);showPublicOffer();noticeBadge();if(Q('updatesDialog').open)renderUpdates();window.AFHeroV11?.refresh()
 }
 new MutationObserver(ms=>{if(urdu)for(const m of ms)for(const n of m.addedNodes)translateArea(n.nodeType===1?n:n.parentElement)}).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
@@ -1382,8 +1389,10 @@ function showPaymentDetails(){
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
  const accountPanel='<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>';
  const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
- const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'<div class="tillHelp">'+(urdu?'QR scan karein ya phir Account Number likh kar payment karein.':'Scan the QR or enter the Account Number to make payment.')+'</div>';
+ const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'<div class="tillHelp" data-af-customer-message="QR scan karein ya phir Account Number likh kar payment karein." data-af-message-english="Scan the QR or enter the Account Number to make payment."></div>';
  box.innerHTML=m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>'+help:accountPanel+help;
+ const hint=box.querySelector('[data-af-customer-message]');
+ if(hint)applyAfCustomerMessage(hint,hint.dataset.afCustomerMessage);
  // A visible branded picker already identifies the selected payment method. Only the native fallback needs the heading and logo.
  if(Q('paymentChoiceTrigger').hidden){
   const header=document.createElement('div');header.className='paySelectedHead';
@@ -3512,7 +3521,7 @@ function afCustomerMessage(original){
 }
 function applyAfCustomerMessage(el,original){
   const m=afCustomerMessage(original);
-  if(el){el.textContent=m.text;el.hidden=!m.visible}
+  if(el){const english=el.getAttribute('data-af-message-english');el.textContent=!urdu&&english&&m.text===String(original)?english:m.text;el.hidden=!m.visible}
   return m;
 }
 function applyAfCustomerMessageElements(){
