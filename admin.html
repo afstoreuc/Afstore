@@ -1694,7 +1694,7 @@ function afSupplierLink(r){
  const p=afSupplierPortal(r);
  const games=p.games.map(g=>gameList.find(x=>afGameKey(x.game)===g)?.title||g);
  return '<div class="afSupplierDetail">'+(games.length?'<small>Games · '+esc(games.join(' · '))+'</small>':'<small>No game assigned</small>')+
-   (p.url?'<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">Open supplier ↗</a>':'<small>Add a supplier website link in Edit.</small>')+'</div>';
+   (p.url?'<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" onclick="return afOpenSupplierPlainLink(event,this)">Open supplier ↗</a>':'<small>Add a supplier website link in Edit.</small>')+'</div>';
 }
 function afSetSupplierRows(rows,redraw=true){
  const list=Array.isArray(rows)?rows:[],signature=JSON.stringify(list.map(r=>[r.id,r.name,r.notes]));
@@ -1740,15 +1740,29 @@ function afSendNativeSupplier(order,game,portal){
  if(!payload||typeof window.AFNativeSupplier?.postMessage!=='function'||!access.admin)return false;
  try{window.AFNativeSupplier.postMessage(JSON.stringify(payload));return true}catch(_){return false}
 }
+function afSupplierForOrder(order){
+ const games=afOrderGames(order);
+ if(games.length!==1)return null;
+ const portal=afSupplierForGame(games[0]);
+ return portal?{game:games[0],portal}:null;
+}
+function afSupplierWebView(){
+ return !!window.AndroidAdmin||typeof window.AFNativeSupplier?.postMessage==='function'||/AFTopupsAdminApp|;\s*wv\)/i.test(navigator.userAgent||'');
+}
+function afOpenSupplierPlainLink(event,link){
+ const url=afValidSupplierURL(link.href);
+ if(!url){event.preventDefault();return false}
+ // Older Android WebViews may ignore a target=_blank supplier link.
+ if(afSupplierWebView()){event.preventDefault();window.location.assign(url);return false}
+ return true;
+}
 function afOpenOrderSupplier(event,link){
  const order=orders.find(o=>o.id===link.dataset.afOrderId),game=afGameKey(link.dataset.afGame),portal=afSupplierForGame(game);
- if(order?.status==='approved'&&portal&&afSendNativeSupplier(order,game,portal)){
+ if(order?.status==='approved'&&portal&&link.dataset.afDirect!=='true'&&afSendNativeSupplier(order,game,portal)){
   event.preventDefault();return false;
  }
- // Existing browsers and unsupported suppliers continue to open normally.
- // The user can paste the order UID themselves instead of submitting it automatically.
  if(order?.status==='approved')afCopySupplierPlayerId(order.id);
- return true;
+ return afOpenSupplierPlainLink(event,link);
 }
 function afAutoOpenApprovedSupplier(order){
  if(!access.admin||panelKey!=='Orders'||order?.status!=='approved')return false;
@@ -1766,6 +1780,7 @@ function afOrderSupplierActions(o){
   const auto=afNativeUidPayload(o,game,p)&&typeof window.AFNativeSupplier?.postMessage==='function';
   const attrs=' data-af-order-id="'+esc(o.id)+'" data-af-game="'+esc(game)+'" onclick="return afOpenOrderSupplier(event,this)"';
   result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+(auto?' · Fill UID only':'')+'"'+attrs+'>↗ Supplier · '+esc(p.row.name)+(auto?' · Auto UID':'')+'</a>');
+  if(auto)result.push('<a class="btn" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" data-af-direct="true"'+attrs+'>Open supplier website</a>');
  }
  return result;
 }
@@ -3046,18 +3061,27 @@ async function setStatus(id,status){
  const order=orders.find(o=>o.id===id);
  if(!order||orderStatusBusy.has(id))return;
  orderStatusBusy.add(id);
+ let supplierTab=null,supplierOpened=false,approvalSupplier=null;
  try{
- if(status==='approved'&&order.status==='pending'&&!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
- const freeFireUrl=afFreeFireSupplierURL();
+ const approving=status==='approved'&&order.status==='pending';
  const hasNativeSupplier=typeof window.AFNativeSupplier?.postMessage==='function';
- const freeFireTab=(!hasNativeSupplier&&status==='approved'&&order.status==='pending'&&isFreeFireOrder(order)&&freeFireUrl)?window.open('about:blank','_blank'):null;
+ if(approving){
+  await afRefreshSupplierRows();
+  approvalSupplier=afSupplierForOrder(order);
+  if(!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
+  // Reserve a browser tab from the confirmation click, not after the asynchronous update.
+  // Do not open the supplier itself until the database confirms the approval.
+  if(approvalSupplier&&!afSupplierWebView()){
+   try{supplierTab=window.open('about:blank','_blank');if(supplierTab)supplierTab.opener=null}catch(_){supplierTab=null}
+  }
+ }
  const patch={status};
  if(status==='approved'){patch.rejection_reason=null;patch.approved_at=new Date().toISOString()}
  if(status==='delivered'){patch.delivered_at=new Date().toISOString()}
  const {data:updated,error}=await db.from('orders').update(patch).eq('id',id).eq('status',order.status).select('id,status,order_number,customer_email,order_origin,user_id').maybeSingle();
  if(error||!updated||updated.status!==status){await alert('Order status update nahi hua. '+(error?.message||'Order already changed; refresh karein.'));await loadOrders();return}
  const action=status==='approved'&&order.status==='pending'?'payment-approved':status==='delivered'?'delivery':null;
- if(freeFireTab){try{freeFireTab.location.href=freeFireUrl}catch(_){}}
+ if(action==='payment-approved'&&supplierTab&&approvalSupplier){try{if(!supplierTab.closed){supplierTab.location.replace(approvalSupplier.portal.url);supplierOpened=true}}catch(_){}}
 
  if(action){
  const message=status==='approved'?'Payment approved.':'Top-up delivered.';
@@ -3073,12 +3097,24 @@ async function setStatus(id,status){
  }
  }
  await loadOrders();
- if(action==='payment-approved'&&hasNativeSupplier&&access.admin&&panelKey==='Orders'){
+ if(action==='payment-approved'&&!supplierOpened&&access.admin&&panelKey==='Orders'){
    await afRefreshSupplierRows();
    const approved=orders.find(o=>o.id===id);
-   if(approved?.status==='approved')afAutoOpenApprovedSupplier(approved);
+   if(approved?.status==='approved'){
+    if(hasNativeSupplier&&afAutoOpenApprovedSupplier(approved))return;
+    const assigned=afSupplierForOrder(approved);
+    if(assigned){
+     if(afSupplierWebView()){
+      window.location.assign(assigned.portal.url);
+     }else if(await afPopup({title:'Payment approved',message:'Supplier tab did not open. Use the button below to open the assigned supplier.',kind:'success',icon:'✓',confirmText:'Open Supplier',cancelText:'Close'})){
+      // Explicit opening fallback for browsers that block popups.
+      const url=afValidSupplierURL(assigned.portal.url);
+      if(url){let popup=null;try{popup=window.open('about:blank','_blank');if(popup){popup.opener=null;popup.location.replace(url)}}catch(_){popup=null}if(!popup)window.location.assign(url)}
+     }
+    }
+   }
  }
- }finally{orderStatusBusy.delete(id)}
+ }finally{if(supplierTab&&!supplierOpened){try{supplierTab.close()}catch(_){}}orderStatusBusy.delete(id)}
 }
 async function resendDeliveryEmail(id){
   const order=orders.find(o=>o.id===id);
