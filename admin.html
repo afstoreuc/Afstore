@@ -1810,11 +1810,18 @@ function afOpenOrderSupplier(event,link){
  }
  return afOpenSupplierPlainLink(event,link);
 }
+function afIsMidasbuySupplier(portal){
+ if(!portal)return false;
+ if(String(portal.row?.name||'').trim().toLowerCase()==='midasbuy')return true;
+ try{const h=new URL(portal.url).hostname.toLowerCase();return h==='midasbuy.com'||h.endsWith('.midasbuy.com')}catch(_){return false}
+}
 function afAutoOpenApprovedSupplier(order){
  if(!access.admin||panelKey!=='Orders'||order?.status!=='approved')return false;
  const games=afOrderGames(order);
  if(games.length!==1)return false;
- return afSendNativeSupplier(order,games[0],afSupplierForGame(games[0]));
+ const portal=afSupplierForGame(games[0]);
+ if(afIsMidasbuySupplier(portal))return false;
+ return afSendNativeSupplier(order,games[0],portal);
 }
 
 function afOrderSupplierActions(o){
@@ -3253,6 +3260,8 @@ async function setStatus(id,status){
  if(approving){
   await afRefreshSupplierRows();
   approvalSupplier=afSupplierForOrder(order);
+  // Midasbuy is manual-only after payment approval. Keep other supplier behavior unchanged.
+  if(afIsMidasbuySupplier(approvalSupplier?.portal))approvalSupplier=null;
   if(!await confirm('Payment account mein verify kar li? '+(ledgerInfo(order).includes('opsWarn')?'Warning maujood hai. Dobara check karein.':'')))return;
   // Reserve a browser tab from the confirmation click, not after the asynchronous update.
   // Do not open the supplier itself until the database confirms the approval.
@@ -3288,7 +3297,7 @@ async function setStatus(id,status){
    if(approved?.status==='approved'){
     if(hasNativeSupplier&&afAutoOpenApprovedSupplier(approved))return;
     const assigned=afSupplierForOrder(approved);
-    if(assigned){
+    if(assigned&&!afIsMidasbuySupplier(assigned.portal)){
      if(afSupplierWebView()){
       afShowSupplierInApp(assigned.portal.url);
      }else if(await afPopup({title:'Payment approved',message:'Supplier tab did not open. Use the button below to open the assigned supplier.',kind:'success',icon:'✓',confirmText:'Open Supplier',cancelText:'Close'})){
