@@ -1935,7 +1935,37 @@ async function showCollection(t){
  if(t==='Suppliers'){afSetSupplierRows(rows,false);if(!gameList.length)await refreshGames();if(panelKey!==t)return;}
  if(t==='Design')return editRecord(0);
  pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Assign games and edit the website link. Order cards will open the selected supplier. Balances and purchase costs remain manual.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF')+' · Logo '+(r.logo&&r.logo_enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small>'+(t==='Suppliers'?afSupplierLink(r):'')+'</div>'+button(t==='Suppliers'?'Edit supplier':'Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
+ if(t==='Suppliers')afGamersPayConnectionPanel();
  if(t==='Payments')await afShowCheckoutPaymentControls();
+}
+// Explicit, read-only supplier checks. No Gamers Pay request runs on approval or page load.
+function afGamersPayConnectionPanel(){
+ if(!access.admin||panelKey!=='Suppliers'||$a('afGamersPayConnection'))return;
+ pl().insertAdjacentHTML('beforeend',`<div class="box" id="afGamersPayConnection"><h3>Gamers Pay API</h3><p class="sub">Connection and live catalog checks only. No order is sent by either button.</p><div class="actions"><button type="button" class="btn primary" onclick="afGamersPayCheck('balance',this)">Check Wallet Balance</button><button type="button" class="btn" onclick="afGamersPayCheck('catalog',this)">Load Live Catalog</button></div><div id="afGamersPayResult" class="meta" role="status" aria-live="polite" style="margin-top:12px">Not checked yet.</div></div>`);
+}
+async function afGamersPayCheck(action,btn){
+ if(!access.admin||panelKey!=='Suppliers'||!['balance','catalog'].includes(action))return;
+ const parent=$a('afGamersPayConnection'),out=$a('afGamersPayResult');if(!parent||!out)return;
+ const buttons=[...parent.querySelectorAll('button')];if(buttons.some(b=>b.disabled))return;
+ buttons.forEach(b=>b.disabled=true);out.textContent='Connecting to Gamers Pay…';
+ try{
+  const {data,error}=await db.functions.invoke('af-gamerspay-check',{body:{action}});
+  if(error){
+   let msg='Connection check failed. Check admin login and try again.';
+   try{const detail=await error.context?.json();if(typeof detail?.message==='string')msg=detail.message}catch(_){}
+   throw Error(msg);
+  }
+  if(!data?.ok)throw Error(data?.message||'Connection check failed.');
+  if(!out.isConnected)return;
+  if(action==='balance'){
+   const balance=data.balance==null?'Connected. Wallet amount returned in an unrecognized format.':String(data.currency||'USD')+' '+Number(data.balance).toFixed(3);
+   out.textContent='Connected · '+balance;
+  }else{
+   const games=Array.isArray(data.games)?data.games:[];
+   out.innerHTML='<p class="ok">Connected · '+games.length+' games · live supplier prices (USD)</p>'+games.map(g=>'<details style="margin-top:10px"><summary><b>'+esc(g.display_name)+' · '+esc(g.game)+'</b> · '+g.items.length+' products</summary>'+g.items.map(i=>'<div class="miniRow"><div><b>'+esc(i.display)+'</b><small>'+esc(i.sku)+'</small></div><span>'+esc(i.price==null?'Price unavailable':'$'+Number(i.price).toFixed(3))+' · '+(i.in_stock?'In stock':'Out of stock')+'</span></div>').join('')+'</details>').join('');
+  }
+ }catch(e){if(out.isConnected)out.textContent=e.message||'Connection check failed.'}
+ finally{buttons.forEach(b=>b.disabled=false)}
 }
 function editRecord(i){
  const t=panelKey,[table,key,spec]=collections[t],old=collRows[i],r=old||{sort:10,mode:'soon',currency:'PKR',balance:0,minimum:0,eta:'5–10 min'};
