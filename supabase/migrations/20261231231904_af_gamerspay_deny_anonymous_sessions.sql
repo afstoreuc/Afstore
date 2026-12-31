@@ -1,0 +1,1 @@
+alter policy af_gamerspay_admin_read on public.af_gamerspay_jobs using ((select public.af_manager()) and (select (auth.jwt()->>'is_anonymous')::boolean) is false);
