@@ -735,6 +735,10 @@ function opMenu(){
  let links=visible.map(t=>button(t,"opsTab('"+t+"')",t===panelKey?'primary':'')).join('');
  if(name==='Owner'&&access.admin)links+=button('Gmail / Password','closeAdminMenu();openAccountSettings()')+button('Appearance',"opsTab('Admin Panel Settings')");
  if(name==='Reseller'&&access.admin){const shortcuts=[['Account approvals','accounts'],['Withdrawals','withdrawals'],['Deposit verification','deposits'],['Reseller payment methods','payments'],['Automatic payment','gateway']];links+=shortcuts.map(([label,key])=>button(label,"afOpenResellerSection('"+key+"')",'')).join('');}
+ // Older Android releases only read direct children of the hidden menu.
+ if(compact&&window.AFNativePush&&access.admin&&!afNativeWebNavFallback){
+  return links?'<b>'+name+'</b>'+links:'';
+ }
  return links?'<details class="afNavGroup" name="afNav'+(compact?'Mobile':'Desktop')+'"><summary><span>'+icon+'</span><strong>'+name+'</strong><small>'+ (visible.length+(name==='Owner'&&access.admin?2:name==='Reseller'&&access.admin?5:0))+'</small><span class="afNavChevron">⌄</span></summary><div class="afNavLinks">'+links+'</div></details>':''
  }).join('');
  const navHtml=makeNav(true);
