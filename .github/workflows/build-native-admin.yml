@@ -84,6 +84,32 @@ jobs:
                   frames.append(struct.pack('<h',int(max(-1,min(1,x))*30000)))
               with wave.open(str(out/(name+'.wav')),'wb') as w:
                   w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes(b''.join(frames))
+          import base64,zlib
+          impulses=[memoryview(zlib.decompress(base64.b64decode(x))).cast('b') for x in ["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"]]
+          bank=[
+           [(0,784),(.14,1175)],[(0,1568),(.19,1046)],[(0,659),(.12,988),(.27,1318)],[(0,1046),(.1,1318),(.21,1568)],[(0,587),(.28,880)],
+           [(0,830),(.105,622)],[(0,523),(.15,784),(.37,523)],[(0,440),(.10,659),(.19,880)],[(0,698),(.21,932)],[(0,659),(.095,659),(.31,988)],
+           [(0,600),(.16,900)],[(0,1200),(.21,700)],[(0,500),(.115,750),(.23,1000),(.355,750)],[(0,415),(.24,622)],[(0,880),(.12,1320),(.35,1760)],
+           [(0,1175),(.07,1568),(.29,1976)],[(0,523),(.085,659),(.17,784),(.305,1046)],[(0,740),(.16,1108),(.32,740)],[(0,1046),(.14,1046),(.35,1397)],[(0,554),(.32,831),(.63,554)]]
+          for j,events in enumerate(bank):
+              kind=j//5
+              tail=[.70,.33,.35,.39][kind]*(1+.11*(j%4))
+              y=[0.] * int((events[-1][0]+tail+.18)*rate)
+              for n,(start,hz) in enumerate(events):
+                  for i in range(int(tail*rate)):
+                      t=i/rate
+                      ph=math.tau*(hz*t+([0,0.6,5.0,-.22][kind])*(1-math.exp(-t*40)))
+                      env=min(t/.004,1)*math.exp(-6*t/tail)*min(1,(tail-t)/.025)
+                      x=math.sin(ph)+[.21,.36,.10,.22][kind]*math.sin(ph*[2.006,2.97,2,2][kind])*math.exp(-t*15)
+                      x+=.10*math.sin(ph*1.005)
+                      impulse=impulses[[0,1,2,3 if j<17 else 4][kind]]
+                      click=impulse[i]/120*min(1,i/25)*math.exp(-t*60) if i<len(impulse) else 0
+                      y[int(start*rate)+i]+=(x*env+.20*click)*(.90 if n==0 else 1)
+              for i in reversed(range(int(.103*rate),len(y))):
+                  y[i]+=.115*y[i-int(.103*rate)]
+              gain=min(.82/max(map(abs,y)),.168/math.sqrt(sum(x*x for x in y)/len(y)))
+              with wave.open(str(out/('af_tone_%02d.wav'%(j+1))),'wb') as w:
+                  w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate);w.writeframes(struct.pack('<%dh'%len(y),*[round(x*gain*32767) for x in y]))
           PY_TONES
           cat > native-admin/settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
@@ -105,8 +131,8 @@ jobs:
               applicationId 'com.aftopups.adminapp'
               minSdk 23
               targetSdk 35
-              versionCode 12
-              versionName '4.7.0'
+              versionCode 13
+              versionName '4.8.0'
             }
             buildTypes { release { minifyEnabled false } }
             compileOptions {
@@ -257,8 +283,8 @@ jobs:
             private String revision="",lastPanel="",unread="";
             private int selectedNav=0;
             private long lastRevisionCheck=0;
-            private static final String APP_VERSION="4.7.0";
-            private static final int APP_CODE=12;
+            private static final String APP_VERSION="4.8.0";
+            private static final int APP_CODE=13;
             private String registeredToken="";
             private final Runnable tick=new Runnable(){public void run(){
               if(!active)return;
@@ -436,7 +462,7 @@ jobs:
              LinearLayout box=card(true),row=strip();row.setPadding(dp(4),dp(12),0,dp(12));
              row.addView(symbol(R.drawable.ui_speaker),dp(36),dp(36));
              LinearLayout words=new LinearLayout(this);words.setOrientation(LinearLayout.VERTICAL);words.setPadding(dp(10),0,dp(8),0);
-             words.addView(label("Notification sound",15,ink(),true));words.addView(label(NativeSounds.name(this),13,muted(),false));
+             words.addView(label("Notification sound",15,ink(),true));words.addView(label("custom".equals(NativeSounds.key(this))?NativeSounds.customName(this):NativeSounds.name(this),13,muted(),false));
              View wave=new View(this){
               final android.graphics.Paint paint=new android.graphics.Paint(1);
               protected void onDraw(android.graphics.Canvas c){
@@ -478,7 +504,11 @@ jobs:
               settingRow(n,R.drawable.ui_cart,tr("New orders","New orders"),tr("Notify when a customer places an order.","Naye order ki notification."),prefs.getBoolean("order",true)?"On":"Off",()->toggleCategory("order"));
               settingRow(n,R.drawable.nav_chat,tr("Customer chats","Customer chats"),tr("Customer text, voice and file messages.","Customer ke text, voice aur file messages."),prefs.getBoolean("chat",true)?"On":"Off",()->toggleCategory("chat"));
               settingRow(n,R.drawable.ui_refund,tr("Refund requests","Refund requests"),tr("Receive new refund requests.","Nayi refund request ka alert."),prefs.getBoolean("refund",true)?"On":"Off",()->toggleCategory("refund"));
-            soundCard();
+            soundCard(); 
+              settingRow(card(false),R.drawable.ui_speaker,tr("Choose sound","Sound chunein"),"","24 tones",this::showNativeSoundPicker);
+              settingRow(card(true),R.drawable.ui_download,tr("+ Add custom sound","+ Apna sound lagayein"),"","",this::pickAudio);
+              TextView limit=label(tr("Audio file · Up to 30 seconds and 10 MB","Audio file · 30 seconds aur 10 MB tak"),12,muted(),false);
+              limit.setPadding(dp(10),dp(6),0,dp(4));settingsBody.addView(limit);
               settingRow(card(false),R.drawable.ui_vibe,tr("Sounds & vibration","Sound aur vibration"),tr("Manage Android notification volume, vibration and permissions.","Android ki sound, vibration aur permission settings."),"Open",()->{AdminMessaging.channels(this);if(Build.VERSION.SDK_INT>=26)startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));else toast("Manage notification sounds in Android Settings.");});
             TextView test=label("Test notification",16,accent(),true);test.setCompoundDrawablesWithIntrinsicBounds(R.drawable.nav_bell,0,0,0);test.setPadding(dp(20),0,dp(20),0);test.setGravity(Gravity.CENTER);test.setBackground(tapBackground(tintBox(),accent(),14));
             LinearLayout.LayoutParams testLp=new LinearLayout.LayoutParams(-1,dp(52));testLp.topMargin=dp(12);settingsBody.addView(test,testLp);
@@ -487,33 +517,38 @@ jobs:
               settingsScroll.post(()->{if(settingsScroll!=null)settingsScroll.scrollTo(0,scroll);});
             }
             private static final int PICK_NATIVE_SOUND=2417;
-            private android.media.Ringtone nativePreview;
-            private void stopNativePreview(){if(nativePreview!=null){try{nativePreview.stop();}catch(Exception ignored){}nativePreview=null;}}
+            private android.media.MediaPlayer nativePreview;
+            private void stopNativePreview(){if(nativePreview!=null){nativePreview.release();nativePreview=null;}}
             private void previewNativeSound(Uri uri){
               stopNativePreview();
               try{
-                nativePreview=android.media.RingtoneManager.getRingtone(this,uri);
-                if(nativePreview==null){toast("Sound could not be previewed.");return;}
+              nativePreview=new android.media.MediaPlayer();
+
                 nativePreview.setAudioAttributes(NativeSounds.attributes());
-                nativePreview.play();
-                final android.media.Ringtone playing=nativePreview;
-                handler.postDelayed(()->{if(nativePreview==playing)stopNativePreview();},8000);
-              }catch(Exception ex){toast("Sound could not be played.");}
+              nativePreview.setDataSource(this,uri);
+              nativePreview.setOnCompletionListener(mp->{if(nativePreview==mp)stopNativePreview();});
+              nativePreview.setOnErrorListener((mp,e,x)->{if(nativePreview==mp){stopNativePreview();toast("Preview unavailable.");}return true;});
+              nativePreview.setOnPreparedListener(mp->{if(nativePreview==mp&&active&&!locked){mp.start();handler.postDelayed(()->{if(nativePreview==mp)stopNativePreview();},8000);}else if(nativePreview==mp)stopNativePreview();});
+              nativePreview.prepareAsync();
+
+
+              }catch(Exception ex){stopNativePreview();toast("Sound could not be played.");}
             }
             private void showNativeSoundPicker(){
               if(locked||!adminReady)return;
-              String[] names={"Phone default","AF Bell","Double Ping","Soft Pop","Digital Alert"};
-              String[] keys={"default","af_bell","af_double_ping","af_soft_pop","af_digital"};
+              int count=NativeSounds.KEYS.length-(NativeSounds.hasCustom(this)?0:1);
+              String[] names=java.util.Arrays.copyOf(NativeSounds.NAMES,count);names[0]="Phone default";
+              String[] keys=java.util.Arrays.copyOf(NativeSounds.KEYS,count);
               String selected=NativeSounds.key(this);
               final int[] index={java.util.Arrays.asList(keys).indexOf(selected)};
               if(index[0]<0)index[0]=names.length;
               if(NativeSounds.hasCustom(this)){
-                names=java.util.Arrays.copyOf(names,names.length+1);
+
                 names[names.length-1]="Custom: "+NativeSounds.customName(this);
-                keys=java.util.Arrays.copyOf(keys,keys.length+1);keys[keys.length-1]="custom";
+
               }
               final String[] options=keys;
-              AlertDialog dialog=themedDialog().setTitle(tr("Notification sound","Notification sound"))
+              AlertDialog dialog=themedDialog().setTitle(tr("Tap to preview","Sunne ke liye tap karein"))
                 .setSingleChoiceItems(names,index[0]<names.length?index[0]:-1,(d,i)->{index[0]=i;previewNativeSound(NativeSounds.uriFor(this,options[i]));})
                 .setPositiveButton(tr("Apply sound","Sound lagayein"),(d,i)->{
                   if(index[0]>=0&&index[0]<options.length){
@@ -521,12 +556,18 @@ jobs:
                     catch(Exception ex){toast("Sound could not be saved. Try again.");}
                   }
                 })
-                .setNeutralButton(tr("Add custom audio","Custom audio add karein"),(d,i)->{
-                  try{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_NATIVE_SOUND);}
-                  catch(Exception ex){toast("No audio file picker available.");}
-                }).setNegativeButton(tr("Cancel","Cancel"),null).create();
+              .setNeutralButton(tr("Add audio","Audio add"),(d,i)->pickAudio())
+
+
+                .setNegativeButton(tr("Cancel","Cancel"),null).create();
               dialog.setOnDismissListener(d->stopNativePreview());
               dialog.show();
+            }
+            private void pickAudio(){
+              if(locked||!adminReady)return;
+              stopNativePreview();
+                  try{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);startActivityForResult(pick,PICK_NATIVE_SOUND);}
+                  catch(Exception ex){toast("No audio file picker available.");}
             }
             private void importNativeSound(Intent data){
               final Uri source=data==null?null:data.getData();
@@ -1205,8 +1246,8 @@ jobs:
           import java.util.UUID;
 
           final class NativeSounds {
-           static final String[] KEYS={"default","af_bell","af_double_ping","af_soft_pop","af_digital","custom"};
-           static final String[] NAMES={"Default","AF Bell","Double Ping","Soft Pop","Digital Alert","Custom"};
+           static final String[] KEYS={"default","af_bell","af_double_ping","af_soft_pop","af_digital","af_tone_01","af_tone_02","af_tone_03","af_tone_04","af_tone_05","af_tone_06","af_tone_07","af_tone_08","af_tone_09","af_tone_10","af_tone_11","af_tone_12","af_tone_13","af_tone_14","af_tone_15","af_tone_16","af_tone_17","af_tone_18","af_tone_19","af_tone_20","custom"};
+           static final String[] NAMES={"Default","AF Bell","Double Ping","Soft Pop","Digital Alert","Crystal Rise","Silver Drop","Aurora","Gold Receipt","Moon Glass","Bamboo Tap","Woodland Echo","Velvet Knock","Soft Marimba","Cedar Call","Bubble Duo","Raindrop","Ripple","Ocean Pop","Dew Spark","Coin Chime","Arcade Win","Neon Pulse","Signal Trio","Midnight Radar","Custom"};
            static final int LIMIT=10*1024*1024;
            static SharedPreferences prefs(Context c){return c.getSharedPreferences("af_native_sound",Context.MODE_PRIVATE);}
            static String key(Context c){return prefs(c).getString("key","default");}
