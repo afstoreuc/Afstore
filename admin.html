@@ -1760,19 +1760,42 @@ function afSupplierForOrder(order){
  return portal?{game:games[0],portal}:null;
 }
 function afSupplierWebView(){
- return !!window.AndroidAdmin||typeof window.AFNativeSupplier?.postMessage==='function'||/AFTopupsAdminApp|;\s*wv\)/i.test(navigator.userAgent||'');
+ return !!window.AFNativePush||!!window.AndroidAdmin||typeof window.AFNativeSupplier?.postMessage==='function'||/AFTopupsAdminApp|;\s*wv\)/i.test(navigator.userAgent||'');
 }
 function afOpenSupplierPlainLink(event,link){
- const url=afValidSupplierURL(link.href);
+ const url=afValidSupplierURL(link.dataset.url||link.href);
  if(!url){event.preventDefault();return false}
- // Older Android WebViews may ignore a target=_blank supplier link.
- if(afSupplierWebView()){event.preventDefault();window.location.assign(url);return false}
+ // v4.4 routes a user-tapped popup through the isolated supplier WebView.
+ if(afSupplierWebView()){
+  event.preventDefault();
+  afShowSupplierInApp(url);
+  return false;
+ }
  return true;
 }
+function afShowSupplierInApp(url){
+ if(!access.admin||!afValidSupplierURL(url))return;
+ if(typeof window.AFNativeSupplier?.postMessage!=='function'){
+  alert('In-app supplier requires AF TOP-UPS Admin v4.4 or newer.');return;
+ }
+ const openViewer=()=>window.open(url,'_blank','noopener,noreferrer');
+ if(navigator.userActivation?.isActive){openViewer();return}
+ const dialog=document.createElement('dialog');
+ const open=document.createElement('button'),cancel=document.createElement('button');
+ open.className='btn primary';open.textContent='Open supplier in app';
+ cancel.className='btn';cancel.textContent='Close';
+ open.onclick=()=>{dialog.close();openViewer()};
+ cancel.onclick=()=>dialog.close();
+ dialog.onclose=()=>dialog.remove();
+ dialog.append(open,cancel);document.body.append(dialog);dialog.showModal();
+}
 function afOpenOrderSupplier(event,link){
- const order=orders.find(o=>o.id===link.dataset.afOrderId),game=afGameKey(link.dataset.afGame),portal=afSupplierForGame(game);
- if(order?.status==='approved'&&portal&&link.dataset.afDirect!=='true'&&afSendNativeSupplier(order,game,portal)){
-  event.preventDefault();return false;
+ const order=orders.find(o=>String(o.id)===link.dataset.afOrderId),game=afGameKey(link.dataset.afGame),portal=afSupplierForGame(game);
+ if(link.dataset.afAuto==='true'){
+  event.preventDefault();
+  event.stopPropagation();
+  if(!afSendNativeSupplier(order,game,portal))alert('Auto UID unavailable. Refresh Orders and check the approved order and supplier link.');
+  return false;
  }
  if(order?.status==='approved')afCopySupplierPlayerId(order.id);
  return afOpenSupplierPlainLink(event,link);
@@ -1792,8 +1815,12 @@ function afOrderSupplierActions(o){
   seen.add(p.row.id);
   const auto=afNativeUidPayload(o,game,p)&&typeof window.AFNativeSupplier?.postMessage==='function';
   const attrs=' data-af-order-id="'+esc(o.id)+'" data-af-game="'+esc(game)+'" onclick="return afOpenOrderSupplier(event,this)"';
-  result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+(auto?' · Fill UID only':'')+'"'+attrs+'>↗ Supplier · '+esc(p.row.name)+(auto?' · Auto UID':'')+'</a>');
-  if(auto)result.push('<a class="btn" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" data-af-direct="true"'+attrs+'>Open supplier website</a>');
+  if(auto){
+   result.push('<button type="button" class="btn afSupplierOpen" data-af-auto="true"'+attrs+'>Supplier · '+esc(p.row.name)+' · Auto UID</button>');
+   result.push('<button type="button" class="btn" data-url="'+esc(p.url)+'"'+attrs+'>Open in app without autofill</button>');
+   continue;
+  }
+  result.push('<a class="btn afSupplierOpen" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer" title="Open '+esc(p.row.name)+'"'+attrs+'>↗ Supplier · '+esc(p.row.name)+'</a>');
  }
  return result;
 }
@@ -2981,7 +3008,7 @@ async function addFreeFireRedeemCode(orderId){
   try{
     await copyText(clean);
     alert('✅ Redeem code clipboard mein copy ho gaya. Supplier ke Redeem section mein code paste karke submit karein.');
-    const url=afFreeFireSupplierURL();if(url)window.open(url,'_blank','noopener');
+    const url=afFreeFireSupplierURL();if(url){if(afSupplierWebView())afShowSupplierInApp(url);else window.open(url,'_blank','noopener')}
   }catch(e){alert(e.message||'Redeem code save nahi hua.');}
 }
 const afTrackingBusy=new Set();
@@ -3118,7 +3145,7 @@ async function setStatus(id,status){
     const assigned=afSupplierForOrder(approved);
     if(assigned){
      if(afSupplierWebView()){
-      window.location.assign(assigned.portal.url);
+      afShowSupplierInApp(assigned.portal.url);
      }else if(await afPopup({title:'Payment approved',message:'Supplier tab did not open. Use the button below to open the assigned supplier.',kind:'success',icon:'✓',confirmText:'Open Supplier',cancelText:'Close'})){
       // Explicit opening fallback for browsers that block popups.
       const url=afValidSupplierURL(assigned.portal.url);
