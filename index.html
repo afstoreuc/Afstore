@@ -251,7 +251,9 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 #paymentInfo .paySelectedHead{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--pickerLine);color:var(--pickerInk)}
 #paymentInfo .paySelectedHead b{font-size:16px}
 #paymentInfo .payAccounts{display:grid;gap:10px;padding:4px 0}
-#paymentInfo .qrPayment .payAccounts{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:10px;padding:4px 0}
+#paymentInfo .qrPayment .payAccounts{display:flex;flex:1 1 128px;min-width:0;flex-direction:column;justify-content:center;gap:10px;padding:4px 0}
+#paymentInfo .qrPayment:not(.tillPanel){flex-wrap:wrap;align-items:center;justify-content:center}
+#paymentInfo .qrPayment:not(.tillPanel)>img{flex:none;max-width:100%;height:auto;aspect-ratio:1}
 #paymentInfo .qrPayment .payAccounts div{display:grid;gap:4px}
 /* Full-width account details when no QR is supplied. */
 #paymentInfo>.payAccounts{grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
@@ -261,9 +263,10 @@ footer{border-top:1px solid #2c2518;padding:32px 0;background:#060606}.foot{disp
 /* Flexible account/IBAN text: keep short values at the normal size and wrap when a readable minimum is reached. */
 #paymentInfo .payAccounts>div{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
 #paymentInfo .payAccounts>div>b,#paymentInfo .payAccounts>div>strong{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
-#paymentInfo .payAccounts>div>strong{line-height:1.35}
+#paymentInfo .payAccounts>div>b,#paymentInfo .payAccounts>div>strong{line-height:1.35}
 @supports (container-type:inline-size) and (font-size:1cqi){
  #paymentInfo .payAccounts>div{container-type:inline-size}
+ #paymentInfo .payAccounts>div>b{font-size:clamp(13px,calc(100cqi * 1.5 / var(--af-title-length,1)),16px)}
  #paymentInfo .payAccounts>div>strong{font-size:clamp(13px,calc(100cqi * 1.45 / var(--af-account-length,1)),18px);letter-spacing:0}
 }
 #paymentInfo .tillHelp[hidden]{display:none!important}
@@ -470,11 +473,18 @@ body .hero.crownHero .heroPoster{width:auto;height:100%;max-width:100%;inset:0 0
 .tillBrand{background:#ffda35;color:#191300;font-weight:900;border-radius:6px;padding:5px 2px;font-size:12px}
 .tillDetails .tillLabel{font-size:10px;font-weight:900;letter-spacing:1.5px;margin-top:2px;color:#ff998e}
 .light .tillDetails .tillLabel{color:#a4211c}
-#paymentInfo .tillDetails strong{font-size:17px;letter-spacing:.6px;font-variant-numeric:tabular-nums;line-height:1.1;user-select:all}
+#paymentInfo .tillDetails strong{font-size:17px;letter-spacing:.6px;font-variant-numeric:tabular-nums;line-height:1.25;user-select:all}
+#paymentInfo .tillDetails>b,#paymentInfo .tillDetails>strong{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 .tillHelp{margin-top:9px;font-size:13px;line-height:1.55}
 .tillHelp b{white-space:nowrap}
 @media(max-width:380px){#paymentInfo .tillPanel{gap:7px;padding:7px}.tillDetails{flex-basis:96px;font-size:12px}#paymentInfo .tillDetails strong{font-size:15px;letter-spacing:0}.tillBrand{font-size:11px}}
 @media(max-width:344px){#paymentInfo:has(.tillPanel){padding-inline:4px}#paymentInfo .tillPanel{padding-inline:3px;gap:4px}.tillPanel{justify-content:center}}
+@supports (container-type:inline-size) and (font-size:1cqi){
+ #paymentInfo .tillDetails{container-type:inline-size;--af-till-max-size:17px}
+ #paymentInfo .tillDetails>b{font-size:clamp(12px,calc(100cqi * 1.5 / var(--af-title-length,1)),1em)}
+ #paymentInfo .tillDetails>strong{font-size:clamp(13px,calc(100cqi * 1.45 / var(--af-account-length,1)),var(--af-till-max-size));letter-spacing:0}
+ @media(max-width:380px){#paymentInfo .tillDetails{--af-till-max-size:15px}}
+}
 </style>
 <style>
 .packBadgeFrame{position:relative;display:block;container-type:inline-size;width:100%;aspect-ratio:1;overflow:hidden}
@@ -1398,9 +1408,11 @@ function showPaymentDetails(){
  const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
  const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'<div class="tillHelp" data-af-customer-message="QR scan karein ya phir Account Number likh kar payment karein." data-af-message-english="Scan the QR or enter the Account Number to make payment."></div>';
  box.innerHTML=m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>'+help:accountPanel+help;
- // Presentation only: use the text length to fit the available account column without changing the stored value.
- const numberEl=box.querySelector('.payAccounts strong');
- if(numberEl)numberEl.style.setProperty('--af-account-length',String(Math.max(1,Array.from(numberEl.textContent||'').length)));
+ // Presentation only: fit the text to the available column while preserving the exact stored values.
+ const titleEl=box.querySelector('.payAccounts b,.tillDetails>b'),numberEl=box.querySelector('.payAccounts strong,.tillDetails>strong');
+ for(const [el,key] of [[titleEl,'--af-title-length'],[numberEl,'--af-account-length']]){
+  if(el)el.style.setProperty(key,String(Math.max(1,Array.from(el.textContent||'').length)));
+ }
  const hint=box.querySelector('[data-af-customer-message]');
  if(hint)applyAfCustomerMessage(hint,hint.dataset.afCustomerMessage);
  // A visible branded picker already identifies the selected payment method. Only the native fallback needs the heading and logo.
