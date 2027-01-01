@@ -41,12 +41,18 @@ jobs:
           if [ ! -e /dev/kvm ]; then echo 'KVM unavailable on runner'; exit 77; fi
           sudo setfacl -m u:$(whoami):rw /dev/kvm || sudo chown "$(whoami)" /dev/kvm
           sdkmanager --channel=0 "$img" "platform-tools" "emulator"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           avdmanager list device > "$RUNNER_TEMP/devices.txt"
           if grep -qi 'pixel_7' "$RUNNER_TEMP/devices.txt"; then
             echo no | avdmanager create avd -n af_admin_smoke -k "$img" -d pixel_7 --force
           else
             echo no | avdmanager create avd -n af_admin_smoke -k "$img" --force
           fi
+          ini=$(find "$HOME" "$RUNNER_TEMP" -name af_admin_smoke.ini -print -quit 2>/dev/null || true)
+          test -n "$ini"
+          export ANDROID_AVD_HOME="$(dirname "$ini")"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd af_admin_smoke -no-window -no-audio -no-boot-anim -gpu swiftshader -no-metrics -feature -Vulkan -no-snapshot -memory 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           ep=$!
           trap 'tail -30 "$RUNNER_TEMP/emulator.log"; adb emu kill || true; kill $ep 2>/dev/null || true' EXIT
