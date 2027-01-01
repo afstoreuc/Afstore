@@ -26,7 +26,7 @@ jobs:
           mkdir -p res/values res/drawable
           echo '<resources><string name="app_name">AF Payment Helper</string></resources>' > res/values/strings.xml
           echo '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48"><path android:fillColor="#151515" android:pathData="M0,0h48v48h-48z"/><path android:fillColor="#FFD147" android:pathData="M9,24l5,-5l7,7l13,-14l5,5l-18,19z"/></vector>' > res/drawable/af.xml
-          sed -i 's/com.aftopups.review/com.aftopups.paymenthelper/g;s@com/aftopups/review@com/aftopups/paymenthelper@g;s/android:versionCode="1"/android:versionCode="2"/;s/android:versionName="1.0"/android:versionName="1.1"/;s@android:label="AF Payment Helper"@android:label="\@string/app_name" android:icon="\@drawable/af"@;s/target-sdk-version 35/target-sdk-version 36 res.zip/;s/android-35/android-36/g;s/android;35/android;36/g' build.sh
+          sed -i 's/com[.]aftopups[.]review/com.aftopups.paymenthelper/g;s@com/aftopups/review@com/aftopups/paymenthelper@g;s/android:versionCode="1"/android:versionCode="2"/;s/android:versionName="1.0"/android:versionName="1.1"/;s@android:label="AF Payment Helper"@android:label="\@string/app_name" android:icon="\@drawable/af"@;s/target-sdk-version 35/target-sdk-version 36 res.zip/;s/android-35/android-36/g;s/android;35/android;36/g' build.sh
           sed -i '/aapt2" link/i "$BT/aapt2" compile --dir res -o res.zip' build.sh
           bash build.sh
           mv AF-Payment-Helper.apk AF-Payment-Helper-1.1.apk
