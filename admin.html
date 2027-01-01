@@ -3257,9 +3257,40 @@ function afParseReceipt(s){
  if(ids.size!==1||amounts.size!==1||/failed|declined|reversed|pending|cancelled/i.test(s))return null;
  return {tid:[...ids][0],amount:[...amounts][0]};
 }
+async function afMailSetup(parent){
+ const section=document.createElement('details');section.className='box';section.style.margin='14px 0';parent.append(section);
+ section.innerHTML='<summary style="cursor:pointer"><b>Gmail payment alerts</b></summary><p class="sub">Loading…</p>';
+ const run=async mode=>{const {data,error}=await db.rpc('af_mail_link_control',{mode});if(error)throw Error('Admin session required');return data};
+ const manifest="{\n  \"timeZone\": \"Asia/Karachi\",\n  \"dependencies\": {\n    \"enabledAdvancedServices\": [\n      {\n        \"userSymbol\": \"Gmail\",\n        \"version\": \"v1\",\n        \"serviceId\": \"gmail\"\n      }\n    ]\n  },\n  \"runtimeVersion\": \"V8\",\n  \"oauthScopes\": [\n    \"https://www.googleapis.com/auth/gmail.readonly\",\n    \"https://www.googleapis.com/auth/script.external_request\",\n    \"https://www.googleapis.com/auth/script.scriptapp\"\n  ]\n}",code="// AF TOP-UPS • keep this project private. Never share the pairing code.\nfunction startAF(){\n const key='PAIR_CODE';\n if(!/^[a-f0-9]{64}$/.test(key))throw Error('Generate a pairing code in Suppliers.');\n PropertiesService.getScriptProperties().setProperty('key',key);\n checkAF();\n ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='checkAF').forEach(t=>ScriptApp.deleteTrigger(t));\n ScriptApp.newTrigger('checkAF').timeBased().everyMinutes(5).create();\n}\nfunction stopAF(){\n ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='checkAF').forEach(t=>ScriptApp.deleteTrigger(t));\n PropertiesService.getScriptProperties().deleteAllProperties();\n}\nfunction parseAF(from,auth,subject,body,at){\n const addr=(from.match(/<([^<>]+)>/)||[null,from])[1].trim().toLowerCase();\n if(!/^[^\\s<>@]+@([a-z0-9-]+\\.)*(jazzcash\\.com\\.pk|meezanbank\\.com|easypaisa\\.com\\.pk)$/.test(addr))return;\n const domain=addr.split('@')[1];\n if(!/^mx\\.google\\.com;/i.test(auth.trim())||!/\\bdmarc=pass\\b/i.test(auth)||!auth.toLowerCase().includes('header.from='+domain)||!/\\bdkim=pass\\b/i.test(auth))return;\n const s=(subject+' '+body).replace(/\\s+/g,' ').trim();\n if(/\\b(otp|pin|mpin|password|code for|verification code|debited|payment sent|sent to|withdrawn|refund(?:ed)?|reversal|reversed|failed|declined|pending|cashback|unsuccessful)\\b/i.test(s))return;\n if(!/\\b(received|credited|credit alert|incoming payment)\\b/i.test(s))return;\n let wallet=domain.endsWith('meezanbank.com')?'mb':domain.endsWith('easypaisa.com.pk')?'ep':/\\b(merchant|till id|qr payment|jazzcash business)\\b/i.test(s)?'biz':'jc';\n const ids=[...new Set([...s.matchAll(/\\b(?:TID|Trx\\s*ID|Transaction\\s*(?:ID|No\\.?)|Reference\\s*(?:ID|No\\.?))\\s*[:#.-]?\\s*(\\d{8,24})\\b/ig)].map(m=>m[1]))];\n const credit=s.split(/\\b(?:balance|fee|charges|remaining limits)\\b/i)[0];\n const amounts=[...new Set([...credit.matchAll(/(?:\\b(?:PKR|Rs\\.?)\\s*:?\\s*([\\d,]+(?:\\.\\d\\d?)?)|([\\d,]+(?:\\.\\d\\d?)?)\\s*PKR\\b)/ig)].map(m=>m[1]||m[2]).filter(x=>/^(?:\\d+|\\d{1,3}(?:,\\d{3})+)(?:\\.\\d\\d?)?$/.test(x)).map(x=>Number(x.replace(/,/g,''))))];\n if(ids.length!==1||amounts.length!==1||amounts[0]<=0)return {wallet,at};\n return {wallet,at,tid:ids[0],amount:amounts[0]};\n}\nfunction bodyAF(part){\n if(part.filename)return '';\n if(part.parts)return part.parts.map(bodyAF).join(' ');\n if(!/^text\\/(plain|html)$/.test(part.mimeType)||!part.body?.data)return '';\n return Utilities.newBlob(Utilities.base64DecodeWebSafe(part.body.data)).getDataAsString().replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ');\n}\nfunction checkAF(){\n const lock=LockService.getScriptLock();if(!lock.tryLock(500))return;\n try{\n const p=PropertiesService.getScriptProperties(),key=p.getProperty('key');if(!key)return;\n const seen=JSON.parse(p.getProperty('seen')||'[]'),events=[],done=[];\n const since=Math.floor((Date.now()-7200000)/1000);\n const res=Gmail.Users.Messages.list('me',{q:'after:'+since+' {from:jazzcash.com.pk from:meezanbank.com from:easypaisa.com.pk} -in:spam -in:trash -in:sent',maxResults:50});\n for(const row of (res.messages||[]).reverse()){\n  if(seen.includes(row.id))continue;\n  const m=Gmail.Users.Messages.get('me',row.id,{format:'full'});\n  const h=n=>m.payload.headers.find(x=>x.name.toLowerCase()===n)?.value||'';\n  const event=parseAF(h('from'),h('authentication-results'),h('subject'),bodyAF(m.payload),new Date(Number(m.internalDate)).toISOString());\n  if(event)events.push(event);done.push(row.id);\n }\n const r=UrlFetchApp.fetch('https://exeafeygfhvgqoapqipl.supabase.co/rest/v1/rpc/af_mail_signal',{method:'post',contentType:'application/json',headers:{apikey:'sb_publishable_T12SO9BUUivsJDrdrZ3w3Q_jrerOzP6'},payload:JSON.stringify({mail_key:key,events}),followRedirects:false,muteHttpExceptions:true});\n if(r.getResponseCode()!==200||r.getContentText().trim()!=='true')throw Error('Check AF pairing and detection switch.');\n p.setProperty('seen',JSON.stringify(seen.concat(done).slice(-150)));\n }finally{lock.releaseLock()}\n}";
+ let expiry;
+ function show(s){
+  clearTimeout(expiry);
+  const stamp=t=>new Date(t).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});
+  section.innerHTML='<summary style="cursor:pointer"><b>Gmail payment alerts</b></summary>';
+  const add=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;section.append(n);return n};
+  add('p',s.last_sync?'Last Gmail check · '+stamp(s.last_sync):s.linked?'Waiting for first sync':'Gmail disconnected');
+  for(const [id,title] of Object.entries({jc:'JazzCash Personal',biz:'JazzCash Business',ep:'Easypaisa',mb:'Meezan Bank'})){
+   const st=s.status[id];add('p',title+' — '+(st?st.result+' · '+stamp(st.at):'No email detected')).className='sub'
+  }
+  add('p','Checks every 5 minutes after Google authorization. Gmail read-only access covers the mailbox. This script filters official sender domains and sends only the wallet type, time, amount and TID to AF TOP-UPS. Missing references require manual review.').className='sub';
+  function button(label,fn){const b=add('button',label);b.type='button';b.className='btn';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}}}
+  button('Refresh status',async()=>show(await run('status')));
+  button(s.linked?'Replace Gmail setup':'Set up Gmail',async()=>{if(s.linked&&!await confirm('Replace the private key? The previous script will stop syncing.'))return;show(await run('pair'))});
+  if(s.linked)button('Disconnect Gmail',async()=>{if(await confirm('Stop accepting alerts? Also run stopAF in Google Apps Script to stop mailbox checks.'))show(await run('disconnect'))});
+  if(!s.key)return;
+  add('p','Keep this code private. Use Chrome on a computer or Desktop site. Copy both files before leaving this screen. They disappear here in 10 minutes.');
+  const link=add('a','1. Create a private Google Apps Script project');link.href='https://script.google.com/home/projects/create';link.target='_blank';link.rel='noopener noreferrer';
+  const file=(label,content)=>{const area=add('textarea','');area.readOnly=true;area.value=content;area.style.cssText='width:100%;height:85px;margin:8px 0';button('Copy '+label,async()=>{area.select();await navigator.clipboard.writeText(area.value)})};
+  add('p','2. Project Settings → Show appsscript.json. In Editor, replace appsscript.json with this manifest.');file('appsscript.json',manifest);
+  add('p','3. Replace Code.gs with this script. Save, select startAF and click Run. Review the permissions in Google before allowing access.');file('Code.gs',code.replace('PAIR_CODE',s.key));
+  add('p','4. Refresh status here. Run stopAF and revoke Google access if you stop using this integration.');
+  expiry=setTimeout(()=>{section.replaceChildren();if(parent.isConnected)afMailSetup(parent);section.remove()},600000)
+ }
+ try{show(await run('status'))}catch(e){section.querySelector('p').textContent=e.message}
+}
 const afReview=(()=>{
  let busy=false,config={},rows={},seen=new Map(),next=0,loading;
- const eligible=o=>o.status==='pending'&&['JazzCash','JazzCash Till ID','Easypaisa'].includes(o.payment_method)&&o.total>0;
+ const eligible=o=>o.status==='pending'&&['JazzCash','JazzCash Till ID','Easypaisa','Meezan Bank'].includes(o.payment_method)&&o.total>0;
  async function rpc(op,args={}){
   const {error,data}=await db.rpc('af_review_admin',{op,args});if(error)throw Error('Payment review unavailable');return data
  }
@@ -3282,7 +3313,8 @@ const afReview=(()=>{
     i.onchange=async()=>{i.disabled=true;try{config=await rpc('switch',{[k]:i.checked});if(k==='reminders')afOrderReminders.sync();next=0}catch(e){i.checked=!i.checked;alert(e.message)}finally{i.disabled=false}};
     l.append(i,label);box.append(l)
    }
-   for(const [op,title] of [['pair',config.paired?'Replace device code':'Pair Android helper'],['unlink','Disconnect helper']]){
+   afMailSetup(box);
+   for(const [op,title] of (config.paired?[['unlink','Disconnect Android helper']]:[])){
     const btn=document.createElement('button');btn.className='btn';btn.textContent=title;
     btn.onclick=async()=>{try{
      if(config.paired&&!await confirm('Disconnect the currently paired helper?'))return;
