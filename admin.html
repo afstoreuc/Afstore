@@ -1549,6 +1549,8 @@ async function loadAdminExtraNotifications(full=false){
   let syncError=resellerResult.status==='rejected'||supplierResult.status==='rejected';
   if(chatResult.status==='fulfilled'&&chatResult.value?.ok&&Array.isArray(chatResult.value.notifications)){
    const chatRows=chatResult.value.notifications.filter(x=>x?.role==='user'&&x.id&&x.conversation_id);
+   const receivedIds=chatRows.filter(x=>x.receipt_state===0).map(x=>x.id);
+   if(receivedIds.length)aiChatCall({action:'receipt',state:1,ids:receivedIds}).catch(()=>{});
    if(!adminNotifyReady){
     try{if(!localStorage.getItem('af_alert_message_ids_v2')){chatRows.filter(x=>Date.parse(x.created_at)<now-10*60*1000).forEach(x=>chatNotifySet.add(x.id));localStorage.setItem('af_alert_message_ids_v2','1')}}catch(_){}
     afAlertKnownChats=new Set(chatRows.map(x=>x.id));
@@ -2424,6 +2426,61 @@ async function openAiChatAdmin(id){
  await renderAiAdminChat(id);
  aiChatMsgTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats'&&aiChatSelected===id)renderAiAdminChat(id).catch(console.warn)},2500);
 }
+function afReceiptTracker(){
+ let active=null,visible=new Map(),timer=0;
+ function paint(el,state){
+  if(!el)return;
+  let mark=el.querySelector('.afReceipt');
+  if(!mark){mark=document.createElement('span');mark.className='afReceipt';el.appendChild(mark)}
+  if(+mark.dataset.state>=state)return;
+  mark.dataset.state=state;
+  mark.title=['Sent','Delivered','Seen'][state];mark.setAttribute('role','img');mark.setAttribute('aria-label',mark.title);
+  mark.style.cssText='display:inline-flex;vertical-align:middle;margin-inline-start:5px;color:'+(state===2?'#159cff':'#929ba5');
+  mark.innerHTML='<svg width="19" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 7.4 5 11.3 13 2.5"/>'+(state?'<path d="M9.4 10 10.8 11.3 19 2.5"/>':'')+'</svg>';
+ }
+ const reset=()=>visible.clear();
+ window.addEventListener('blur',reset);document.addEventListener('visibilitychange',reset);
+ function scan(){
+  const a=active;
+  if(!a||!a.root.isConnected||!a.valid()){reset();clearInterval(timer);timer=0;active=null;return}
+  if(document.visibilityState!=='visible'||!document.hasFocus()){reset();return}
+  const r=a.root.getBoundingClientRect(),v=window.visualViewport,now=performance.now(),seen=[];
+  const top=Math.max(r.top,v?.offsetTop||0),bottom=Math.min(r.bottom,v?v.offsetTop+v.height:innerHeight);
+  if(bottom<=top){reset();return}
+  for(const [id,el] of a.pending){
+   const b=el.getBoundingClientRect(),t=Math.max(top,b.top),h=Math.min(bottom,b.bottom)-t;
+   const x=b.left+b.width/2;
+   if(h<Math.min(b.height*.75,(bottom-top)*.85)||h<12||!el.contains(document.elementFromPoint(x,t+h/2))||!el.contains(document.elementFromPoint(x,t+h*.25))){visible.delete(id);continue}
+   let prev=visible.get(id);
+   if(!prev||now-prev.last>550||Math.abs(prev.y-b.top)>5){visible.set(id,{start:now,last:now,y:b.top});continue}
+   prev.last=now;
+   if(now-prev.start>=800){seen.push(id);visible.delete(id);a.pending.delete(id)}
+  }
+  if(seen.length)a.send(2,seen).catch(()=>{});
+  if(!a.pending.size){clearInterval(timer);timer=0;active=null;reset()}
+ }
+ return (root,rows,admin,valid,send)=>{
+  if(!root||!valid())return;
+  const nodes=new Map(Array.from(root.children,e=>[admin?e.dataset.aiMessageId:e.dataset.messageId,e]));
+  const pending=new Map(),received=[];
+  if(active?.root!==root)reset();
+  for(const m of rows){
+   const el=nodes.get(m.id);if(!el)continue;
+   const state=m.receipt_state||0;
+   if(m.role===(admin?'assistant':'user')){
+    paint(el.querySelector(admin?'.afAdminMsgTime':'.afAiMsgTime'),state);
+   }else{
+    if(!state)received.push(m.id);
+    const bubble=el.querySelector(admin?'.afAdminMsgBubble':'.afAiMsg');
+    if(state<2&&bubble)pending.set(m.id,bubble);
+   }
+  }
+  if(received.length)send(1,received).catch(()=>{});
+  active={root,pending,valid,send};
+  if(!timer&&pending.size)timer=setInterval(scan,220);
+ };
+}
+const afTrackReceipts=afReceiptTracker();
 async function renderAiAdminChat(id){
  const box=$a('afAiAdminChatBox');if(!box)return;
  const seq=++afChatRenderSeq,oldMsgs=$a('afAiAdminMessages'),oldTop=oldMsgs?.scrollTop||0,oldHeight=oldMsgs?.scrollHeight||0,oldClient=oldMsgs?.clientHeight||0,nearBottom=!oldMsgs||(oldHeight-oldClient-oldTop)<80;
@@ -2431,7 +2488,8 @@ async function renderAiAdminChat(id){
  if(seq!==afChatRenderSeq||panelKey!=='AI Chats'||aiChatSelected!==id||!access.admin)return;
  const c=data.conversation,m=data.messages||[],sign=x=>JSON.stringify([x.id,x.created_at,x.sender_name,x.content,x.attachment_name,x.attachment_type,x.attachment_size]);
  const sig=JSON.stringify([c.mode,c.closed,c.admin_name,m.map(sign)]);
- if(oldMsgs&&aiChatRenderedId===id&&sig===aiChatLastSig)return;aiChatLastSig=sig;
+ const receipts=()=>afTrackReceipts($a('afAiAdminMessages'),m,true,()=>access.admin&&panelKey==='AI Chats'&&aiChatSelected===id&&aiChatRenderedId===id,(state,ids)=>aiChatCall({action:'receipt',conversation_id:id,state,ids}));
+ if(oldMsgs&&aiChatRenderedId===id&&sig===aiChatLastSig){receipts();return;}aiChatLastSig=sig;
  const rows=m.map(x=>{
   const customer=x.role==='user';
   return '<div class="afAdminMsgRow '+(customer?'customer':'assistant')+'" data-ai-message-id="'+esc(x.id)+'" data-ai-message-sig="'+esc(sign(x))+'"><div class="afAdminMsgBody"><small class="afAdminMsgSender">'+esc(x.sender_name||(customer?'Customer':'Assistant Manager'))+'</small><div class="afAdminMsgBubble">'+esc(x.content)+afAdminChatMedia(x,id)+'<small class="afAdminMsgTime">'+esc(stamp(x.created_at))+'</small></div></div></div>';
@@ -2441,10 +2499,10 @@ async function renderAiAdminChat(id){
   afChatReconcileRows(oldMsgs,rows||'<div class="empty">No messages.</div>');
   if($a('afAiAdminModeLabel'))$a('afAiAdminModeLabel').textContent=modeText;
   if($a('afAiAdminModeActions'))$a('afAiAdminModeActions').innerHTML=afChatModeActions(c);
-  oldMsgs.scrollTop=nearBottom?oldMsgs.scrollHeight:oldTop;return;
+  receipts();oldMsgs.scrollTop=nearBottom?oldMsgs.scrollHeight:oldTop;return;
  }
  box.innerHTML='<div class="orderHead"><div><h2>Customer Chat</h2><small id="afAiAdminModeLabel">'+esc(modeText)+'</small></div><div class="actions" id="afAiAdminModeActions">'+afChatModeActions(c)+'</div></div><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:12px 0"><label style="display:grid;gap:6px;flex:1;min-width:220px"><span style="font-size:12px;color:var(--soft,#cfc5b1)">Admin Chat Name</span><input id="afAiChatNameInput" maxlength="80" value="'+esc(c.admin_name||'')+'" placeholder="Example: Ali - PUBG Customer" style="width:100%;padding:11px;background:var(--surface,#080808);border:1px solid var(--edge,#3b3327);border-radius:9px;color:var(--ink,#fff);outline:none"></label><button class="btn" type="button" onclick="saveAiChatName(\''+esc(c.id)+'\')">Save Name</button></div><div class="afAdminChatMessages" id="afAiAdminMessages">'+(rows||'<div class="empty">No messages.</div>')+'</div><form id="afAiAdminReplyForm" class="field afAdminChatComposer"><label>Reply to customer<textarea id="afAiAdminReplyText" name="reply" maxlength="1500" rows="3" placeholder="Type a message or attach a file…"></textarea></label><div class="afAdminChatTools" aria-label="Quick replies"><button type="button" class="btn" onclick="afQuickReply(0)">Thanks</button><button type="button" class="btn" onclick="afQuickReply(1)">Payment check</button><button type="button" class="btn" onclick="afQuickReply(2)">Order details</button><button type="button" class="btn" onclick="afQuickReply(3)">Support</button></div><input id="afAiAdminFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,.m4a,.mp3,.ogg,.wav,.webm" hidden><div class="afAdminChatTools"><button class="btn" type="button" id="afAiAdminAttach">📎 Attach file</button><button class="btn" type="button" id="afAiAdminVoice">🎙 Voice note</button><button class="btn red" type="button" id="afAiAdminCancelMedia" hidden>✕ Cancel</button></div><div id="afAiAdminMediaPreview" class="afAdminMediaPreview" hidden></div><small id="afAiAdminMediaStatus" role="status" class="afAdminMediaStatus"></small><small class="afAdminMediaHint">Images, PDF or audio · max 5 MB · Voice recording up to 2 minutes</small><button class="btn primary" id="afAiAdminSend" type="submit">➤ Send Reply</button></form>';
- aiChatRenderedId=id;
+ aiChatRenderedId=id;receipts();
  const form=$a('afAiAdminReplyForm'),file=$a('afAiAdminFile');
  $a('afAiAdminAttach').onclick=()=>file.click();file.onchange=()=>{afChatPickFile(file.files?.[0]);file.value=''};
  $a('afAiAdminVoice').onclick=afChatRecordVoice;$a('afAiAdminCancelMedia').onclick=afChatClearDraft;afChatPaintDraft();
