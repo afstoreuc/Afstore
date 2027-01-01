@@ -3401,6 +3401,34 @@ const afOrderReminders=(()=>{
  setInterval(render,20000);
  return {render,sync};
 })();
+function afReadCredit(s){
+ s=s.replace(/\s+/g,' ').trim();
+ if(/\b(?:otp|mpin|pin|verification code|debited|sent to|reversal|reversed|failed|pending|refunded)\b/i.test(s)||!/\b(?:received|credited|credit alert)\b/i.test(s))return null;
+ const tids=[...s.matchAll(/\b(?:TID|Trx\s*ID|Transaction\s*ID|Reference\s*(?:No\.?|ID))\s*[:#.-]?\s*(\d{8,24})\b/ig)];
+ const m=s.match(/(?:received(?: a QR payment of)?\s*(?:Rs\.?|PKR)?\s*)([\d,]+(?:\.\d{1,2})?)(?=\s*(?:PKR|from|via|$))/i)||s.match(/(?:Rs\.?|PKR)\s*([\d,]+(?:\.\d{1,2})?)\s+(?:received|credited)\b/i);
+ if(tids.length!==1||!m||!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d\d?)?$/.test(m[1]))return null;
+ return {tid:tids[0][1],amount:m[1].replace(/,/g,'')};
+}
+function afCompareCredit(id){
+ const o=orders.find(x=>x.id===id);if(!o||!access.admin)return;
+ const d=document.createElement('dialog');d.style.cssText='width:min(92vw,425px);border:1px solid #a98436;background:#161616;color:#fff;padding:20px;border-radius:18px';
+ d.innerHTML='<form><h3 style="margin:0 0 10px">Check received payment</h3><p></p><small>Use your own wallet alert. Paste a received SMS here or enter its TID and amount below. Never paste an OTP. Only the TID and amount are sent for comparison.</small><textarea placeholder="Paste received SMS (optional)" style="width:100%;margin:12px 0" rows="3"></textarea><label>Received TID<input required inputmode="numeric" pattern="[0-9]{8,24}" autocomplete="off" style="width:100%"></label><label>Received PKR<input type="number" step="0.01" min="0.01" required inputmode="decimal" style="width:100%"></label><div role="status" style="margin:14px 0;line-height:1.5"></div><button class="btn primary" type="submit">Compare</button> <button class="btn" type="button">Close</button></form>';
+ const [tid,amount]=d.querySelectorAll('input'),sms=d.querySelector('textarea'),msg=d.querySelector('[role=status]'),send=d.querySelector('[type=submit]');
+ d.querySelector('p').textContent=o.order_number+' · '+o.payment_method;
+ d.querySelector('[type=button]').onclick=()=>d.close();d.onclose=()=>d.remove();
+ sms.oninput=()=>{const v=afReadCredit(sms.value);tid.value=v?.tid||'';amount.value=v?.amount||'';sms.value='';msg.textContent=v?'Check the extracted values before comparing.':'Enter the received TID and amount manually.'};
+ tid.oninput=amount.oninput=()=>msg.textContent='';
+ d.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();if(send.disabled)return;send.disabled=tid.disabled=amount.disabled=sms.disabled=true;
+  try{
+   const {data:r,error}=await db.rpc('af_review_admin',{op:'compare_received',args:{id,tid:tid.value,amount:amount.value}});
+   if(error||!r)throw Error();
+   msg.textContent=r.missing?'No saved receipt scan. Check the screenshot manually.':r.duplicate?'Duplicate TID on another order. Check your wallet.':!r.tid_ok?'TID does not match the saved receipt.':!r.amount_ok?'Amount differs from the receipt or order.':'TID and amount match. Verify the credit in your wallet. No status change.';
+  }catch{msg.textContent='Could not compare. Refresh the admin panel and try again.'}
+  finally{send.disabled=tid.disabled=amount.disabled=sms.disabled=false}
+ };
+ document.body.append(d);d.showModal();
+}
 function orderCard(o,expanded=false){
   const guest=isGuestOrder(o);
   let items=[];
@@ -3409,6 +3437,7 @@ function orderCard(o,expanded=false){
   const created=o.created_at?new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
   const gpJob=afGpJobs.get(String(o.id)),gpLocked=afGpLocked(gpJob);
   const actions=gpLocked?[]:[...afOrderSupplierActions(o)];
+  if(['pending','approved'].includes(o.status)&&o.screenshot_path&&['JazzCash','JazzCash Till ID','Easypaisa','Meezan Bank'].includes(o.payment_method))actions.push(`<button type="button" class="btn" onclick="afCompareCredit('${o.id}')">Check received TID</button>`);
   if(o.status==='pending'){
     actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ ${guest?'Guest Payment Approved':'Account Payment Approved'}</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
