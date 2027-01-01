@@ -3837,6 +3837,61 @@ function showRefundRejectedPopup(o){const reason=o.refund_admin_note||'Refund re
   const view=document.createElement('div');view.className='afChatMediaView';button.onclick=()=>afChatMedia(m,card,button,view);card.append(title,name,button,view);
   wrap.querySelector('.afAiMsg').appendChild(card);
  };
+function afReceiptTracker(){
+ let active=null,visible=new Map(),timer=0;
+ function paint(el,state){
+  if(!el)return;
+  let mark=el.querySelector('.afReceipt');
+  if(!mark){mark=document.createElement('span');mark.className='afReceipt';el.appendChild(mark)}
+  if(+mark.dataset.state>=state)return;
+  mark.dataset.state=state;
+  mark.title=['Sent','Delivered','Seen'][state];mark.setAttribute('role','img');mark.setAttribute('aria-label',mark.title);
+  mark.style.cssText='display:inline-flex;vertical-align:middle;margin-inline-start:5px;color:'+(state===2?'#159cff':'#929ba5');
+  mark.innerHTML='<svg width="19" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 7.4 5 11.3 13 2.5"/>'+(state?'<path d="M9.4 10 10.8 11.3 19 2.5"/>':'')+'</svg>';
+ }
+ const reset=()=>visible.clear();
+ window.addEventListener('blur',reset);document.addEventListener('visibilitychange',reset);
+ function scan(){
+  const a=active;
+  if(!a||!a.root.isConnected||!a.valid()){reset();clearInterval(timer);timer=0;active=null;return}
+  if(document.visibilityState!=='visible'||!document.hasFocus()){reset();return}
+  const r=a.root.getBoundingClientRect(),v=window.visualViewport,now=performance.now(),seen=[];
+  const top=Math.max(r.top,v?.offsetTop||0),bottom=Math.min(r.bottom,v?v.offsetTop+v.height:innerHeight);
+  if(bottom<=top){reset();return}
+  for(const [id,el] of a.pending){
+   const b=el.getBoundingClientRect(),t=Math.max(top,b.top),h=Math.min(bottom,b.bottom)-t;
+   const x=b.left+b.width/2;
+   if(h<Math.min(b.height*.75,(bottom-top)*.85)||h<12||!el.contains(document.elementFromPoint(x,t+h/2))||!el.contains(document.elementFromPoint(x,t+h*.25))){visible.delete(id);continue}
+   let prev=visible.get(id);
+   if(!prev||now-prev.last>550||Math.abs(prev.y-b.top)>5){visible.set(id,{start:now,last:now,y:b.top});continue}
+   prev.last=now;
+   if(now-prev.start>=800){seen.push(id);visible.delete(id);a.pending.delete(id)}
+  }
+  if(seen.length)a.send(2,seen).catch(()=>{});
+  if(!a.pending.size){clearInterval(timer);timer=0;active=null;reset()}
+ }
+ return (root,rows,admin,valid,send)=>{
+  if(!root||!valid())return;
+  const nodes=new Map(Array.from(root.children,e=>[admin?e.dataset.aiMessageId:e.dataset.messageId,e]));
+  const pending=new Map(),received=[];
+  if(active?.root!==root)reset();
+  for(const m of rows){
+   const el=nodes.get(m.id);if(!el)continue;
+   const state=m.receipt_state||0;
+   if(m.role===(admin?'assistant':'user')){
+    paint(el.querySelector(admin?'.afAdminMsgTime':'.afAiMsgTime'),state);
+   }else{
+    if(!state)received.push(m.id);
+    const bubble=el.querySelector(admin?'.afAdminMsgBubble':'.afAiMsg');
+    if(state<2&&bubble)pending.set(m.id,bubble);
+   }
+  }
+  if(received.length)send(1,received).catch(()=>{});
+  active={root,pending,valid,send};
+  if(!timer&&pending.size)timer=setInterval(scan,220);
+ };
+}
+const afTrackReceipts=afReceiptTracker();
  const renderStoredChat=rows=>{
   const safe=Array.isArray(rows)?rows:[],oldTop=msgs.scrollTop,nearBottom=(msgs.scrollHeight-msgs.clientHeight-oldTop)<56;
   if(!safe.length){
@@ -3861,7 +3916,14 @@ function showRefundRejectedPopup(o){const reason=o.refund_admin_note||'Refund re
   const res=await fetch(SUPABASE_URL+'/functions/v1/af-chat',{method:'POST',headers:{...ctx.headers,'Content-Type':'application/json'},body:JSON.stringify({action:'sync',session_key:ctx.key})});const data=await res.json();
   if(!sameContext(ctx)||chatSending)return;
   if(res.status===403){msgs.replaceChildren();clearTimeout(manualSupportTimer);const key=newChatKey();chatKeys.set(ctx.identity,key);try{localStorage.setItem('af_ai_chat_session_v2:'+ctx.identity,key)}catch(_){}chatSessionKey=key;chatContextEpoch++;return}
-  if(res.ok){scheduleManual(data);if(Array.isArray(data?.messages))renderStoredChat(data.messages)}
+  if(res.ok){scheduleManual(data);if(Array.isArray(data?.messages)){
+    renderStoredChat(data.messages);
+    afTrackReceipts(msgs,data.messages,false,()=>sameContext(ctx)&&panel.classList.contains('open'),async(state,ids)=>{
+     if(!sameContext(ctx))return;
+     const result=await fetch(SUPABASE_URL+'/functions/v1/af-chat',{method:'POST',headers:{...ctx.headers,'Content-Type':'application/json'},body:JSON.stringify({action:'receipt',session_key:ctx.key,state,ids})});
+     if(!result.ok)throw Error('Receipt unavailable');
+    })
+   }}
  }catch(e){console.warn('AF chat sync',e)}finally{chatSyncing=false}};
  const startChatPolling=()=>{if(chatPoll)return;chatPoll=setInterval(()=>{if(panel.classList.contains('open'))syncChat()},2500)};
  const checkManualSupportTimeout=async()=>{if(!panel.classList.contains('open')||chatSending)return;try{const ctx=await chatContext();const res=await fetch(SUPABASE_URL+'/functions/v1/af-chat',{method:'POST',headers:{...ctx.headers,'Content-Type':'application/json'},body:JSON.stringify({action:'manual_timeout',session_key:ctx.key})});const data=await res.json();if(!sameContext(ctx))return;if(res.ok){if(data?.reply){add('assistant',String(data.reply));await syncChat()}scheduleManual(data)}}catch(e){console.warn('AF manual support timeout',e)}};
