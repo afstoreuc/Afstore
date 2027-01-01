@@ -1161,10 +1161,34 @@ function showAdminSettings(){
  group('Website & app',[
   afWebSetting('Special offer banner','Edit offer content and expiry','Open',"opsTab('Special Offer Banner')"),
   afWebSetting('Store design','Website logo, banner and maintenance settings','Open',"opsTab('Design')"),
+  '<button id="afManualNameToggle" class="afSettingItem" type="button" disabled aria-pressed="false"><b>Manual Player Name</b><small>Show or hide manual name entry for PUBG, Free Fire and Yalla Ludo</small><span>Loading…</span></button>',
    afWebSetting('Homepage slider settings','Control how long each homepage slide is displayed','Open',"opsTab('Homepage Slider Settings')"),
   afWebSetting('Website notifications','Customer notices and promotions','Open',"opsTab('Website Notifications')"),
   ...(window.AFNativePush?[]:[afWebSetting('Install admin web app','Browser installation option','Install','installAdminApp()')])
  ])+'</div></div>';
+ void afLoadManualNameToggle();
+}
+async function afLoadManualNameToggle(){
+ if(!access.admin)return;
+ const button=$a('afManualNameToggle');if(!button)return;
+ const status=button.querySelector('span');
+ let active=false;
+ const paint=()=>{button.setAttribute('aria-pressed',String(active));status.textContent=active?'ON · Visible':'OFF · Hidden';button.disabled=false};
+ try{
+  const config=await checked(db.from('af_design').select('manual_player_name_enabled').eq('id',1).single());
+  if(!button.isConnected||!access.admin)return;
+  active=config.manual_player_name_enabled===true;paint();
+  button.onclick=async()=>{
+   if(!access.admin||button.disabled)return;
+   button.disabled=true;status.textContent='Saving…';
+   try{
+    const next=!active;
+    const saved=await checked(db.from('af_design').update({manual_player_name_enabled:next}).eq('id',1).select('manual_player_name_enabled').single());
+    if(saved.manual_player_name_enabled!==next)throw Error('Setting not saved');
+    active=next;paint();
+   }catch(err){paint();alert('Manual Player Name setting save nahi hui: '+err.message)}
+  };
+ }catch{if(button.isConnected){status.textContent='Unavailable';button.disabled=false;button.onclick=()=>{button.disabled=true;status.textContent='Loading…';void afLoadManualNameToggle()}}}
 }
 async function showHomepageSliderSettings(){
  if(!access.admin)return;
