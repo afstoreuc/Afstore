@@ -1980,7 +1980,7 @@ async function showCollection(t){
  if(t==='Suppliers'){afSetSupplierRows(rows,false);if(!gameList.length)await refreshGames();if(panelKey!==t)return;}
  if(t==='Design')return editRecord(0);
  pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Assign games and edit the website link. Order cards will open the selected supplier. Balances and purchase costs remain manual.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF')+' · Logo '+(r.logo&&r.logo_enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small>'+(t==='Suppliers'?afSupplierLink(r):'')+'</div>'+button(t==='Suppliers'?'Edit supplier':'Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
- if(t==='Suppliers')afGamersPayConnectionPanel();
+ if(t==='Suppliers'){afGamersPayConnectionPanel();afReview.panel()}
  if(t==='Payments')await afShowCheckoutPaymentControls();
 }
 // Explicit, read-only supplier checks. No Gamers Pay request runs on approval or page load.
@@ -3185,7 +3185,7 @@ function renderOrders(){
  $a('afOrderPagination').classList.toggle('hidden',pages<=1);$a('afOrderPageLabel').textContent='Page '+(afOrderPage+1)+' of '+pages;
  $a('afPrevOrders').disabled=afOrderPage===0;$a('afNextOrders').disabled=afOrderPage>=pages-1;
  const activeOrder=box.querySelector('details.afOrderFold[open]')?.dataset.orderNumber;
- box.innerHTML=filtered.length?filtered.slice(start,end).map(o=>orderCard(o,!!activeOrder&&o.order_number===activeOrder)).join(''):'<div class="empty">Is filter mein koi order nahi hai.</div>';afTickOrderTimers();
+ box.innerHTML=filtered.length?filtered.slice(start,end).map(o=>orderCard(o,!!activeOrder&&o.order_number===activeOrder)).join(''):'<div class="empty">Is filter mein koi order nahi hai.</div>';afReview.display();afTickOrderTimers();
 }
 function updateStats(){
  $a('sAll').textContent=orders.length;$a('sPending').textContent=orders.filter(x=>x.status==='pending').length;$a('sApproved').textContent=orders.filter(x=>x.status==='approved').length;$a('sDelivered').textContent=orders.filter(x=>x.status==='delivered').length;
@@ -3243,6 +3243,95 @@ function afCompactSummary(o,items){
  <span class="afCompactPack"><b>${esc(services.join(' + ')||'Service unavailable')}</b><span>${esc(packs||'—')}</span></span>
  </summary>`;
 }
+/* Payment review only. Neither OCR nor a notification authorizes a debit. */
+function afParseReceipt(s){
+ const ids=new Set([...s.matchAll(/\b(?:TID|TRX(?:\s*ID)?|Transaction\s*(?:ID|No\.?)|Reference\s*(?:ID|No\.?))\s*[:#.-]?\s*(\d{8,24})\b/ig)].map(m=>m[1]));
+ const amounts=new Set();
+ for(const line of s.split(/\n/)){
+  if(/balance|charges?|fee|limit|cashback/i.test(line))continue;
+  for(const m of line.matchAll(/(?:\b(?:Rs\.?|PKR|Amount)\s*:?\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*PKR\b)(?![\d.])/ig)){
+   const raw=m[1]||m[2];if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d\d?)?$/.test(raw))continue;
+   const a=Number(raw.replace(/,/g,''));if(a>0)amounts.add(a)
+  }
+ }
+ if(ids.size!==1||amounts.size!==1||/failed|declined|reversed|pending|cancelled/i.test(s))return null;
+ return {tid:[...ids][0],amount:[...amounts][0]};
+}
+const afReview=(()=>{
+ let busy=false,config={},rows={},seen=new Map(),next=0,loading;
+ const eligible=o=>o.status==='pending'&&['JazzCash','JazzCash Till ID','Easypaisa'].includes(o.payment_method)&&o.total>0;
+ async function rpc(op,args={}){
+  const {error,data}=await db.rpc('af_review_admin',{op,args});if(error)throw Error('Payment review unavailable');return data
+ }
+ function display(){
+  document.querySelectorAll('[data-af-review]').forEach(el=>{
+   const id=el.dataset.afReview;
+   el.textContent=rows[id]?.state?rows[id].state+' · TID …'+rows[id].tid:seen.get(id)||'Manual check • TID pending';
+  })
+ }
+ async function panel(){
+  const host=document.getElementById('afGamersPayConnection');if(!host||!access.admin)return;
+  let box=document.getElementById('afReviewPanel');
+  if(!box){box=document.createElement('section');box.className='box';box.id='afReviewPanel';host.before(box)}
+  try{
+   config=await rpc('status');
+   box.innerHTML='<h3>Payment review</h3><p class="sub">Receipt checks run here while Admin is open. Confirm credits in your wallet. Automatic approval and delivery require a verified provider feed. Currently disconnected.</p>';
+   for(const [k,label] of Object.entries({enabled:'Payment detection',reminders:'2-minute reminders',autoapprove:'Auto approval • provider verification required',autouc:'Auto PUBG • verified auto approvals only'})){
+    const l=document.createElement('label');l.className='check';l.style.cssText='display:flex;gap:10px;padding:10px 0';
+    const i=document.createElement('input');i.type='checkbox';i.checked=config[k];
+    i.onchange=async()=>{i.disabled=true;try{config=await rpc('switch',{[k]:i.checked});next=0}catch(e){i.checked=!i.checked;alert(e.message)}finally{i.disabled=false}};
+    l.append(i,label);box.append(l)
+   }
+   for(const [op,title] of [['pair',config.paired?'Replace device code':'Pair Android helper'],['unlink','Disconnect helper']]){
+    const btn=document.createElement('button');btn.className='btn';btn.textContent=title;
+    btn.onclick=async()=>{try{
+     if(config.paired&&!await confirm('Disconnect the currently paired helper?'))return;
+     const result=await rpc(op);await panel();
+     if(result.key){const inp=document.createElement('input');inp.readOnly=true;inp.value=result.key;inp.style.width='100%';inp.onclick=()=>inp.select();box.append(document.createElement('br'),'Private code • copy into AF Payment Helper only',inp);setTimeout(()=>{inp.value='';inp.remove()},120000)}
+    }catch(e){alert(e.message)}};box.append(btn)
+   }
+  }catch(e){box.textContent=e.message}
+ }
+ async function scan(o){
+  if(!o.screenshot_path||/^https?:/i.test(o.screenshot_path))throw Error('Manual check • open receipt');
+  if(!window.Tesseract){
+   if(!loading)loading=new Promise((resolve,reject)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';t.onload=resolve;t.onerror=()=>{loading=null;reject(Error())};document.head.append(t)});
+   await loading
+  }
+  const {data,error}=await db.storage.from('Screenshot').download(o.screenshot_path);
+  if(error||!data||data.size>5242880)throw Error();
+  const worker=await Tesseract.createWorker('eng');
+  try{
+   const result=afParseReceipt((await worker.recognize(data)).data.text);
+   if(!result)return 'Manual check • missing or unclear TID / amount';
+   if(!access.admin)return 'Manual check';
+   await rpc('scan',{id:o.id,...result});return 'Checking alert…'
+  }finally{await worker.terminate()}
+ }
+ async function tick(force){
+  if(busy||!access.admin||!afOrdersReady||(!force&&Date.now()<next))return;
+  busy=true;next=Date.now()+20000;
+  try{
+   const pending=orders.filter(eligible);if(!pending.length)return;
+   config=await rpc('status');if(!config.enabled)return;
+   rows=await rpc('list');display();
+   for(const o of pending.filter(x=>!seen.has(x.id)&&!rows[x.id]&&x.screenshot_path&&(force===x.id||Date.parse(x.created_at)>=Date.parse(config.started))).slice(0,4)){
+    seen.set(o.id,'Reading receipt…');display();
+    try{seen.set(o.id,await scan(o))}catch{seen.set(o.id,'Manual check • could not read receipt')}
+    display()
+   }
+   rows=await rpc('list');display()
+  }catch{}finally{busy=false}
+ }
+ async function retry(id){
+  if(busy)return alert('Receipt check in progress. Please retry shortly.');
+  config=await rpc('status');if(!config.enabled)return alert('Enable detection in Suppliers first.');
+  seen.delete(id);delete rows[id];const o=orders.find(x=>x.id===id);if(!o||!eligible(o))return;
+  busy=true;try{seen.set(id,'Reading receipt…');display();seen.set(id,await scan(o));rows=await rpc('list')}catch{seen.set(id,'Manual check • could not read receipt')}finally{busy=false;display()}
+ }
+ setInterval(()=>tick(),5000);
+ return {display,panel,retry,eligible};
+})();
 function orderCard(o,expanded=false){
   const guest=isGuestOrder(o);
   let items=[];
@@ -3302,6 +3391,7 @@ function orderCard(o,expanded=false){
       </div>`}
     ${o.rejection_reason?`<div class="reason">Rejection reason: ${esc(o.rejection_reason)}</div>`:''}
     ${afGpJobInfo(gpJob)}
+    ${afReview.eligible(o)?`<div class="box" style="margin:10px 0"><strong data-af-review="${esc(o.id)}">Manual check • TID pending</strong> <button type="button" class="btn" onclick="afReview.retry('${o.id}')">Read receipt</button></div>`:''}
     <div class="actions">${actions.join('')}</div>
     ${o.status==='delivered'?`<div class="ok" style="margin-top:10px">✓ Receipt unlocked for customer. Receipt No: ${esc(o.order_number)}</div>`:''}
   </div></details></article>`;
