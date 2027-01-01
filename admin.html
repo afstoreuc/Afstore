@@ -3416,6 +3416,7 @@ function afCreditResult(r){
  if(r.pricing_ok===false)return 'TID matched. Check pack total and discount manually before approval.';
  const pk=n=>'Rs. '+Number(n).toLocaleString('en-PK',{maximumFractionDigits:2});
  if(r.receipt_ok===false)return 'TID matched. Entered amount differs from receipt ('+pk(r.receipt)+'). Order due '+pk(r.due)+'. Check your wallet.';
+ if(r.amount_ok&&r.full_price)return 'TID matched • Full pack price accepted ('+pk(r.receipt)+'). Verify the wallet credit before approval.';
  if(r.amount_ok)return 'TID and receipt amount match the order. Verify the credit in your wallet. No status change.';
  if(r.receipt_ok===true&&Number.isFinite(r.difference)&&r.difference!==0)return 'TID matched • Receipt '+pk(r.receipt)+' • Due '+pk(r.due)+' • '+pk(Math.abs(r.difference))+(r.difference>0?' extra':' short')+'. Manual review required. No status change.';
  return 'TID matched. Check receipt and order amounts manually.';
@@ -3440,12 +3441,15 @@ function afCompareCredit(id){
   if(v.promo)row('Promo / offer',v.promo);
   row('Discount',Number(v.discount)>0?'− '+pk(v.discount):pk(0));
   row('Amount due',pk(v.due),'#ffd16a');
+  if(v.pricing_ok&&Number(v.discount)>0&&Number(v.due)>0)row('Accepted amounts',pk(v.due)+' or '+pk(v.pack));
   row('Screenshot amount',v.receipt==null?'Not scanned':pk(v.receipt));
   row('Screenshot TID',v.tid||'Not scanned');
   if(!v.pricing_ok)row('Manual review','Check pack and discount','#ffd16a');
   else if(v.receipt!=null){
    const delta=Math.round(Number(v.receipt)*100)-Math.round(Number(v.due)*100);
-   row('Receipt vs due',delta?pk(Math.abs(delta)/100)+(delta>0?' extra':' short'):'Amount matched',delta?'#ffd16a':'#81e5b2')
+   const full=Number(v.discount)>0&&Number(v.due)>0&&Number(v.receipt)===Number(v.pack);
+   if(full)row('Receipt check','Full pack price accepted','#81e5b2');
+   else row('Receipt vs due',delta?pk(Math.abs(delta)/100)+(delta>0?' extra':' short'):'Amount matched',delta?'#ffd16a':'#81e5b2')
   }
  }
  summary.textContent='Loading payment details…';
