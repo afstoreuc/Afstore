@@ -68,7 +68,9 @@ Deno.serve(async(req:Request)=>{
  async function options(o:any){
   const e=await eligible(o),r=await gp("/products");
   if(!r.ok||!Array.isArray(r.data?.games))fail("Gamers Pay catalog unavailable (HTTP "+r.status+"). No order was sent.");
-  const target=ucAmount(e.name),found=[];
+  const basic=ucAmount(e.name),gift=Number(e.item.gift_uc||0);
+  if(gift!==0&&(!((basic===300&&gift===25)||(basic===600&&gift===60))||Number(e.item.delivery_uc)!==basic+gift))fail("The saved gift UC amount could not be verified. Use manual delivery.");
+  const target=basic===null?null:basic+gift,found=[];
   for(const g of r.data.games){
    if(!allowedGame(g.game)||!Array.isArray(g.items))continue;
    for(const p of g.items){
@@ -140,7 +142,7 @@ Deno.serve(async(req:Request)=>{
   }
   if(existing)return reply({ok:true,job:existing});
   if(b.action==="preview"){
-   const {e,found}=await options(o);return reply({ok:true,order_number:o.order_number,player_id:e.player_id,item:e.name,order_quantity:e.qty,options:found});
+   const {e,found}=await options(o);return reply({ok:true,order_number:o.order_number,player_id:e.player_id,item:e.name+(Number(e.item.gift_uc)>0?" + "+Number(e.item.gift_uc)+" Gift UC":""),order_quantity:e.qty,options:found});
   }
   if(b.confirm!==true||!allowedGame(b.game)||typeof b.sku!=="string"||!Number.isInteger(b.quantity))fail("Confirm the exact PUBG supplier product and cost first.");
   const quote=number(b.max_price);if(quote===null||quote<=0)fail("Invalid price cap.");
