@@ -2033,7 +2033,28 @@ async function showCollection(t){
  if(t==='Design')return editRecord(0);
  pl().innerHTML='<div class="box"><h2>'+t+'</h2>'+button('+ Add new','editRecord(-1)','primary')+'<p class="sub">'+({Games:'Lower position appears first. New games start with Player ID & Name. Add prices in Game Packages.',Payments:'Check account and QR before enabling. Limits apply to the discounted total.',Suppliers:'Assign games and edit the website link. Order cards will open the selected supplier. Balances and purchase costs remain manual.'})[t]+'</p>'+rows.map((r,i)=>'<div class="miniRow"><div><b>'+esc(r.name||r.title)+'</b><small>'+esc(t==='Games'?r.mode+' · '+r.eta+' · #'+r.sort:t==='Payments'?r.title+' · '+r.account+' · '+(r.enabled?'ON':'OFF')+' · Logo '+(r.logo&&r.logo_enabled?'ON':'OFF'):r.balance+' '+r.currency)+'</small>'+(t==='Suppliers'?afSupplierLink(r):'')+'</div>'+button(t==='Suppliers'?'Edit supplier':'Edit','editRecord('+i+')')+'</div>').join('')+'</div>'
  if(t==='Suppliers'){afGamersPayConnectionPanel();afReview.panel()}
- if(t==='Payments')await afShowCheckoutPaymentControls();
+ if(t==='Payments'){await afShowCheckoutPaymentControls();await afwAdmin()}
+}
+async function afwAdmin(op='admin',arg={}){
+ if(!access.admin||panelKey!=='Payments')return;
+ const {data:c,error}=await supabaseClient.rpc('afw_api',{op,arg});
+ if(!access.admin||panelKey!=='Payments')return;
+ if(error){alert(error.message);return}
+ document.getElementById('afwAdminBox')?.remove();
+ const box=document.createElement('div');box.className='box';box.id='afwAdminBox';pl().prepend(box);
+ box.innerHTML='<h2>AF Wallet & USDT</h2><p>1 USDT = Rs. 286 · Manual verification only. Verify receiver, amount and TID in the receiving account before approval. Review split payments against the direct amount in payment details.</p><label><input type="checkbox" id="awLive"> AF Wallet</label> <label><input id="acLive" type="checkbox"> USDT payments</label><p>Public receiving UID · Blank disables that provider</p><label>Bybit <input id="awBy" inputmode="numeric"></label><label>Binance <input id="awBin" inputmode="numeric"></label><button id="awSave" type="button">Save settings</button><button id="awRefresh" type="button">Refresh</button><h3>Pending USDT deposits</h3>';
+ const el=id=>box.querySelector('#'+id);
+ el('awLive').checked=c.wallet;el('acLive').checked=c.crypto;el('awBy').value=c.providers.Bybit;el('awBin').value=c.providers.Binance;
+ el('awRefresh').onclick=()=>afwAdmin();
+ el('awSave').onclick=()=>afwAdmin('save',{wallet:el('awLive').checked,crypto:el('acLive').checked,Bybit:el('awBy').value.trim(),Binance:el('awBin').value.trim()});
+ for(const r of c.queue||[]){
+ const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=[r.provider,'UID '+r.dest,r.units+' USDT','Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
+ for(const op of ['approve','reject']){const b=document.createElement('button');b.type='button';b.textContent=op==='approve'?'Verify & credit':'Reject';b.onclick=()=>{
+ if(op==='reject'){if(window.confirm('Reject this deposit?'))afwAdmin(op,{id:r.id});return}
+ const tid=window.prompt('Enter the TID from the received transfer');if(!tid)return;
+ const units=window.prompt('Exact USDT received at UID '+r.dest);if(units)afwAdmin(op,{id:r.id,tid,units})
+ };box.append(b)}
+ }
 }
 // Explicit, read-only supplier checks. No Gamers Pay request runs on approval or page load.
 let afGpMonitorReadAt=0;
