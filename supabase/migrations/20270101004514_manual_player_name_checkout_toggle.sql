@@ -1,0 +1,1 @@
+alter table public.af_design add column manual_player_name_enabled boolean not null default false;
