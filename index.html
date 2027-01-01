@@ -1724,6 +1724,7 @@ async function otherPlayerMenu(){
  };
  const clearPair=()=>pairFields.forEach(input=>input.value='');
  sel.onchange=()=>{
+   checkVersion++;const note=Q('pubgCheckNote');if(note){note.textContent='';note.hidden=true}
    if(sel.value==='new'){
      clearPair();setPairVisible(true);refreshUidUnavailableState('');
      return;
@@ -1739,7 +1740,7 @@ async function otherPlayerMenu(){
  const currentId=afCheckoutPairInput('player')?.value.trim(),currentName=afCheckoutPairInput('name')?.value.trim();
  const matched=rows.findIndex(r=>r.player_id===currentId&&r.player_name===currentName);
  if(matched>=0){sel.value=String(matched);setPairVisible(false)}
- else if(rows.length){sel.value='new';setPairVisible(false)}
+ else if(rows.length){sel.value='new';setPairVisible(true)}
  else{sel.value='new';setPairVisible(true)}
  wrap.append(sel);Q('orderFields').prepend(wrap);themeSavedIDs(sel)
 }
@@ -2136,7 +2137,7 @@ async function loadOrderFields(){
  if(reuse[d.id])input.value=reuse[d.id];
  wrap.append(label,input);box.append(wrap)
  }
- if(orderGame()){const hint=document.createElement('p');hint.className='note';hint.textContent=orderGame()+' · Details dobara check karein. Verification manual hai.';box.append(hint)}
+ if(orderGame()&&!['Free Fire','Yalla Ludo'].includes(orderGame())){const hint=document.createElement('p');hint.className='note';hint.textContent=orderGame()+' · Details dobara check karein. Verification manual hai.';box.append(hint)}
  checkoutSchema=fields;schemaCart=key;bindPubgVerification();bindAutoSaveGamePair();syncCheckoutAccount();otherPlayerMenu();
  note.textContent=titleOf(orderGame()||'PUBG Mobile')+' · '+(getGame(orderGame()||'PUBG Mobile')?.eta||'');
  Q('paymentInfo').textContent='Checking…';form.hidden=false;await refreshSavings(promoCode);
@@ -2179,7 +2180,7 @@ function useSavedPlayer(){
    if(id)id.value='';
    if(name)name.value='';
    setCheckoutPlayerFieldsVisible(true);
-   clearTimeout(checkoutVerifyTimer);checkVersion++;
+   clearTimeout(checkoutVerifyTimer);checkVersion++;const note=Q('pubgCheckNote');if(note){note.textContent='';note.hidden=true}
    if(id)id.focus();
    return;
  }
@@ -2196,7 +2197,7 @@ function afValidPlayerPair(game,pid,nick){
  const def=checkoutSchema.find(d=>d.role==='player');
  return !!(pid&&nick&&pid!=='—'&&nick!=='—'&&pid!=='-'&&nick!=='-'&&pid.length<=24&&nick.length<=80&&!/[<>\x00-\x1f]/.test(pid+nick)&&(game==='PUBG Mobile'?/^[0-9]{5,20}$/.test(pid):def?.type==='digits'?/^[0-9]{3,24}$/.test(pid):true));
 }
-async function afRememberCheckoutPair(game,pid,nick,note,expectedRequest=fieldRequest,verified=false){
+async function afRememberCheckoutPair(game,pid,nick,note,expectedRequest=fieldRequest,verified=false,keepVisible=false){
  pid=String(pid||'').trim();nick=String(nick||'').trim();
  if(!afValidPlayerPair(game,pid,nick))return false;
  const original=afCurrentUser?.id;
@@ -2207,13 +2208,13 @@ async function afRememberCheckoutPair(game,pid,nick,note,expectedRequest=fieldRe
  if(afCheckoutPairInput('player')?.value.trim()!==pid||afCheckoutPairInput('name')?.value.trim()!==nick)return false;
  const pubg=game==='PUBG Mobile';
  try{
-  const {error}=await dbForIDs(game).upsert({user_id:uid,player_id:pid,player_name:nick,...(pubg?{}:{game})},{onConflict:pubg?'user_id,player_id':'user_id,game,player_id',ignoreDuplicates:!(pubg&&verified)});
+  const {error}=await dbForIDs(game).upsert({user_id:uid,player_id:pid,player_name:nick,...(pubg?{}:{game})},{onConflict:pubg?'user_id,player_id':'user_id,game,player_id',ignoreDuplicates:!verified});
   if(error)throw error;
   if(uid!==afCurrentUser?.id)return false;
   if(expectedRequest===fieldRequest&&afCheckoutPairInput('player')?.value.trim()===pid&&afCheckoutPairInput('name')?.value.trim()===nick){
-   note.textContent=verified?'✓ PUBG name found · ID saved to My Game IDs.':'✓ Player ID saved to My Game IDs.';
+   note.textContent=verified?'✓ Player name verified: '+nick+' · ID saved.':'✓ Player ID saved to My Game IDs.';note.hidden=false;
   }
-  if(pubg)await loadMyPubgIds();else {await refreshGameIDs();if(expectedRequest===fieldRequest)otherPlayerMenu()}
+  if(!keepVisible){if(pubg)await loadMyPubgIds();else {await refreshGameIDs();if(expectedRequest===fieldRequest)otherPlayerMenu()}}
   return true;
  }catch{
   if(uid===afCurrentUser?.id&&expectedRequest===fieldRequest&&afCheckoutPairInput('player')?.value.trim()===pid&&afCheckoutPairInput('name')?.value.trim()===nick)note.textContent=verified?'✓ Naam mil gaya. ID abhi save nahi hui; order place hone par dobara save hogi.':'ID abhi save nahi hui. Order place hone par dobara save hogi.';
@@ -2229,35 +2230,50 @@ function bindAutoSaveGamePair(){
  name.addEventListener('change',()=>{if(version!==fieldRequest)return;afRememberCheckoutPair(game,id.value,name.value,note,version)});
 }
 function bindPubgVerification(){
- if(orderGame())return;
- const id=playerInput('player'),name=playerInput('name');
- if(!id)return;
+ const game=orderGame()||'PUBG Mobile';
+ if(!['PUBG Mobile','Free Fire','Yalla Ludo'].includes(game))return;
+ const id=afCheckoutPairInput('player'),name=afCheckoutPairInput('name');
+ if(!id||!name||id.tagName==='SELECT'||name.tagName==='SELECT'||name.inputMode==='numeric')return;
+ const pubg=game==='PUBG Mobile',field=id.closest('.field');if(!field)return;
  const note=document.createElement('p');note.id='pubgCheckNote';note.className='note';note.setAttribute('aria-live','polite');note.hidden=true;
- byId('orderFields').append(note);
- const canVerify=!!(name&&name.tagName!=='SELECT'&&id.tagName!=='SELECT'&&name.inputMode!=='numeric');
- const help=canVerify?'':'Order se pehle apni game details check karein.';
- let autoName='';
- const changed=()=>{const saved=byId('savedPubgPlayerSelect');if(saved){saved.value='new';}setCheckoutPlayerFieldsVisible(true);clearTimeout(checkoutVerifyTimer);checkVersion++;applyAfCustomerMessage(note,help);refreshUidUnavailableState(id.value.trim())};
- if(name)name.addEventListener('input',()=>{changed();autoName=''});
+ const button=document.createElement('button');button.type='button';button.className='smallBtn';button.style.cssText='width:100%;margin-top:8px';button.textContent='Check UID';
+ field.append(button,note);
+ let autoName='',busy=false;
+ const show=(t,success=false)=>{note.textContent=t;note.hidden=!t;note.style.color=success?'var(--gold2)':''};
+ const hint=game==='Free Fire'?'Check UID · Pakistan region':'Check UID';
+ button.textContent=hint;
+ const changed=()=>{
+  if(pubg){const saved=Q('savedPubgPlayerSelect');if(saved)saved.value='new';setCheckoutPlayerFieldsVisible(true);refreshUidUnavailableState(id.value.trim())}
+  clearTimeout(checkoutVerifyTimer);checkVersion++;show('');
+ };
+ name.addEventListener('input',()=>{changed();autoName=''});
  id.addEventListener('input',()=>{
- const wasSaved=byId('savedPubgPlayerSelect').value;
- changed();
- if(wasSaved&&name)name.value='';
- if(!canVerify)return;
- if(name.value===autoName)name.value='';
- const value=id.value.trim(),version=checkVersion,formVersion=fieldRequest;
- if(!/^[0-9]{5,20}$/.test(value))return;
- checkoutVerifyTimer=setTimeout(async()=>{
- if(version!==checkVersion||formVersion!==fieldRequest)return;
- note.textContent='';
- try{
- const {data,error}=await supabaseClient.functions.invoke('verify-pubg-player',{body:{player_id:value}});
- if(version!==checkVersion||formVersion!==fieldRequest||id.value.trim()!==value)return;
- if(error||!data?.valid||!data?.player?.player_name)throw Error();
- autoName=data.player.player_name;name.value=autoName;afRememberCheckoutPair('PUBG Mobile',value,autoName,note,formVersion,true)
- }catch{if(version===checkVersion&&formVersion===fieldRequest)note.textContent=''}
- },650)
- })
+  const wasSaved=pubg&&Q('savedPubgPlayerSelect')?.value!=='new';
+  changed();
+  if(wasSaved||autoName&&name.value===autoName)name.value='';
+  autoName='';
+ });
+ button.onclick=async()=>{
+  if(busy)return;
+  const value=id.value.trim(),formVersion=fieldRequest,version=++checkVersion,caller=afCurrentUser?.id,pack=cart[0]?.id;
+  if(!(pubg?/^[0-9]{5,20}$/:/^[0-9]{3,24}$/).test(value)){show('Valid Player ID enter karein.');id.focus();return}
+  if(!pack||!caller){show('Session ready nahi hai. Checkout dobara open karein.');return}
+  const current=()=>version===checkVersion&&formVersion===fieldRequest&&id.isConnected&&id.value.trim()===value&&afCurrentUser?.id===caller&&game===(orderGame()||'PUBG Mobile');
+  busy=true;button.disabled=true;button.textContent='Checking…';show('Checking player name…');
+  try{
+   const {data,error}=await supabaseClient.functions.invoke('af-gamerspay-validate',{body:{game,player_id:value,pack_id:pack}});
+   if(!current())return;
+   if(!error&&data?.ok&&typeof data.player_name==='string'&&data.player_name){
+    name.value=data.player_name;autoName=data.player_name;show('✓ Player name verified: '+autoName,true);
+    // Save the verified pair without hiding the freshly filled name.
+    void afRememberCheckoutPair(game,value,autoName,note,formVersion,true,true);
+    return;
+   }
+   const messages={INVALID_UID:'Player ID valid nahi hai. Dobara check karein.',REGION_MISMATCH:'Ye Free Fire UID Pakistan region ka nahi hai. Details dobara check karein.',RATE_LIMIT:'UID check limit reached. Thori dair baad try karein ya name manually enter karein.'};
+   show(messages[data?.code]||'Name check abhi available nahi. Name manually enter karein.');
+  }catch{if(current())show('Name check abhi available nahi. Name manually enter karein.')}
+  finally{busy=false;button.disabled=false;button.textContent=hint}
+ };
 }
 function openAccountToManageIds(){
  const game=orderGame()||'PUBG Mobile';closeCheckout();openAccount();if(!afCurrentUser)return;
