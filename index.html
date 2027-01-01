@@ -796,7 +796,15 @@ body:not(.light) .afAuthAlertCard[data-portal="customer"][data-kind="missing"],h
 .afYalla-diamonds .afYallaArtQty strong{color:#8deaff!important}
 @media(max-width:650px){.afYallaArtQty{font-size:10px;bottom:7%}.afYallaArtQty strong{font-size:clamp(18px,5vw,28px);letter-spacing:-.045em}}
 </style>
-<style>.afManualNameHidden{display:none!important}</style>
+<style>
+.afManualNameHidden{display:none!important}
+.afUidResult{margin-top:5px;padding:12px 13px;border:1px solid var(--edge,#605022);border-radius:12px;background:var(--panel,#18150e);color:var(--ink,var(--white,#f7f4ec));display:grid;gap:8px;text-align:left}
+.afUidResult[hidden]{display:none!important}
+.afUidResultTitle{font-weight:800;color:var(--gold2);font-size:13px}
+.afUidResultRow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}
+.afUidResultRow span{color:var(--muted,#aaa);flex-shrink:0}
+.afUidResultRow strong{font-weight:800;text-align:right;overflow-wrap:anywhere;min-width:0}
+</style>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -1725,7 +1733,7 @@ async function otherPlayerMenu(){
  };
  const clearPair=()=>pairFields.forEach(input=>input.value='');
  sel.onchange=()=>{
-   checkVersion++;const note=Q('pubgCheckNote');if(note){note.textContent='';note.hidden=true}
+   checkVersion++;afClearUidResult();const note=Q('pubgCheckNote');if(note){note.textContent='';note.hidden=true}
    if(sel.value==='new'){
      clearPair();setPairVisible(true);refreshUidUnavailableState('');
      return;
@@ -2184,7 +2192,9 @@ function syncCheckoutAccount(){
  byId('accountPlayerCheckout').style.display=show?'block':'none';
  if(show)loadMyPubgIds()
 }
+function afClearUidResult(){const card=Q('afUidResult');if(card)card.hidden=true}
 function useSavedPlayer(){
+ afClearUidResult();
  const id=playerInput('player'),name=playerInput('name'),select=byId('savedPubgPlayerSelect');
  if(!id||!select)return;
  const value=select.value;
@@ -2224,12 +2234,12 @@ async function afRememberCheckoutPair(game,pid,nick,note,expectedRequest=fieldRe
   if(error)throw error;
   if(uid!==afCurrentUser?.id)return false;
   if(expectedRequest===fieldRequest&&afCheckoutPairInput('player')?.value.trim()===pid&&afCheckoutPairInput('name')?.value.trim()===nick){
-   note.textContent=verified?'✓ Player name verified: '+nick+' · ID saved.':'✓ Player ID saved to My Game IDs.';note.hidden=false;
+   note.textContent=verified?'ID saved to My Game IDs.':'✓ Player ID saved to My Game IDs.';note.hidden=false;
   }
   if(!keepVisible){if(pubg)await loadMyPubgIds();else {await refreshGameIDs();if(expectedRequest===fieldRequest)otherPlayerMenu()}}
   return true;
  }catch{
-  if(uid===afCurrentUser?.id&&expectedRequest===fieldRequest&&afCheckoutPairInput('player')?.value.trim()===pid&&afCheckoutPairInput('name')?.value.trim()===nick)note.textContent=verified?'✓ Naam mil gaya. ID abhi save nahi hui; order place hone par dobara save hogi.':'ID abhi save nahi hui. Order place hone par dobara save hogi.';
+  if(uid===afCurrentUser?.id&&expectedRequest===fieldRequest&&afCheckoutPairInput('player')?.value.trim()===pid&&afCheckoutPairInput('name')?.value.trim()===nick){note.textContent=verified?'ID abhi save nahi hui; order place hone par dobara save hogi.':'ID abhi save nahi hui. Order place hone par dobara save hogi.';note.hidden=false;}
   return false;
  }
 }
@@ -2249,9 +2259,14 @@ function bindPubgVerification(){
  const pubg=game==='PUBG Mobile',field=id.closest('.field');if(!field)return;
  const note=document.createElement('p');note.id='pubgCheckNote';note.className='note';note.setAttribute('aria-live','polite');note.hidden=true;
  const button=document.createElement('button');button.type='button';button.className='smallBtn';button.style.cssText='width:100%;margin-top:8px';button.textContent='Check UID';
- field.append(button,note);
+ const result=document.createElement('div');result.id='afUidResult';result.className='afUidResult';result.hidden=true;result.setAttribute('role','status');result.setAttribute('aria-live','polite');
+ const verifiedTitle=document.createElement('div');verifiedTitle.className='afUidResultTitle';verifiedTitle.textContent='✓ Player verified';
+ const makeRow=(label)=>{const row=document.createElement('div');row.className='afUidResultRow';const key=document.createElement('span');key.textContent=label;const val=document.createElement('strong');row.append(key,val);result.append(row);return val};
+ result.append(verifiedTitle);const resultUid=makeRow('UID'),resultName=makeRow('Player Name');
+ field.append(button,result,note);
  let autoName='',busy=false;
- const show=(t,success=false)=>{note.textContent=t;note.hidden=!t;note.style.color=success?'var(--gold2)':''};
+ const show=t=>{result.hidden=true;note.textContent=t;note.hidden=!t;note.style.color=''};
+ const showVerified=(uid,nick)=>{resultUid.textContent=uid;resultName.textContent=nick;result.hidden=false;note.textContent='';note.hidden=true};
  const hint=game==='Free Fire'?'Check UID · Pakistan region':'Check UID';
  button.textContent=hint;
  const changed=()=>{
@@ -2276,7 +2291,7 @@ function bindPubgVerification(){
    const {data,error}=await supabaseClient.functions.invoke('af-gamerspay-validate',{body:{game,player_id:value,pack_id:pack}});
    if(!current())return;
    if(!error&&data?.ok&&typeof data.player_name==='string'&&data.player_name){
-    name.value=data.player_name;autoName=data.player_name;show('✓ Player name verified: '+autoName,true);
+    name.value=data.player_name;autoName=data.player_name;showVerified(value,autoName);
     // Save the verified pair without hiding the freshly filled name.
     void afRememberCheckoutPair(game,value,autoName,note,formVersion,true,true);
     return;
