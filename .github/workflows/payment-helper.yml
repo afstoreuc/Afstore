@@ -1,0 +1,24 @@
+name: AF payment helper
+on:
+  push:
+    branches: [af-payment-listener]
+    paths: ['payment-helper/**', '.github/workflows/payment-helper.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: payment-helper
+      - name: Build payment helper
+        run: |
+          if [ -f payment-helper/build.sh ]; then cd payment-helper && bash build.sh; else ls "$ANDROID_HOME/build-tools"; fi
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('payment-helper/AF-Payment-Helper.apk') != ''
+        with:
+          name: AF-Payment-Helper
+          path: payment-helper/AF-Payment-Helper.apk
+          retention-days: 7
