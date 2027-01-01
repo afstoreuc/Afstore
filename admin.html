@@ -2362,8 +2362,27 @@ function afChatReconcileRows(target,html){
  const desired=incoming.map(n=>{const old=prior.get(n.dataset.aiMessageId);return old&&old.dataset.aiMessageSig===n.dataset.aiMessageSig?old:n});
  const keep=new Set(desired);Array.from(target.children).forEach(n=>{if(!keep.has(n))n.remove()});desired.forEach((n,i)=>{if(target.children[i]!==n)target.insertBefore(n,target.children[i]||null)});
 }
-function afChatModeActions(c){return button(c.mode==='manual'?'Switch to AI':'Take Over Manually',"setAiChatMode('"+esc(c.id)+"','"+(c.mode==='manual'?'ai':'manual')+"')")+(c.closed?button('↻ Re-open Chat',"reopenAiChat('"+esc(c.id)+"')"):button('Close Chat',"closeAiChat('"+esc(c.id)+"')"))}
+function afChatModeActions(c){return (afAutoReply===false?'':button(c.mode==='manual'?'Switch to AI':'Take Over Manually',"setAiChatMode('"+esc(c.id)+"','"+(c.mode==='manual'?'ai':'manual')+"')"))+(c.closed?button('↻ Re-open Chat',"reopenAiChat('"+esc(c.id)+"')"):button('Close Chat',"closeAiChat('"+esc(c.id)+"')"))}
 
+let afAutoReply=null,afAutoSaving=false,afAutoEpoch=0;
+async function afToggleAutoReply(btn){
+ if(!access.admin||afAutoSaving||typeof afAutoReply!=='boolean')return;
+ afAutoSaving=true;afAutoEpoch++;btn.disabled=true;btn.textContent='Saving…';
+ try{
+  const result=await aiChatCall({action:'set_auto_reply',enabled:!afAutoReply});
+  if(typeof result.ai_enabled!=='boolean')throw Error('Setting could not be verified');
+  afAutoReply=result.ai_enabled;aiChatLastSig='';
+ }catch(e){alert(e.message)}
+ finally{
+  afAutoSaving=false;afAutoEpoch++;
+  btn.textContent=afAutoReply?'ON':'OFF';btn.disabled=false;
+  if(panelKey==='AI Chats'&&access.admin)await loadAiChatList().catch(console.warn);
+ }
+}
+function afAutoControl(){
+ const known=typeof afAutoReply==='boolean';
+ return '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:14px;border:1px solid #b996524d;border-radius:14px"><div><b>AI Auto Reply</b><br><small>Customer Live Chat · Always ON<br>Admin &amp; Owner Chat · Available</small></div><button type="button" role="switch" aria-label="AI Auto Reply" aria-checked="'+(afAutoReply===true)+'" class="btn'+(afAutoReply?' primary':'')+'" style="min-width:76px" onclick="afToggleAutoReply(this)" '+(known?'':'disabled')+'>'+(known?(afAutoReply?'ON':'OFF'):'—')+'</button></div>';
+}
 async function showAiChats(){
  if(!access.admin)return;
  if(aiChatListTimer)clearInterval(aiChatListTimer);
@@ -2371,22 +2390,25 @@ async function showAiChats(){
  aiChatListTimer=setInterval(()=>{if(access.admin&&panelKey==='AI Chats')loadAiChatList().catch(console.warn)},5000);
 }
 async function loadAiChatList(){
- const data=await aiChatCall({action:'list'});if(panelKey!=='AI Chats')return;
+ const epoch=afAutoEpoch;
+ const data=await aiChatCall({action:'list'});if(panelKey!=='AI Chats'||epoch!==afAutoEpoch||afAutoSaving)return;
+ if(afAutoReply!==data.ai_enabled)aiChatLastSig='';
+ afAutoReply=data.ai_enabled;
  aiChatRows=data.conversations||[];
  const selected=aiChatSelected&&aiChatRows.find(x=>x.id===aiChatSelected);
  const list=aiChatRows.map(c=>{
   const active=c.id===aiChatSelected?' primary':'';
   const title=c.admin_name||c.customer_name||c.customer_email||('Chat '+String(c.session_key||'').slice(0,8));
-  const state=c.closed?'Closed':c.mode==='manual'?'Manual Reply':'AI';
+  const state=c.closed?'Closed':afAutoReply===false?'Manual Reply':c.mode==='manual'?'Manual Reply':'AI';
   return '<button type="button" class="btn'+active+'" style="width:100%;text-align:left;margin:4px 0" onclick="openAiChatAdmin(\''+esc(c.id)+'\')"><b>'+esc(title)+'</b><br><small>'+esc(c.order_number||'No Order No')+' · '+esc(state)+' · '+esc(stamp(c.last_message_at))+'</small></button>';
  }).join('');
  const listBox=$a('afAiAdminListBox'),chatBox=$a('afAiAdminChatBox');
  if(listBox&&chatBox){
-   listBox.innerHTML='<div class="orderHead"><div><h2>AI Chats</h2><small>Customer ki chatbot conversations yahan live dekh sakte hain. Manual Reply karne par customer ko wahi chatbot mein reply milega.</small></div><button class="btn" type="button" onclick="loadAiChatList()">↻ Refresh</button></div><div style="display:grid;gap:10px;margin-top:14px">'+(list||'<div class="empty">Abhi koi chatbot conversation nahi.</div>')+'</div>';
+   listBox.innerHTML='<div class="orderHead"><div><h2>AI Chats</h2><small>Customer ki chatbot conversations yahan live dekh sakte hain. Manual Reply karne par customer ko wahi chatbot mein reply milega.</small></div><button class="btn" type="button" onclick="loadAiChatList()">↻ Refresh</button></div>'+afAutoControl()+'<div style="display:grid;gap:10px;margin-top:14px">'+(list||'<div class="empty">Abhi koi chatbot conversation nahi.</div>')+'</div>';
    if(selected)await renderAiAdminChat(selected.id);
    return;
  }
- pl().innerHTML='<div id="afAiAdminListBox" class="box"><div class="orderHead"><div><h2>AI Chats</h2><small>Customer ki chatbot conversations yahan live dekh sakte hain. Manual Reply karne par customer ko wahi chatbot mein reply milega.</small></div><button class="btn" type="button" onclick="loadAiChatList()">↻ Refresh</button></div><div style="display:grid;gap:10px;margin-top:14px">'+(list||'<div class="empty">Abhi koi chatbot conversation nahi.</div>')+'</div></div><div id="afAiAdminChatBox" class="box" style="margin-top:14px">'+(selected?'Loading chat...':'Chat select karein.')+'</div>';
+ pl().innerHTML='<div id="afAiAdminListBox" class="box"><div class="orderHead"><div><h2>AI Chats</h2><small>Customer ki chatbot conversations yahan live dekh sakte hain. Manual Reply karne par customer ko wahi chatbot mein reply milega.</small></div><button class="btn" type="button" onclick="loadAiChatList()">↻ Refresh</button></div>'+afAutoControl()+'<div style="display:grid;gap:10px;margin-top:14px">'+(list||'<div class="empty">Abhi koi chatbot conversation nahi.</div>')+'</div></div><div id="afAiAdminChatBox" class="box" style="margin-top:14px">'+(selected?'Loading chat...':'Chat select karein.')+'</div>';
  if(selected)await renderAiAdminChat(selected.id);
 }
 function afQuickReply(index){
@@ -2414,7 +2436,7 @@ async function renderAiAdminChat(id){
   const customer=x.role==='user';
   return '<div class="afAdminMsgRow '+(customer?'customer':'assistant')+'" data-ai-message-id="'+esc(x.id)+'" data-ai-message-sig="'+esc(sign(x))+'"><div class="afAdminMsgBody"><small class="afAdminMsgSender">'+esc(x.sender_name||(customer?'Customer':'Assistant Manager'))+'</small><div class="afAdminMsgBubble">'+esc(x.content)+afAdminChatMedia(x,id)+'<small class="afAdminMsgTime">'+esc(stamp(x.created_at))+'</small></div></div></div>';
  }).join('');
- const modeText=(c.order_number||'No Order No')+' · '+(c.closed?'Closed':c.mode==='manual'?'Manual Reply':'AI Reply');
+ const modeText=(c.order_number||'No Order No')+' · '+(c.closed?'Closed':afAutoReply===false?'Manual Reply':c.mode==='manual'?'Manual Reply':'AI Reply');
  if(oldMsgs&&aiChatRenderedId===id){
   afChatReconcileRows(oldMsgs,rows||'<div class="empty">No messages.</div>');
   if($a('afAiAdminModeLabel'))$a('afAiAdminModeLabel').textContent=modeText;
