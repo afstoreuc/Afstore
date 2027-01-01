@@ -796,6 +796,7 @@ body:not(.light) .afAuthAlertCard[data-portal="customer"][data-kind="missing"],h
 .afYalla-diamonds .afYallaArtQty strong{color:#8deaff!important}
 @media(max-width:650px){.afYallaArtQty{font-size:10px;bottom:7%}.afYallaArtQty strong{font-size:clamp(18px,5vw,28px);letter-spacing:-.045em}}
 </style>
+<style>.afManualNameHidden{display:none!important}</style>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -2098,8 +2099,8 @@ function afSyncCheckoutPaymentType(free){
 }
 async function afLoadCheckoutPaymentSettings(){
  try{
-  const {data,error}=await storeDB.from('af_design').select('manual_checkout_enabled,automatic_checkout_preview,automatic_gateway_approval_reported').eq('id',1).single();
-  if(!error&&data){design.manual_checkout_enabled=data.manual_checkout_enabled;design.automatic_checkout_preview=data.automatic_checkout_preview;design.automatic_gateway_approval_reported=data.automatic_gateway_approval_reported;}
+  const {data,error}=await storeDB.from('af_design').select('manual_checkout_enabled,automatic_checkout_preview,automatic_gateway_approval_reported,manual_player_name_enabled').eq('id',1).single();
+  if(!error&&data){design.manual_checkout_enabled=data.manual_checkout_enabled;design.automatic_checkout_preview=data.automatic_checkout_preview;design.automatic_gateway_approval_reported=data.automatic_gateway_approval_reported;design.manual_player_name_enabled=data.manual_player_name_enabled;}
  }catch(e){console.warn('Payment settings refresh unavailable',e)}
 }
 function refreshCheckoutTotals(){
@@ -2107,6 +2108,7 @@ function refreshCheckoutTotals(){
  const free=quoteValid&&cartCredit()>0&&cartGrandTotal()===0;
  afSyncCheckoutPaymentType(free);
  document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartBaseDiscount());document.getElementById('checkoutTotal').textContent=money(cartGrandTotal())}
+function afManualNameEntryEnabled(game=orderGame()||'PUBG Mobile'){return !['PUBG Mobile','Free Fire','Yalla Ludo'].includes(game)||design.manual_player_name_enabled===true}
 let fieldRequest=0,checkoutSchema=[],schemaCart='';
 async function loadOrderFields(){
  const version=++fieldRequest,items=promoCart(),key=JSON.stringify(items),form=byId('afCheckoutForm'),note=byId('fieldLoad'),box=byId('orderFields'),savedNew=byId('savedPubgNewPlayerFields');
@@ -2135,7 +2137,11 @@ async function loadOrderFields(){
  if(d.type==='digits'){input.inputMode='numeric';input.pattern=d.role==='player'?'[0-9]{3,24}':'[0-9]+';input.title=d.role==='player'?'3–24 digits':'Numbers only'}
  }
  if(reuse[d.id])input.value=reuse[d.id];
- wrap.append(label,input);box.append(wrap)
+ wrap.append(label,input);
+ if(d.role==='name'&&!afManualNameEntryEnabled()&&input.tagName==='INPUT'&&input.inputMode!=='numeric'){
+   input.type='hidden';input.required=false;wrap.classList.add('afManualNameHidden');wrap.hidden=true;
+ }
+ box.append(wrap)
  }
  if(orderGame()&&!['Free Fire','Yalla Ludo'].includes(orderGame())){const hint=document.createElement('p');hint.className='note';hint.textContent=orderGame()+' · Details dobara check karein. Verification manual hai.';box.append(hint)}
  checkoutSchema=fields;schemaCart=key;bindPubgVerification();bindAutoSaveGamePair();syncCheckoutAccount();otherPlayerMenu();
@@ -2151,7 +2157,13 @@ function readOrderFields(){
  const values={};
  for(const d of checkoutSchema){
  const input=byId('answer-'+d.id),value=input.value.trim();
- if((d.required&&!value)||/[<>\x00-\x1f]/.test(value)){input.focus();toast(d.label+' check karein.');return null}
+ if((d.required&&!value)||/[<>\x00-\x1f]/.test(value)){
+ if(d.role==='name'&&!afManualNameEntryEnabled()){
+  const note=Q('pubgCheckNote');if(note){note.textContent='Pehle Check UID se Player Name verify karein.';note.hidden=false}
+  afCheckoutPairInput('player')?.focus();toast('Pehle Check UID se Player Name verify karein.');return null
+ }
+ input.focus();toast(d.label+' check karein.');return null
+ }
  if(value)values[d.id]=value
  }
  return values
@@ -2250,7 +2262,7 @@ function bindPubgVerification(){
  id.addEventListener('input',()=>{
   const wasSaved=pubg&&Q('savedPubgPlayerSelect')?.value!=='new';
   changed();
-  if(wasSaved||autoName&&name.value===autoName)name.value='';
+  if(!afManualNameEntryEnabled(game)||wasSaved||autoName&&name.value===autoName)name.value='';
   autoName='';
  });
  button.onclick=async()=>{
@@ -2269,9 +2281,9 @@ function bindPubgVerification(){
     void afRememberCheckoutPair(game,value,autoName,note,formVersion,true,true);
     return;
    }
-   const messages={INVALID_UID:'Player ID valid nahi hai. Dobara check karein.',REGION_MISMATCH:'Ye Free Fire UID Pakistan region ka nahi hai. Details dobara check karein.',RATE_LIMIT:'UID check limit reached. Thori dair baad try karein ya name manually enter karein.'};
-   show(messages[data?.code]||'Name check abhi available nahi. Name manually enter karein.');
-  }catch{if(current())show('Name check abhi available nahi. Name manually enter karein.')}
+   const messages={INVALID_UID:'Player ID valid nahi hai. Dobara check karein.',REGION_MISMATCH:'Ye Free Fire UID Pakistan region ka nahi hai. Details dobara check karein.',RATE_LIMIT:afManualNameEntryEnabled(game)?'UID check limit reached. Thori dair baad try karein ya name manually enter karein.':'UID check limit reached. Thori dair baad dobara try karein.'};
+   show(messages[data?.code]||(afManualNameEntryEnabled(game)?'Name check abhi available nahi. Name manually enter karein.':'Name check abhi available nahi. Dobara try karein ya support se rabta karein.'));
+  }catch{if(current())show(afManualNameEntryEnabled(game)?'Name check abhi available nahi. Name manually enter karein.':'Name check abhi available nahi. Dobara try karein ya support se rabta karein.')}
   finally{busy=false;button.disabled=false;button.textContent=hint}
  };
 }
