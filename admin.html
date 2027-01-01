@@ -337,7 +337,7 @@ html{min-width:0;min-height:100%;-webkit-text-size-adjust:100%}body{min-height:1
  <section class="afAlertCard">
   <div class="afAlertHeader"><div class="afAlertIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg></div><div class="afAlertTitleBlock"><h2 id="afAlertTitle">Notifications</h2><span id="afAlertSummary">Loading notifications…</span></div><button class="afAlertClose" type="button" aria-label="Close notifications" onclick="closeAlerts()">×</button></div>
   <div class="afAlertActions"><button class="afAlertAction" type="button" onclick="refreshAlerts()">↻ Refresh</button><button class="afAlertAction afAlertSound" type="button" onclick="openAdminSoundPicker()">♫ Sound</button><button class="afAlertAction afMarkRead" type="button" onclick="readAlerts()">✓ Mark all read</button></div>
-  <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button><button type="button" data-category="resellers" onclick="afSelectAlertCategory('resellers')">Resellers <b></b></button></div>
+  <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button><button type="button" data-category="resellers" onclick="afSelectAlertCategory('resellers')">Resellers <b></b></button><button type="button" data-category="suppliers" onclick="afSelectAlertCategory('suppliers')">Supplier <b></b></button></div>
   <div id="alertRows" class="afAlertRows" aria-live="polite"></div>
  </section>
 </div>
@@ -1414,7 +1414,21 @@ function afNotifySave(){
  try{localStorage.setItem('af_seen_orders',JSON.stringify([...readSet].slice(-2000)));localStorage.setItem('af_seen_chats',JSON.stringify([...chatNotifySet].slice(-2000)));localStorage.setItem('af_seen_refunds',JSON.stringify([...refundNotifySet].slice(-2000)))}catch{}
 }
 let afAlertCategory='all',afAlertLimits={},afAlertLastRender='',afAlertKnownChats=new Set(),afAlertKnownRefunds=new Set(),afAlertRefreshing=false,afAlertLastFocus=null,afAlertLoadError=false,afAlertRefundReady=false;
-const afAlertCategories={orders:{title:'Orders',glyph:'▤'},chats:{title:'Customer chats',glyph:'◉'},refunds:{title:'Refund requests',glyph:'↺'},resellers:{title:'Resellers',glyph:'♙'}};let afResellerAlerts=[],afResellerUnread=0,afResellerReady=false;
+const afAlertCategories={orders:{title:'Orders',glyph:'▤'},chats:{title:'Customer chats',glyph:'◉'},refunds:{title:'Refund requests',glyph:'↺'},resellers:{title:'Resellers',glyph:'♙'},suppliers:{title:'Supplier alerts',glyph:'⚡'}};let afResellerAlerts=[],afResellerUnread=0,afResellerReady=false;
+let afGpAlertRows=[],afGpAlertsReady=false,afGpAlertKnown=new Set(),afGpUnread=0;
+async function afLoadGpAlerts(mark=false){
+ if(!access.admin)return;
+ if(mark){const r=await db.from('af_gp_alerts').update({read_at:new Date().toISOString()}).is('read_at',null);if(r.error)throw r.error}
+ const [list,unread]=await Promise.all([db.from('af_gp_alerts').select('id,kind,title,details,created_at,read_at').order('created_at',{ascending:false}).limit(200),db.from('af_gp_alerts').select('id',{count:'exact',head:true}).is('read_at',null)]);
+ if(!access.admin)return;
+ if(list.error||unread.error)throw list.error||unread.error;
+ const rows=list.data||[],fresh=afGpAlertsReady&&rows.some(x=>!x.read_at&&!afGpAlertKnown.has(x.id));
+ afGpAlertRows=rows;afGpUnread=Number(unread.count||0);afGpAlertKnown=new Set(rows.map(x=>x.id));afGpAlertsReady=true;
+ if(fresh&&!document.hidden)chime();
+ if(panelKey==='Suppliers'&&Date.now()-afGpMonitorReadAt>30000)afGpRenderMonitor().catch(console.warn);
+ drawAlerts();
+}
+function afGpAlertItem(x){return afAlertButton('suppliers',!x.read_at,x.title,x.details,stamp(x.created_at),String(x.kind||'').replace(/_/g,' '),async()=>{try{if(!x.read_at){const r=await db.from('af_gp_alerts').update({read_at:new Date().toISOString()}).eq('id',x.id);if(r.error)throw r.error;await afLoadGpAlerts()}}catch(e){console.warn(e)}closeAlerts();await opsTab('Suppliers')})}
 const afAlertOrderNew=o=>o.status==='pending'&&!readSet.has(o.order_number);
 const afAlertChatNew=x=>!chatNotifySet.has(x.id);
 const afAlertRefundNew=x=>x.status==='pending'&&!refundNotifySet.has(x.id);
@@ -1423,13 +1437,13 @@ function afAlertData(){
  return {
   orders:sorted(orders||[],x=>x.created_at),
   chats:sorted((window.__afChatNotifyRows||[]).filter(x=>x.role==='user'),x=>x.created_at),
-  refunds:sorted(window.__afRefundNotifyRows||[],x=>x.requested_at),resellers:sorted(afResellerAlerts,x=>x.created_at)
+  refunds:sorted(window.__afRefundNotifyRows||[],x=>x.requested_at),resellers:sorted(afResellerAlerts,x=>x.created_at),suppliers:sorted(afGpAlertRows,x=>x.created_at)
  };
 }
 function readAlerts(no){
  for(const o of orders)if(no?o.order_number===no:o.status==='pending')readSet.add(o.order_number);
  if(!no){
-  afLoadResellerAlerts(true).catch(console.warn);
+  afLoadResellerAlerts(true).catch(console.warn);afLoadGpAlerts(true).catch(console.warn);
   (window.__afChatNotifyRows||[]).forEach(x=>chatNotifySet.add(x.id));
   (window.__afRefundNotifyRows||[]).filter(x=>x.status==='pending').forEach(x=>refundNotifySet.add(x.id));
  }
@@ -1454,7 +1468,7 @@ function toggleAlerts(){
  if(!adminNotifyReady&&!adminNotifyBusy)loadAdminExtraNotifications(true).catch(console.warn)
 }
 function afSelectAlertCategory(category){
- if(!['all','orders','chats','refunds','resellers'].includes(category))return;
+ if(!['all','orders','chats','refunds','resellers','suppliers'].includes(category))return;
  afAlertCategory=category;afAlertLimits={};afAlertLastRender='';drawAlerts();$a('alertRows').scrollTop=0
 }
 async function refreshAlerts(){
@@ -1490,24 +1504,24 @@ function resellerAlertItem(x){const d=x.details||{};const el=afAlertButton('rese
 async function afLoadResellerAlerts(mark=false){const {data,error}=await supabaseClient.rpc('af_reseller_notifications',{mark_all:mark});if(error)throw error;if(!access.admin)return;const known=new Set(afResellerAlerts.map(x=>x.id));if(afResellerReady&&!mark&&!document.hidden&&data.events.some(x=>!x.read_at&&!known.has(x.id)))chime();afResellerAlerts=data.events.filter(x=>!['withdrawal_approved','withdrawal_rejected','withdrawal_recorded','account_active','account_approved','account_rejected','name_approved','name_rejected'].includes(x.kind));afResellerUnread=data.unread;afResellerReady=true;drawAlerts()}
 function drawAlerts(){
  if(!access.admin)return;
- const data=afAlertData(),unread={orders:data.orders.filter(afAlertOrderNew).length,chats:data.chats.filter(afAlertChatNew).length,refunds:data.refunds.filter(afAlertRefundNew).length,resellers:afResellerUnread};
- const count=unread.orders+unread.chats+unread.refunds+unread.resellers,badge=count>99?'99+':String(count);
+ const data=afAlertData(),unread={orders:data.orders.filter(afAlertOrderNew).length,chats:data.chats.filter(afAlertChatNew).length,refunds:data.refunds.filter(afAlertRefundNew).length,resellers:afResellerUnread,suppliers:afGpUnread};
+ const count=unread.orders+unread.chats+unread.refunds+unread.resellers+unread.suppliers,badge=count>99?'99+':String(count);
  for(const id of ['alertCount','afWebAlertsCount']){const node=$a(id);if(node){node.hidden=!count;node.textContent=badge}}
  if($a('alertList').classList.contains('hidden'))return;
- const total=data.orders.length+data.chats.length+data.refunds.length+data.resellers.length;
+ const total=data.orders.length+data.chats.length+data.refunds.length+data.resellers.length+data.suppliers.length;
  $a('afAlertSummary').textContent=afAlertRefreshing?'Refreshing…':count+' unread · '+total+' notifications'+(afAlertLoadError?' · Sync needs retry':'');
  const summaryButton=$a('alertList').querySelector('.afMarkRead');if(summaryButton)summaryButton.disabled=!count;
  $a('alertList').querySelector('.afAlertActions button').disabled=afAlertRefreshing;
  $a('afAlertFilters').querySelectorAll('button').forEach(b=>{const cat=b.dataset.category,n=cat==='all'?count:unread[cat];b.classList.toggle('active',cat===afAlertCategory);b.setAttribute('aria-pressed',String(cat===afAlertCategory));b.querySelector('b').textContent=n?String(n>99?'99+':n):''});
  const selected=afAlertCategory==='all'?Object.keys(afAlertCategories):[afAlertCategory];
- const sig=JSON.stringify([afAlertCategory,afAlertLimits,unread,afOrdersReady,adminNotifyReady,afAlertRefundReady,afAlertLoadError,selected.map(k=>data[k].map(x=>[x.id,x.order_number,x.status,x.preview,x.customer_name,x.customer_email,x.refund_amount,x.created_at,x.requested_at,x.total,x.payment_method,x.items,x.kind,x.details,x.read_at]))]);
+ const sig=JSON.stringify([afAlertCategory,afAlertLimits,unread,afOrdersReady,adminNotifyReady,afAlertRefundReady,afGpAlertsReady,afAlertLoadError,selected.map(k=>data[k].map(x=>[x.id,x.order_number,x.status,x.preview,x.customer_name,x.customer_email,x.refund_amount,x.created_at,x.requested_at,x.total,x.payment_method,x.items,x.kind,x.details,x.read_at]))]);
  if(sig===afAlertLastRender)return;afAlertLastRender=sig;
- const out=$a('alertRows'),top=out.scrollTop,sections=[],builders={orders:orderAlert,chats:chatAlertItem,refunds:refundAlertItem,resellers:resellerAlertItem};
+ const out=$a('alertRows'),top=out.scrollTop,sections=[],builders={orders:orderAlert,chats:chatAlertItem,refunds:refundAlertItem,resellers:resellerAlertItem,suppliers:afGpAlertItem};
  for(const key of selected){
   const rows=data[key],limit=afAlertLimits[key]||(afAlertCategory==='all'?6:30),section=document.createElement('section');section.className='afAlertGroup';
   const h=document.createElement('div');h.className='afAlertGroupHead';h.innerHTML='<h3>'+afAlertCategories[key].title+'</h3><small>'+rows.length+' · '+unread[key]+' unread</small>';section.append(h);
 
-  if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:key==='refunds'?!afAlertRefundReady:key==='resellers'?!afResellerReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
+  if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:key==='refunds'?!afAlertRefundReady:key==='resellers'?!afResellerReady:key==='suppliers'?!afGpAlertsReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
   else{rows.slice(0,limit).forEach(x=>section.append(builders[key](x)));if(rows.length>limit){const more=document.createElement('button');more.type='button';more.className='afAlertMore';more.textContent='Show more · '+(rows.length-limit)+' remaining';more.onclick=()=>{afAlertLimits[key]=limit+30;drawAlerts()};section.append(more)}}
   sections.push(section)
  }
@@ -1531,9 +1545,9 @@ async function loadAdminExtraNotifications(full=false){
  try{
   const now=Date.now(),history=full||!adminNotifyReady;
   // Private chats are available only through the verified admin Edge Function.
-  const [resellerResult,chatResult,refundResult]=await Promise.allSettled([afLoadResellerAlerts().catch(e=>{console.warn(e);throw e}),aiChatCall({action:'notifications',history}),db.functions.invoke('af-refund',{body:{action:'list'}})]);
+  const [resellerResult,chatResult,refundResult,supplierResult]=await Promise.allSettled([afLoadResellerAlerts().catch(e=>{console.warn(e);throw e}),aiChatCall({action:'notifications',history}),db.functions.invoke('af-refund',{body:{action:'list'}}),afLoadGpAlerts()]);
   if(!access.admin)return;
-  let syncError=resellerResult.status==='rejected';
+  let syncError=resellerResult.status==='rejected'||supplierResult.status==='rejected';
   if(chatResult.status==='fulfilled'&&chatResult.value?.ok&&Array.isArray(chatResult.value.notifications)){
    const chatRows=chatResult.value.notifications.filter(x=>x?.role==='user'&&x.id&&x.conversation_id);
    if(!adminNotifyReady){
@@ -1559,7 +1573,7 @@ async function loadAdminExtraNotifications(full=false){
 }
 function startAdminExtraNotifications(){
  if(adminNotifyTimer)clearInterval(adminNotifyTimer);
- afResellerReady=false;afResellerAlerts=[];afResellerUnread=0;adminNotifyReady=false;afAlertRefundReady=false;afAlertKnownRefunds=new Set();window.__afChatNotifyRows=[];window.__afRefundNotifyRows=[];
+ afResellerReady=false;afResellerAlerts=[];afResellerUnread=0;afGpAlertsReady=false;afGpAlertRows=[];afGpAlertKnown=new Set();afGpUnread=0;adminNotifyReady=false;afAlertRefundReady=false;afAlertKnownRefunds=new Set();window.__afChatNotifyRows=[];window.__afRefundNotifyRows=[];
  loadAdminExtraNotifications(true).catch(console.warn);
  adminNotifyTimer=setInterval(()=>loadAdminExtraNotifications().catch(console.warn),5000);
 }
@@ -1970,9 +1984,29 @@ async function showCollection(t){
  if(t==='Payments')await afShowCheckoutPaymentControls();
 }
 // Explicit, read-only supplier checks. No Gamers Pay request runs on approval or page load.
+let afGpMonitorReadAt=0;
+async function afGpRenderMonitor(){
+ if(!access.admin||panelKey!=='Suppliers'||!$a('afGpMonitorStatus'))return;
+ afGpMonitorReadAt=Date.now();
+ const [state,settings]=await Promise.all([db.from('af_gp_monitor_state').select('catalog,catalog_at,balance_usd,balance_at,low_balance,last_error').eq('id',true).single(),db.from('af_gp_monitor_settings').select('usd_pkr_rate,low_balance_usd').eq('id',true).single()]);
+ const box=$a('afGpMonitorStatus');if(!box)return;
+ if(state.error||settings.error){box.textContent='Supplier monitor unavailable. Try Refresh.';return}
+ const st=state.data,cfg=settings.data;
+ for(const [id,v] of [['afGpRate',cfg.usd_pkr_rate],['afGpLow',cfg.low_balance_usd]]){const input=$a(id);if(input&&!input.dataset.edited)input.value=v}
+ const games=(Array.isArray(st.catalog)?st.catalog:[]).filter(g=>['pubg','pubg_mobile'].includes(g.game));
+ box.innerHTML='<p class="'+(st.low_balance?'sub':'ok')+'"><b>Wallet: '+(st.balance_usd==null?'Waiting for check':'USD '+esc(Number(st.balance_usd).toFixed(3)))+'</b>'+ (st.low_balance?' · LOW BALANCE':'')+'</p><small>Wallet updated: '+esc(st.balance_at?stamp(st.balance_at):'Waiting')+' · Stock updated: '+esc(st.catalog_at?stamp(st.catalog_at):'Waiting')+'</small>'+(st.last_error?'<p class="sub">Monitor: '+esc(st.last_error)+'</p>':'')+games.map(g=>'<details style="margin:10px 0"><summary><b>'+esc(g.display_name)+'</b> · '+g.items.filter(i=>i.in_stock).length+'/'+g.items.length+' in stock</summary>'+g.items.map(i=>'<div class="miniRow"><div><b>'+esc(i.display)+'</b><small>'+esc(i.sku)+'</small></div><span>'+esc(i.price==null?'Price unavailable':'$'+Number(i.price).toFixed(3))+' · '+(i.in_stock?'In stock':'Out of stock')+'</span></div>').join('')+'</details>').join('');
+}
+async function afGpSaveMonitor(btn){
+ if(!access.admin||panelKey!=='Suppliers')return;
+ const rate=Number($a('afGpRate').value),low=Number($a('afGpLow').value);
+ if(!Number.isFinite(rate)||rate<=0||rate>10000||!Number.isFinite(low)||low<0||low>100000){await alert('Enter a valid USD/PKR rate and wallet alert threshold.');return}
+ btn.disabled=true;
+ try{const r=await db.from('af_gp_monitor_settings').update({usd_pkr_rate:rate,low_balance_usd:low}).eq('id',true);if(r.error)throw r.error;delete $a('afGpRate').dataset.edited;delete $a('afGpLow').dataset.edited;await afGpRenderMonitor();await alert('Supplier monitor settings saved. New orders use the updated exchange rate.')}catch(e){await alert(e.message||'Could not save settings.')}finally{btn.disabled=false}
+}
 function afGamersPayConnectionPanel(){
  if(!access.admin||panelKey!=='Suppliers'||$a('afGamersPayConnection'))return;
- pl().insertAdjacentHTML('beforeend',`<div class="box" id="afGamersPayConnection"><h3>Gamers Pay API</h3><p class="sub">PUBG Mobile only · UC, Prime and supported PUBG services. These connection checks never submit orders.</p><div class="actions"><button type="button" class="btn primary" onclick="afGamersPayCheck('balance',this)">Check Wallet Balance</button><button type="button" class="btn" onclick="afGamersPayCheck('catalog',this)">Load Live Catalog</button></div><div id="afGamersPayResult" class="meta" role="status" aria-live="polite" style="margin-top:12px">Not checked yet.</div></div>`);
+ pl().insertAdjacentHTML('beforeend',`<div class="box" id="afGamersPayConnection"><h3>Gamers Pay API</h3><p class="sub">PUBG Mobile only · UC, Prime and supported PUBG services. These connection checks never submit orders.</p><div class="actions"><button type="button" class="btn primary" onclick="afGamersPayCheck('balance',this)">Check Wallet Balance</button><button type="button" class="btn" onclick="afGamersPayCheck('catalog',this)">Load Live Catalog</button></div><div id="afGamersPayResult" class="meta" role="status" aria-live="polite" style="margin-top:12px">Not checked yet.</div><hr><h3>Auto Stock &amp; Price Protection</h3><p class="sub">Admin only · Supplier catalog and wallet refresh every 10 minutes. Customer prices and stock never change automatically.</p><div id="afGpMonitorStatus" class="meta" role="status">Loading supplier monitor…</div><div class="actions"><label>USD to PKR<input id="afGpRate" type="number" min="0.01" max="10000" step="0.01" oninput="this.dataset.edited='1'"></label><label>Low wallet alert (USD)<input id="afGpLow" type="number" min="0" max="100000" step="0.01" oninput="this.dataset.edited='1'"></label><button type="button" class="btn primary" onclick="afGpSaveMonitor(this)">Save Settings</button><button type="button" class="btn" onclick="afGpRenderMonitor()">Refresh Monitor</button></div></div>`);
+ afGpRenderMonitor().catch(console.warn);
 }
 async function afGamersPayCheck(action,btn){
  if(!access.admin||panelKey!=='Suppliers'||!['balance','catalog'].includes(action))return;
@@ -1990,10 +2024,10 @@ async function afGamersPayCheck(action,btn){
   if(!out.isConnected)return;
   if(action==='balance'){
    const balance=data.balance==null?'Connected. Wallet amount returned in an unrecognized format.':String(data.currency||'USD')+' '+Number(data.balance).toFixed(3);
-   out.textContent='Connected · '+balance;
+   out.textContent='Connected · '+balance+(data.checked_at?' · Last checked '+stamp(data.checked_at):'')+(data.monitor_error?' · Monitor needs attention':'');
   }else{
    const games=Array.isArray(data.games)?data.games.filter(g=>['pubg','pubg_mobile'].includes(g.game)):[];
-   out.innerHTML='<p class="ok">Connected · '+games.length+' games · live supplier prices (USD)</p>'+games.map(g=>'<details style="margin-top:10px"><summary><b>'+esc(g.display_name)+' · '+esc(g.game)+'</b> · '+g.items.length+' products</summary>'+g.items.map(i=>'<div class="miniRow"><div><b>'+esc(i.display)+'</b><small>'+esc(i.sku)+'</small></div><span>'+esc(i.price==null?'Price unavailable':'$'+Number(i.price).toFixed(3))+' · '+(i.in_stock?'In stock':'Out of stock')+'</span></div>').join('')+'</details>').join('');
+   out.innerHTML='<p class="ok">Connected · '+games.length+' games · supplier prices (USD)'+(data.checked_at?' · '+esc(stamp(data.checked_at)):'')+'</p>'+games.map(g=>'<details style="margin-top:10px"><summary><b>'+esc(g.display_name)+' · '+esc(g.game)+'</b> · '+g.items.length+' products</summary>'+g.items.map(i=>'<div class="miniRow"><div><b>'+esc(i.display)+'</b><small>'+esc(i.sku)+'</small></div><span>'+esc(i.price==null?'Price unavailable':'$'+Number(i.price).toFixed(3))+' · '+(i.in_stock?'In stock':'Out of stock')+'</span></div>').join('')+'</details>').join('');
   }
  }catch(e){if(out.isConnected)out.textContent=e.message||'Connection check failed.'}
  finally{buttons.forEach(b=>b.disabled=false)}
@@ -3034,7 +3068,7 @@ function queueOrderRefresh(delay=300){
 const afGpJobs=new Map(),afGpBusy=new Set(),afGpPolling=new Set();
 const afGpLocked=j=>!!j&&['sending','processing','review'].includes(j.state);
 async function afGpLoadJobs(){
- try{return await pageAll(()=>db.from('af_gamerspay_jobs').select('order_id,reference_id,supplier_order_id,game,sku,display,quantity,max_price,amount_charged,state,message,created_at,updated_at').order('order_id'))}catch(e){console.warn('Gamers Pay status unavailable');return null}
+ try{return await pageAll(()=>db.from('af_gamerspay_jobs').select('order_id,reference_id,supplier_order_id,game,sku,display,quantity,max_price,amount_charged,state,message,created_at,updated_at,usd_pkr_rate,cost_pkr').order('order_id'))}catch(e){console.warn('Gamers Pay status unavailable');return null}
 }
 function afGpCanShow(o,items){
  const games=afOrderGames(o);
@@ -3093,12 +3127,12 @@ async function afGpStatus(id,silent=false){
 function afGpPoll(id){
  if(afGpPolling.has(id))return;
  afGpPolling.add(id);let tries=0;
- const tick=async()=>{if(!access.admin||tries++>=15){afGpPolling.delete(id);return}if(afGpBusy.has(id)){setTimeout(tick,6000);return}
+ const tick=async()=>{if(!access.admin||tries++>=15){afGpPolling.delete(id);return}if(afGpBusy.has(id)){setTimeout(tick,30000);return}
   const j=await afGpStatus(id,true);
-  if(j&&['sending','processing'].includes(j.state))setTimeout(tick,6000);
+  if(j&&['sending','processing'].includes(j.state))setTimeout(tick,30000);
   else afGpPolling.delete(id);
  };
- setTimeout(tick,6000);
+ setTimeout(tick,30000);
 }
 async function afGpManualRelease(id){
  if(!access.admin||afGpBusy.has(id)||afGpJobs.get(String(id))?.state!=='review')return;
@@ -3108,7 +3142,7 @@ async function afGpManualRelease(id){
 function afGpJobInfo(j){
  if(!j)return '';
  const labels={sending:'Submitting',processing:'Processing',review:'Review Required',completed:'Delivered',failed:'Failed · supplier refunded',manual_release:'Manual Release'};
- return '<div class="box" style="margin-top:10px"><b>Gamers Pay · '+esc(labels[j.state]||j.state)+'</b><p class="meta" style="margin:8px 0">'+esc(j.display)+' × '+esc(j.quantity)+(j.supplier_order_id?' · '+esc(j.supplier_order_id):'')+'</p><p class="sub">'+esc(j.message||'')+'</p>'+(j.amount_charged!=null?'<small>Supplier charged: USD '+esc(j.amount_charged)+'</small>':'')+'</div>';
+ return '<div class="box" style="margin-top:10px"><b>Gamers Pay · '+esc(labels[j.state]||j.state)+'</b><p class="meta" style="margin:8px 0">'+esc(j.display)+' × '+esc(j.quantity)+(j.supplier_order_id?' · '+esc(j.supplier_order_id):'')+'</p><p class="sub">'+esc(j.message||'')+'</p>'+(j.amount_charged!=null?'<small>Supplier charged: USD '+esc(j.amount_charged)+'</small>':'')+(j.cost_pkr!=null?'<p><small>Actual cost: '+esc(money(j.cost_pkr))+' · USD/PKR '+esc(j.usd_pkr_rate)+'</small></p>':'')+'</div>';
 }
 
 async function loadOrders(){
