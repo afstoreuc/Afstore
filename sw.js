@@ -7,24 +7,39 @@ self.addEventListener('fetch',event=>{
  }
 });
 
+function adminTarget(p){
+ const kind=p?.kind||(p?.order?'order':''),id=p?.id||p?.order;
+ if(!['order','chat','refund','reseller','supplier'].includes(kind)||typeof id!=='string')return;
+ if(kind==='order'?!/^AF-\d{6,12}$/.test(id):!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))return;
+ return {kind,id};
+}
 self.addEventListener('notificationclick',event=>{
- const order=event.notification.data?.order;
- if(!/^AF-\d{6,12}$/.test(order||''))return;
- event.notification.close();
+ const dest=adminTarget(event.notification.data);
+ event.notification.close();if(!dest)return;
  event.waitUntil((async()=>{
-  const url=new URL('./admin',self.registration.scope);
-  url.searchParams.set('order',order);
+  const url=new URL('./admin.html',self.registration.scope);
+  url.searchParams.set(dest.kind,dest.id);
   const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  const tab=tabs.find(t=>new URL(t.url).pathname===url.pathname);
-  if(tab){await tab.focus();tab.postMessage({type:'admin-order',order});return}
-  await self.clients.openWindow(url.href)
+  const tab=tabs.find(t=>['/admin','/admin.html'].includes(new URL(t.url).pathname));
+  if(tab){
+   await tab.focus();
+   const channel=new MessageChannel();
+   const handled=new Promise(resolve=>{channel.port1.onmessage=()=>resolve(true);setTimeout(()=>resolve(false),1400)});
+   tab.postMessage({type:'af-admin-open',...dest},[channel.port2]);
+   if(await handled)return;
+  }
+  await self.clients.openWindow(url.href);
  })());
 });
-
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let p;try{p=event.data?.json()}catch{return}
-  if(p?.type!=='admin-order'||!/^AF-\d{6,12}$/.test(p.order||''))return;
-  await self.registration.showNotification('AF TOP-UPS · New order',{body:String(p.order)+' · Pending payment verification',icon:'./android-chrome-192x192.png?v=topups1',badge:'./favicon-96x96.png?v=topups1',tag:'af-admin-'+p.order,data:{order:p.order},vibrate:[220,120,220],silent:false});
- })())
+  const dest=adminTarget(p);if(!dest||p.type!=='admin-'+dest.kind)return;
+  const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  const active=tabs.some(t=>t.visibilityState==='visible'&&['/admin','/admin.html'].includes(new URL(t.url).pathname));
+  await self.registration.showNotification(String(p.title||'AF TOP-UPS · New order'),{
+   body:String(p.body||dest.id),icon:'./android-chrome-192x192.png?v=topups1',badge:'./favicon-96x96.png?v=topups1',
+   tag:'af-admin-'+dest.kind+'-'+(p.event||dest.id),data:dest,...(active?{silent:true}:{vibrate:[220,120,220],silent:false})
+  });
+ })());
 });
