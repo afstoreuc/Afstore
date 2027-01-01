@@ -103,7 +103,7 @@ public class Helper extends Activity {
 }
 EOF
 "$BT/aapt2" link -o app.apk -I "$JAR" --manifest AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 35
-javac -source 8 -target 8 -bootclasspath "$JAR" -d classes Helper.java
+javac --release 8 -classpath "$JAR" -d classes Helper.java
 "$BT/d8" --lib "$JAR" --min-api 28 --output dex classes/com/aftopups/review/*.class
 zip -j app.apk dex/classes.dex
 "$BT/zipalign" -f 4 app.apk aligned.apk
