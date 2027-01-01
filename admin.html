@@ -3173,7 +3173,7 @@ async function setOrderTracking(id,next){
 function afCompactSummary(o,items){
  const fallback=ledger.find(l=>l.order_id===o.id)?.game||o.game;
  const services=[...new Set((items.length?items:[{}]).map(i=>gameTitle(i.game||fallback)).filter(Boolean))];
- const packs=items.map(i=>(i.name||'Pack')+(Number(i.qty)>1?' × '+i.qty:'')).join(' + ');
+ const packs=items.map(i=>(i.name||'Pack')+([25,60].includes(Number(i.gift_uc))?' + '+Number(i.gift_uc)+' Gift UC':'')+(Number(i.qty)>1?' × '+i.qty:'')).join(' + ');
  const name=o.pubg_name||o.field_answers?.find(a=>a.role==='name')?.value||(isGuestOrder(o)?'Guest':'—');
  const uid=o.player_id||o.field_answers?.find(a=>a.role==='player')?.value||'—';
  const state=statusClass(o.status);
@@ -3189,7 +3189,7 @@ function orderCard(o,expanded=false){
   const guest=isGuestOrder(o);
   let items=[];
   try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items||'[]')}catch(_){}
-  const itemHtml=items.map(i=>`<li>${esc(i.name)} × ${esc(i.qty)} — ${money(i.line_total)}</li>`).join('');
+  const itemHtml=items.map(i=>`<li>${esc(i.name+([25,60].includes(Number(i.gift_uc))?' + '+Number(i.gift_uc)+' Gift UC':''))} × ${esc(i.qty)} — ${money(i.line_total)}</li>`).join('');
   const created=o.created_at?new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
   const gpJob=afGpJobs.get(String(o.id)),gpLocked=afGpLocked(gpJob);
   const actions=gpLocked?[]:[...afOrderSupplierActions(o)];
