@@ -1429,8 +1429,10 @@ function bonusName(m=member){return m?.welcome?(m.comment_bonus?'Invite 5% + Com
 function rateFor(p){
  const personal=Number(member?.personal||0),welcome=firstRate(),flash=saleActive(p)?Number(p.sale_pct):0;
  const rate=Math.max(personal,welcome,flash);
- const name=flash===rate?'Flash sale':personal===rate?'Personal discount':bonusName();
- return {rate,name,amount:Math.max(1,p.price-Math.round(p.price*Math.round(rate*100)/10000))}
+ const regularAmount=Math.max(1,p.price-Math.round(p.price*Math.round(rate*100)/10000));
+ const fixed=afFixedOffer(p)?Number(p.fixed_sale_price):Infinity;
+ const name=fixed<=regularAmount?'Happy New Year':flash===rate?'Flash sale':personal===rate?'Personal discount':bonusName();
+ return {rate,name,amount:Math.min(regularAmount,fixed)}
 }
 function rewardCash(){return afCurrentUser?Number(member?.balance||0):0}
 function carry(gift){return (gift.minimum===5?200:400)-Number(gift.price)}
@@ -1457,7 +1459,12 @@ function paintRates(){
  showPublicOffer();
 }
 function saleActive(p){return p.sale_pct>0&&Date.parse(p.sale_end)>Date.now()}
+function afFixedOffer(p){return !!p&&saleActive(p)&&Date.parse(p.fixed_sale_end)===Date.parse(p.sale_end)&&Number.isInteger(Number(p.fixed_sale_price))&&Number(p.fixed_sale_price)>0&&Number(p.fixed_sale_price)<=Number(p.price)}
+function afGiftUC(p){return afFixedOffer(p)&&p.game==='PUBG Mobile'&&((p.label==='300 UC Pack'&&Number(p.fixed_sale_gift_uc)===25)||(p.label==='600 UC Pack'&&Number(p.fixed_sale_gift_uc)===60))?Number(p.fixed_sale_gift_uc):0}
+function afGiftItemName(i){return String(i.label||i.name||i.title||'Package')+([25,60].includes(Number(i.gift_uc))?' + '+Number(i.gift_uc)+' Gift UC':'')}
 function tickSales(){
+ let expiredGift=false;document.querySelectorAll('[data-af-gift-end]').forEach(s=>{if(!s.hidden&&Date.parse(s.dataset.afGiftEnd)<=Date.now()){s.hidden=true;s.style.display='none';expiredGift=true}});
+ if(expiredGift&&typeof resetPromo==='function'&&cart.length)resetPromo(false);
  document.querySelectorAll('[data-sale-end]').forEach(s=>{const t=Math.max(0,Math.floor((Date.parse(s.dataset.saleEnd)-Date.now())/1000));if(!t&&!s.hidden){s.hidden=true;paintRates()}if(t)s.querySelector('time').textContent=Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s'})
 }
 const noticeCategories=[['all','All','Sab'],['order','Orders','Orders'],['promotion','Offers','Offers'],['event','Events','Events'],['announcement','Announcements','Elaan'],['support','Support','Support']];
@@ -1868,8 +1875,9 @@ function packCard(p,service=false){
   const number=document.createElement('strong');number.textContent=yalla.formatted;badge.append(number,document.createTextNode(yalla.unit.toUpperCase()));card.querySelector('.productImg').append(badge);
  }
  const priceEl=card.querySelector('.price');priceEl.dataset.rateId=p.id;drawRate(priceEl,p);
+ const gift=afGiftUC(p);if(gift){const badge=document.createElement('small');badge.className='rateLabel';badge.style.cssText='display:block;color:var(--gold2);font-weight:800';badge.dataset.afGiftEnd=p.sale_end;badge.textContent='🎁 + '+gift+' Gift UC';card.querySelector('h3').after(badge)}
  if(saleActive(p)){
- const promo=document.createElement('small');promo.className='sale';promo.dataset.saleEnd=p.sale_end;promo.innerHTML='⚡ Sale ends · <time></time>';card.querySelector('.price').after(promo)
+ const promo=document.createElement('small');promo.className='sale';promo.dataset.saleEnd=p.sale_end;promo.innerHTML=(afFixedOffer(p)?'🎉 New Year offer · ':'⚡ Sale ends · ')+'<time></time>';card.querySelector('.price').after(promo)
  }
  const game=p.game===gameNames[0]?'':p.game;
  if(!unavailable){
@@ -1951,7 +1959,7 @@ function cartBaseDiscount(){
  if(quoteValid)return promoSaving-quotedCredit;
  const sum=cartSubtotal();if(!sum)return 0;
  const rate=Math.max(Number(member?.personal||0),firstRate());
- const sale=cart.reduce((n,x)=>{const p=catalog.find(p=>p.id===x.id);return n+(p&&saleActive(p)?Math.round(p.price*x.qty*p.sale_pct/100):0)},0);
+ const sale=cart.reduce((n,x)=>{const p=catalog.find(p=>p.id===x.id);return n+(p&&saleActive(p)?(afFixedOffer(p)?(p.price-Number(p.fixed_sale_price))*x.qty:Math.round(p.price*x.qty*p.sale_pct/100)):0)},0);
  return Math.min(sum-1,Math.max(sale,Math.round(sum*Math.round(rate*100)/10000)))
 }function cartGrandTotal(){return Math.max(0,cartSubtotal()-cartDiscount())}function creditLine(prefix){
  const value=cartCredit();
@@ -1972,11 +1980,11 @@ function renderCheckoutPackSummary(){
   const url=p?packPicture(p):'';
   if(url){const img=document.createElement('img');img.src=url;img.alt=x.label||x.name;img.loading='lazy';row.append(img)}
   const info=document.createElement('div');info.className='checkoutPackInfo';
-  const b=document.createElement('b');b.textContent=x.name||x.label||'Package';
+  const gift=afGiftUC(p);const b=document.createElement('b');b.textContent=(x.name||x.label||'Package')+(gift?' + '+gift+' Gift UC':'');
   const s=document.createElement('small');s.textContent=money(x.price)+' each · '+money(x.price*x.qty);
   info.append(b,s);
   const qty=document.createElement('div');qty.className='checkoutQty';
-  const count=document.createElement('span');const unit=String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?|Gold)\b/i);count.textContent=unit?(Number(unit[1].replace(/,/g,''))*Number(x.qty||1)).toLocaleString('en-PK')+' '+unit[2]:'';
+  const count=document.createElement('span');const unit=String(x.label||x.name||'').match(/(\d[\d,]*)\s*(UC|Diamonds?|Gold)\b/i);count.textContent=unit?((Number(unit[1].replace(/,/g,''))+gift)*Number(x.qty||1)).toLocaleString('en-PK')+' '+unit[2]:'';
   qty.append(count);row.append(info,qty);rows.append(row);
  }
  box.append(rows);
@@ -2013,7 +2021,7 @@ function changeCheckoutQty(id,n){
    loadOrderFields();
  }
 }
-function updateCart(){creditLine('cart');renderCheckoutPackSummary();document.getElementById('cartCount').textContent=(directCartBackup!==null?directCartBackup:cart).reduce((a,x)=>a+x.qty,0);const box=document.getElementById('cartItems');box.innerHTML='';if(!cart.length)box.innerHTML='<p class="note">Your cart is empty. Choose a package to get started.</p>';cart.forEach(x=>{const d=document.createElement('div');d.className='cartItem';d.innerHTML=`<div><b>${escapeHtml(x.name)}</b><small>${money(x.price)} each${promoEligible.includes(x.id)?' · ✓ Discount':''}</small></div><div class="qty"><button onclick="changeQty('${x.id}',-1)" aria-label="Decrease quantity">−</button>${x.qty}<button onclick="changeQty('${x.id}',1)" aria-label="Increase quantity">+</button><button onclick="removeItem('${x.id}')" title="Remove">×</button></div>`;box.appendChild(d)});document.getElementById('cartSubtotal').textContent=money(cartSubtotal());document.getElementById('discountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('discountAmount').textContent='- '+money(cartBaseDiscount());document.getElementById('cartTotal').textContent=money(cartGrandTotal())}
+function updateCart(){creditLine('cart');renderCheckoutPackSummary();document.getElementById('cartCount').textContent=(directCartBackup!==null?directCartBackup:cart).reduce((a,x)=>a+x.qty,0);const box=document.getElementById('cartItems');box.innerHTML='';if(!cart.length)box.innerHTML='<p class="note">Your cart is empty. Choose a package to get started.</p>';cart.forEach(x=>{const d=document.createElement('div');d.className='cartItem';d.innerHTML=`<div><b>${escapeHtml(x.name+(afGiftUC(catalog.find(p=>p.id===x.id))?' + '+afGiftUC(catalog.find(p=>p.id===x.id))+' Gift UC':''))}</b><small>${money(x.price)} each${promoEligible.includes(x.id)?' · ✓ Discount':''}</small></div><div class="qty"><button onclick="changeQty('${x.id}',-1)" aria-label="Decrease quantity">−</button>${x.qty}<button onclick="changeQty('${x.id}',1)" aria-label="Increase quantity">+</button><button onclick="removeItem('${x.id}')" title="Remove">×</button></div>`;box.appendChild(d)});document.getElementById('cartSubtotal').textContent=money(cartSubtotal());document.getElementById('discountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('discountAmount').textContent='- '+money(cartBaseDiscount());document.getElementById('cartTotal').textContent=money(cartGrandTotal())}
 function changeQty(id,n){resetPromo(true);const x=cart.find(x=>x.id===id);if(!x)return;x.qty+=n;if(x.qty<=0)cart=cart.filter(x=>x.id!==id);updateCart()}
 function removeItem(id){resetPromo(true);cart=cart.filter(x=>x.id!==id);updateCart()}
 function openCart(){document.getElementById('cartOverlay').classList.add('open')}function closeCart(){document.getElementById('cartOverlay').classList.remove('open')}
@@ -2654,7 +2662,7 @@ function goToTracking(){
 }
 function describePurchase(items){
  const first=items[0]||{},game=first.game_title||first.game||'PUBG Mobile';
- const names=items.map(i=>String(i.label||i.name||i.title||'Package'));
+ const names=items.map(afGiftItemName);
  const summary=items.map((i,k)=>names[k]+(i.qty>1?' × '+i.qty:'')).join(' + ')||'Order';
  const types=names.map((n,k)=>{
  if(/\bprime plus\b/i.test(n))return 'Prime Plus';
