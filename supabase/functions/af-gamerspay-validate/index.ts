@@ -19,9 +19,9 @@ Deno.serve(async(req)=>{
  const u=env("SUPABASE_URL").replace(/\/$/,""),anon=env("SUPABASE_ANON_KEY"),service=env("SUPABASE_SERVICE_ROLE_KEY"),key=env("GAMERSPAY_API_KEY").trim();
  if(!u||!anon||!service||!/^[a-fA-F0-9]{64}$/.test(key))return result("UNAVAILABLE");
  const sh={apikey:service,authorization:"Bearer "+service,"Content-Type":"application/json"};
- const db=async(path,body)=>{
-  const r=await fetch(u+"/rest/v1/"+path,{method:body===undefined?"GET":"POST",headers:sh,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(7000)});
-  if(!r.ok)throw Error("Database unavailable");
+ const db=async(path,body,requestHeaders=sh)=>{
+  const r=await fetch(u+"/rest/v1/"+path,{method:body===undefined?"GET":"POST",headers:requestHeaders,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(7000)});
+  if(!r.ok){console.warn("UID_CHECK_DB",path.split("?")[0],r.status);throw Error("Database unavailable")}
   return await r.json();
  };
  const supplier=async(path,body)=>{
@@ -42,7 +42,8 @@ Deno.serve(async(req)=>{
   if(!(game==="PUBG Mobile"?/^\d{5,20}$/:/^\d{3,24}$/).test(pid))return result("INVALID_UID");
   const packs=await db("af_game_packs?"+new URLSearchParams({select:"game,active,manual_unavailable",id:"eq."+b.pack_id,limit:"1"}));
   if(!Array.isArray(packs)||packs[0]?.game!==game||packs[0]?.active!==true||packs[0]?.manual_unavailable===true)return result("INVALID_PACK");
-  const games=await db("af_games?"+new URLSearchParams({select:"mode",game:"eq."+game,limit:"1"}));
+  // Game mode is public catalogue metadata. Use the already verified caller (service_role has restricted columns).
+  const games=await db("af_games?"+new URLSearchParams({select:"mode",game:"eq."+game,limit:"1"}),undefined,{apikey:anon,authorization:token,"Content-Type":"application/json"});
   if(games?.[0]?.mode!=="live")return result("UNAVAILABLE");
   // Includes verified customers and authenticated device guests; persistent, atomic limits.
   if(await db("rpc/af_uid_check_gate",{p_caller:user.id})!==true)return result("RATE_LIMIT");
@@ -64,6 +65,7 @@ Deno.serve(async(req)=>{
   }
   if(!code)return result("UNAVAILABLE");
   const r=await supplier("/validate",{game:code,player_id:pid});
+  console.info("UID_CHECK_SUPPLIER",game,r.status,r.data?.success===true?"success":"not_verified");
   if(r.ok&&r.data?.success===true&&typeof r.data.player_name==="string"){
    const name=r.data.player_name.trim();
    if(name&&name.length<=80&&!/[<>\x00-\x1f]/.test(name))return reply({ok:true,player_name:name});
@@ -75,5 +77,5 @@ Deno.serve(async(req)=>{
   if(r.status===429)return result("RATE_LIMIT");
   if((r.status===400||r.status===404)&&/\b(?:INVALID_PLAYER_ID|PLAYER_NOT_FOUND|INVALID_UID|PLAYER_ID_NOT_FOUND)\b/.test(err))return result("INVALID_UID");
   return result("UNAVAILABLE");
- }catch{return result("UNAVAILABLE")}
+ }catch(e){console.warn("UID_CHECK_FAILURE",e instanceof Error?e.name:"Error");return result("UNAVAILABLE")}
 });
