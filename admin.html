@@ -3185,7 +3185,7 @@ function renderOrders(){
  $a('afOrderPagination').classList.toggle('hidden',pages<=1);$a('afOrderPageLabel').textContent='Page '+(afOrderPage+1)+' of '+pages;
  $a('afPrevOrders').disabled=afOrderPage===0;$a('afNextOrders').disabled=afOrderPage>=pages-1;
  const activeOrder=box.querySelector('details.afOrderFold[open]')?.dataset.orderNumber;
- box.innerHTML=filtered.length?filtered.slice(start,end).map(o=>orderCard(o,!!activeOrder&&o.order_number===activeOrder)).join(''):'<div class="empty">Is filter mein koi order nahi hai.</div>';afReview.display();afTickOrderTimers();
+ box.innerHTML=filtered.length?filtered.slice(start,end).map(o=>orderCard(o,!!activeOrder&&o.order_number===activeOrder)).join(''):'<div class="empty">Is filter mein koi order nahi hai.</div>';afReview.display();afOrderReminders.render();afTickOrderTimers();
 }
 function updateStats(){
  $a('sAll').textContent=orders.length;$a('sPending').textContent=orders.filter(x=>x.status==='pending').length;$a('sApproved').textContent=orders.filter(x=>x.status==='approved').length;$a('sDelivered').textContent=orders.filter(x=>x.status==='delivered').length;
@@ -3279,7 +3279,7 @@ const afReview=(()=>{
    for(const [k,label] of Object.entries({enabled:'Payment detection',reminders:'2-minute reminders',autoapprove:'Auto approval • provider verification required',autouc:'Auto PUBG • verified auto approvals only'})){
     const l=document.createElement('label');l.className='check';l.style.cssText='display:flex;gap:10px;padding:10px 0';
     const i=document.createElement('input');i.type='checkbox';i.checked=config[k];
-    i.onchange=async()=>{i.disabled=true;try{config=await rpc('switch',{[k]:i.checked});next=0}catch(e){i.checked=!i.checked;alert(e.message)}finally{i.disabled=false}};
+    i.onchange=async()=>{i.disabled=true;try{config=await rpc('switch',{[k]:i.checked});if(k==='reminders')afOrderReminders.sync();next=0}catch(e){i.checked=!i.checked;alert(e.message)}finally{i.disabled=false}};
     l.append(i,label);box.append(l)
    }
    for(const [op,title] of [['pair',config.paired?'Replace device code':'Pair Android helper'],['unlink','Disconnect helper']]){
@@ -3332,6 +3332,39 @@ const afReview=(()=>{
  setInterval(()=>tick(),5000);
  return {display,panel,retry,eligible};
 })();
+const afOrderReminders=(()=>{
+ let snapshot=null,saving=false,seq=0,refreshAt=0;
+ function draw(){
+  document.querySelectorAll('button[data-reminder-id]').forEach(b=>{
+   const off=snapshot?.muted.includes(b.dataset.reminderId);
+   b.disabled=saving;
+   b.textContent=!snapshot?'↻ Load reminder setting':(off?'🔔 Turn reminder ON':'🔕 Turn reminder OFF')+(snapshot.global?'':' · All reminders paused');
+   b.setAttribute('aria-label',b.textContent+' for '+b.dataset.number);
+   b.style.opacity=saving?'0.65':'1';
+  });
+ }
+ async function sync(id){
+  if(saving||!access.admin)return;
+  const write=!!id&&!!snapshot;
+  const n=++seq;
+  if(write){saving=true;draw()}
+  try{
+   const args=write?{p_order:id,p_muted:!snapshot.muted.includes(id)}:{};
+   const {data,error}=await db.rpc('af_order_reminders',args);
+   if(n!==seq||!access.admin)return;
+   if(error||!Array.isArray(data?.muted))throw Error();
+   snapshot=data;refreshAt=Date.now()+20000;
+  }catch{
+   if(n===seq){snapshot=null;refreshAt=Date.now()+15000;if(id)alert('Reminder setting could not be confirmed. Refresh orders and try again.')}
+  }finally{if(write)saving=false;if(n===seq)draw()}
+ }
+ function render(){
+  if(!access.admin||!document.querySelector('button[data-reminder-id]'))return;
+  draw();if(Date.now()>=refreshAt){refreshAt=Date.now()+20000;sync()}
+ }
+ setInterval(render,20000);
+ return {render,sync};
+})();
 function orderCard(o,expanded=false){
   const guest=isGuestOrder(o);
   let items=[];
@@ -3343,6 +3376,7 @@ function orderCard(o,expanded=false){
   if(o.status==='pending'){
     actions.push(`<button class="btn green" onclick="setStatus('${o.id}','approved')">✓ ${guest?'Guest Payment Approved':'Account Payment Approved'}</button>`);
     actions.push(`<button class="btn red" onclick="rejectOrder('${o.id}')">✕ Reject Payment</button>`);
+    if(o.total>0&&['JazzCash','JazzCash Till ID','Easypaisa','Meezan Bank'].includes(o.payment_method))actions.push(`<button type="button" class="btn" data-reminder-id="${esc(o.id)}" data-number="${esc(o.order_number)}" onclick="event.stopPropagation();afOrderReminders.sync(this.dataset.reminderId)">Reminder…</button>`);
   }
   if(o.status==='approved'&&gpLocked){
     actions.push('<button class="btn primary" data-gp-id="'+esc(o.id)+'" onclick="afGpStatus(this.dataset.gpId)">Check Gamers Pay Status</button>');
