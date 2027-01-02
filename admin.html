@@ -2082,17 +2082,32 @@ async function afwAdmin(op='admin',arg={}){
  const cash=x=>'Rs. '+Number(x).toLocaleString('en-PK',{maximumFractionDigits:2});
  const heading=document.createElement('h2');heading.textContent='AF Wallet · '+cash(data.balances.reduce((v,r)=>v+Number(r.balance),0))+' total balance';stats.append(heading);
  const filter=document.createElement('input');filter.type='search';filter.placeholder='Search name, AFC number, order or TID';filter.style.width='100%';stats.append(filter);
- function group(title,rows,format){
+ function group(title,rows,format,customers=false){
  const d=document.createElement('details'),h=document.createElement('summary');d.append(h);stats.append(d);
  h.style.cssText='cursor:pointer;padding:12px 0;font-weight:bold';h.textContent=title+' ('+rows.length+')';
  const list=document.createElement('div');list.style.cssText='max-height:320px;overflow:auto';d.append(list);
- for(const row of rows){const p=document.createElement('p');p.style.cssText='overflow-wrap:anywhere;border-bottom:1px solid #9995;padding:8px 0';p.textContent=format(row);list.append(p)}
+ for(const row of rows){const p=document.createElement('p');p.style.cssText='overflow-wrap:anywhere;border-bottom:1px solid #9995;padding:8px 0';p.textContent=format(row);
+ if(customers){
+  d.open=true;p.style.cssText+=';display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0';
+  const pic=document.createElement('span'),name=document.createElement('span'),bal=document.createElement('strong');
+  pic.style.cssText='display:grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;background:#ffe4a2;color:#382400;font-weight:bold';
+  pic.textContent=(row.display_name||'C').trim().slice(0,1).toUpperCase();
+  if(/^https:\/\//i.test(row.avatar||'')){
+   const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.loading='lazy';img.style.cssText='width:38px;height:38px;object-fit:cover';
+   img.onerror=()=>pic.textContent=(row.display_name||'C').slice(0,1);img.src=row.avatar;pic.replaceChildren(img)
+  }
+  const sub=document.createElement('small');sub.style.cssText='display:block;opacity:.8';sub.textContent=row.code;
+  name.textContent=row.display_name||'Customer';name.append(sub);bal.textContent=cash(row.balance);bal.style.textAlign='right';p.replaceChildren(pic,name,bal);
+ }
+ list.append(p)}
  if(!rows.length)list.textContent='No wallet transactions yet.';
  }
  const user=r=>(r.display_name||'Customer')+' · '+(r.code||r.uid);
- group('Customer balances',data.balances,r=>cash(r.balance)+' · '+user(r));
+ group('Customer balances',data.balances,user,true);
+ const byId=new Map(data.balances.map(r=>[r.uid,user(r)]));
+ group('Customer transfers',data.transfers||[],r=>[new Date(r.created).toLocaleString(),(byId.get(r.sender)||r.sender)+' → '+(byId.get(r.recipient)||r.recipient),cash(r.amount),'Ref '+r.id].join(' · '));
  group('Latest transactions · up to 100',data.activity,r=>[new Date(r.dt).toLocaleString(),cash(r.amount),r.reason,r.provider,r.order_number,r.tid&&'TID '+r.tid,user(r)].filter(Boolean).join(' · '));
- filter.oninput=()=>{const q=filter.value.toLowerCase().trim();stats.querySelectorAll('details').forEach(d=>{if(q)d.open=true;d.querySelectorAll('p').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(q))})};
+ filter.oninput=()=>{const q=filter.value.toLowerCase().trim();stats.querySelectorAll('details').forEach(d=>{if(q)d.open=true;d.querySelectorAll('p').forEach(p=>{p.style.display=p.textContent.toLowerCase().includes(q)?(p.querySelector('strong')?'grid':'block'):'none'})})};
  }
  await report();
  async function localQueue(action='list',arg={}){

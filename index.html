@@ -897,7 +897,7 @@ body.light #afWalletTop :is(small,b),body.light #afProfileFunds :is(span,b){colo
 <header><div class="wrap nav">
 <a class="brand" href="#" aria-label="AF TOP-UPS Home"><img src="af-media/af-logo-dark.webp?v=logo2" alt="AF TOP-UPS logo"></a>
 <nav class="navlinks" id="navlinks"><a href="#games">Games</a><a href="#packs" onclick="chooseGame(0,false);renderProducts('prime')">Services</a><a href="#track-order">Track Order</a><a href="#why">Why AF TOP-UPS</a><a href="#customer-reviews">Reviews</a><a href="#contact">Contact</a></nav>
-<div class="navright"><button class="cartbtn afAccountNavBtn" id="accountNavBtn" onclick="openAccount()">LOGIN / ACCOUNT</button><span id="cartCount" hidden>0</span><button hidden id="afWalletTop" type="button" onclick="afOpenFunds()" title="Add money to AF Wallet"><span><small>AF Wallet</small><b id="afTopCash"></b></span><strong aria-hidden="true">+</strong></button></div>
+<div class="navright"><button class="cartbtn afAccountNavBtn" id="accountNavBtn" onclick="openAccount()">LOGIN / ACCOUNT</button><span id="cartCount" hidden>0</span><button hidden id="afWalletTop" type="button" onclick="afDashboard()" title="Wallet dashboard"><span><small>AF Wallet</small><b id="afTopCash"></b></span><strong aria-hidden="true">+</strong></button></div>
 </div><div class="afGlobalSearch wrap"><form id="afSearchForm" role="search" onsubmit="event.preventDefault();renderGlobalSearch(true)"><input id="gameSearch" type="search" autocomplete="off" aria-label="Search games, packages and services" aria-controls="afSearchResults" aria-expanded="false" placeholder="Search games, UC, Diamonds, services…" oninput="renderGlobalSearch(true)" onfocus="renderGlobalSearch(true)"><button class="afSearchSubmit" type="submit">🔎 <span>Search</span></button></form><div id="afSearchResults" class="afSearchResults" hidden><div class="afSearchHead"><strong id="afSearchSummary" role="status" aria-live="polite"></strong><button type="button" class="afSearchClose" onclick="closeGlobalSearch()" aria-label="Close search results">×</button></div><div id="afSearchList"></div></div></div></header><style>
 @media(max-width:650px){header .nav{gap:4px;width:96%}header .navright{gap:5px}header .brand img{width:52px;height:50px}header .navright button{font-size:clamp(11px,3vw,14px);white-space:nowrap;padding:10px 7px}header .afAccountNavBtn{max-width:40vw;overflow:hidden}}
 .quickTools{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:10px 4%;background:#14120d;border-bottom:1px solid var(--line)}
@@ -1229,7 +1229,10 @@ body.light #aw #awBalance #awCash{color:#33260d!important}
 #paymentFields .afScreenshotPhotoIcon{transform:scale(.75)}
 #awLocalSubmit[hidden]{display:none!important}
 #awLocalSubmit{width:100%;margin:8px 0}
-</style><div id=awBalance><div><small>Available balance</small><b id=awCash></b></div> <button type=button id=awAdd onclick="awPick(payMethods.length&&!awForeign?'localFund':'fund')">＋ Add Money</button></div><div id=awPart hidden role=status><div><b>Direct Payment</b><small id=awBreak></small></div><strong id=awDue></strong></div>
+</style><div id=awBalance><div><small>Available balance</small><b id=awCash></b></div> <button type=button id=awAdd onclick="awPick(payMethods.length&&!awForeign?'localFund':'fund')">＋ Add Money</button></div><div id="afDebit" role="status" hidden style="padding:10px 12px;border:1px solid #bf963c80;border-radius:12px;margin:8px 0;font-size:13px;line-height:1.9">
+<div>Wallet deduction <b style="float:right" id="afDeduct"></b></div>
+<div>Balance after order <b style="float:right" id="afRemain"></b></div>
+<div id="afRestLine">Pay separately <b style="float:right" id="afRest"></b></div></div><div id=awPart hidden role=status><div><b>Direct Payment</b><small id=awBreak></small></div><strong id=awDue></strong></div>
 <div id=awFunding hidden><div class="afSendBar" hidden><span id="afFundCode"></span><button type="button" onclick="afOpenSend()">Send Money ↗</button></div><div class=awRow><button type=button id=awBankTab onclick="awPick('localFund')">Local Payment</button><button type=button id=awCryptoTab onclick="awPick('fund')">USDT</button></div><label id=awPKRLabel>Amount to add (PKR)<input id=awPKR type=number min=0.01 step=0.01 inputmode=decimal placeholder="Enter amount" oninput="showPaymentDetails()"></label></div><div id=awCoin hidden><div class="afGuideHead">USDT · Wallet to Wallet <span id=awClock hidden></span></div><div class=awRow><button type=button id=awBinance onclick="awProvider('Binance')"><img src="data:image/svg+xml,%3Csvg%20role%3D%22img%22%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Ctitle%3EBinance%3C%2Ftitle%3E%3Cpath%20fill%3D%22%23F3BA2F%22%20d%3D%22M16.624%2013.9202l2.7175%202.7154-7.353%207.353-7.353-7.352%202.7175-2.7164%204.6355%204.6595%204.6356-4.6595zm4.6366-4.6366L24%2012l-2.7154%202.7164L18.5682%2012l2.6924-2.7164zm-9.272.001l2.7163%202.6914-2.7164%202.7174v-.001L9.2721%2012l2.7164-2.7154zm-9.2722-.001L5.4088%2012l-2.6914%202.6924L0%2012l2.7164-2.7164zM11.9885.0115l7.353%207.329-2.7174%202.7154-4.6356-4.6356-4.6355%204.6595-2.7174-2.7154%207.353-7.353z%22%2F%3E%3C%2Fsvg%3E" alt="">Binance ID</button><button type=button id=awBybit onclick="awProvider('Bybit')"><img src="data:image/svg+xml,%3Csvg%20width%3D%2240%22%20height%3D%2241%22%20viewBox%3D%220%200%2040%2041%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Cg%20id%3D%22Group%2014160%22%3E%0A%3Crect%20id%3D%22Rectangle%20163%22%20y%3D%220.443359%22%20width%3D%2239.9976%22%20height%3D%2239.9976%22%20rx%3D%228%22%20fill%3D%22%2317181E%22%2F%3E%0A%3Cg%20id%3D%22Layer_x0020_1_0%22%3E%0A%3Cg%20id%3D%22Bybit_x0020_Logo.cdr%22%3E%0A%3Cpath%20id%3D%22Vector%22%20d%3D%22M26.382%2023.1523V15.4409H27.9327V23.1523H26.382Z%22%20fill%3D%22%23F6A500%22%2F%3E%0A%3Cpath%20id%3D%22Vector_2%22%20d%3D%22M8.31701%2025.4433H4.99408V17.7319H8.18409C9.7348%2017.7319%2010.6364%2018.576%2010.6364%2019.8985C10.6364%2020.7536%2010.056%2021.3074%209.65505%2021.4913C10.1335%2021.7084%2010.7472%2022.1957%2010.7472%2023.2236C10.7472%2024.6636%209.73258%2025.4433%208.31701%2025.4433ZM8.06004%2019.0744H6.54257V20.8511H8.06004C8.71798%2020.8511%209.08572%2020.4944%209.08572%2019.9627C9.08572%2019.4333%208.71798%2019.0744%208.06004%2019.0744ZM8.15973%2022.2046H6.54257V24.1009H8.15973C8.86197%2024.1009%209.19648%2023.6689%209.19648%2023.1483C9.19648%2022.6277%208.86197%2022.2068%208.15973%2022.2068V22.2046Z%22%20fill%3D%22white%22%2F%3E%0A%3Cpath%20id%3D%22Vector_3%22%20d%3D%22M15.4766%2022.2799V25.4433H13.937V22.2799L11.5511%2017.7319H13.2347L14.7167%2020.84L16.1788%2017.7319H17.8624L15.4766%2022.2799Z%22%20fill%3D%22white%22%2F%3E%0A%3Cpath%20id%3D%22Vector_4%22%20d%3D%22M22.2574%2025.4433H18.9344V17.7319H22.1245C23.6752%2017.7319%2024.5768%2018.576%2024.5768%2019.8985C24.5768%2020.7536%2023.9964%2021.3074%2023.5954%2021.4913C24.0739%2021.7084%2024.6876%2022.1957%2024.6876%2023.2236C24.6876%2024.6636%2023.6729%2025.4433%2022.2574%2025.4433ZM22.0004%2019.0744H20.4829V20.8511H22.0004C22.6583%2020.8511%2023.0261%2020.4944%2023.0261%2019.9627C23.0261%2019.4333%2022.6583%2019.0744%2022.0004%2019.0744ZM22.1001%2022.2046H20.4829V24.1009H22.1001C22.8023%2024.1009%2023.1368%2023.6689%2023.1368%2023.1483C23.1368%2022.6277%2022.8023%2022.2068%2022.1001%2022.2068V22.2046Z%22%20fill%3D%22white%22%2F%3E%0A%3Cpath%20id%3D%22Vector_5%22%20d%3D%22M32.928%2019.0744V25.4433H31.3796V19.0744H29.3038V17.7319H35.0038V19.0744H32.928Z%22%20fill%3D%22white%22%2F%3E%0A%3C%2Fg%3E%0A%3C%2Fg%3E%0A%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A" alt="">Bybit ID</button></div>
 <style>
 #aw #awCoin .afGuideHead,#aw #awRecipient,#aw .afHashRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1286,7 +1289,7 @@ body.light #aw #awBalance #awCash{color:#33260d!important}
   </div>
   <div id="customerUpload" hidden role="status"><span id="dpBytes"></span><progress id="uploadMeter" aria-label="DP uploading" max="100" value="0"></progress></div>
   <small class="afProfilePhotoNote">JPG, PNG ya WEBP · Maximum 5 MB</small>
-</div><button id="afProfileFunds" type="button" hidden onclick="afOpenFunds()"><span>AF Wallet <b id="afProfileCash"></b></span><strong>+ Add Money</strong></button><div class="afSendBar" hidden><span id="afMyCode"></span><button type="button" onclick="afOpenSend()">Send Money ↗</button></div></div><div class="afPerks"><div class="balanceNotice" id="accountCredit" hidden></div><div id="memberStatus" class="note"></div></div><details class="afSection" id="idPanel"><summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 7h12q3 0 4 11l-2 2-5-5H9l-5 5-2-2Q3 7 6 7M6 11h4m-2-2v4m7-2h.2m2.8 2h.2"/></svg>My Game IDs</summary><p class="note">Linked Player IDs aur names automatically yahan save honge. Har game ki saved IDs next order mein select kar sakte hain.</p>
+</div><button id="afProfileFunds" type="button" hidden onclick="afDashboard()"><span>AF Wallet <b id="afProfileCash"></b></span><strong>View Wallet ›</strong></button><div class="afSendBar" hidden><span id="afMyCode"></span><button type="button" onclick="afOpenSend()">Send Money ↗</button></div></div><div class="afPerks"><div class="balanceNotice" id="accountCredit" hidden></div><div id="memberStatus" class="note"></div></div><details class="afSection" id="idPanel"><summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 7h12q3 0 4 11l-2 2-5-5H9l-5 5-2-2Q3 7 6 7M6 11h4m-2-2v4m7-2h.2m2.8 2h.2"/></svg>My Game IDs</summary><p class="note">Linked Player IDs aur names automatically yahan save honge. Har game ki saved IDs next order mein select kar sakte hain.</p>
 <form id="idForm" onsubmit="saveGameID(event)">
 <div class="field"><label for="idGame">Game / Service</label><select id="idGame" required onchange="drawGameIDs(true)"></select></div>
 <div class="field"><label id="idLabel" for="gamePid">Player ID</label><input id="gamePid" required maxlength="24" autocomplete="off"></div>
@@ -2447,7 +2450,7 @@ async function afOpenSend(){
 function afWalletSync(){
  const uid=afVerifiedIdentity()?afCurrentUser.id:'',seq=++afWalletSeq;
  if(uid!==afWalletOwner||!uid){
-  afWalletOwner=uid;afMountCode('');Q('afWalletTop').hidden=true;if(afFunding)closeCheckout();Q('afWalletTop').hidden=Q('afProfileFunds').hidden=true;
+  Q('afDash')?.close();afWalletOwner=uid;afMountCode('');Q('afWalletTop').hidden=true;if(afFunding)closeCheckout();Q('afWalletTop').hidden=Q('afProfileFunds').hidden=true;
   Q('afTopCash').textContent=Q('afProfileCash').textContent='';
   Q('afSecurity').open=false;
  }
@@ -2460,12 +2463,39 @@ function afWalletSync(){
    Q('afWalletTop').hidden=Q('afProfileFunds').hidden=!data.wallet;afMountCode(data.wallet?data.account:'');
    const cash=awMoney(Number(data.balance||0));
    Q('afTopCash').textContent=Q('afProfileCash').textContent=cash;
-   Q('afWalletTop').setAttribute('aria-label','AF Wallet '+cash+' · Add money');
+   Q('afWalletTop').setAttribute('aria-label','AF Wallet '+cash+' · Wallet dashboard');
   }catch{}
  },0)
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)afWalletSync()});
 setInterval(()=>{if(!document.hidden&&afVerifiedIdentity())afWalletSync()},60000);
+async function afDashboard(offset=0){
+ const d=Q('afDash'),uid=afCurrentUser?.id;
+ if(!uid||!afVerifiedIdentity())return;
+ const history=Q('afActivity');history.textContent='Loading wallet…';Q('afPages').hidden=true;Q('afSummary').hidden=true;
+ if(!d.open)d.showModal();
+ try{
+  const {data,error}=await supabaseClient.rpc('afw_local',{op:'dashboard',arg:{offset}});
+  if(!d.open||afCurrentUser?.id!==uid)return;
+  if(error||!data)throw error;
+  Q('afSummary').hidden=false;Q('afDCode').textContent=data.code;
+  for(const k of ['balance','deposits','spent'])Q('afD'+k).textContent=awMoney(data[k]);
+  history.replaceChildren();
+  for(const r of data.history.slice(0,50)){
+   const row=document.createElement('div'),name=document.createElement('span'),amt=document.createElement('b'),time=document.createElement('small');
+   const posted=r.state==='posted';
+   name.textContent=[r.reason==='released'?'Order reversal':r.reason,r.detail].filter(Boolean).join(' · ');
+   time.textContent=new Date(r.dt).toLocaleString()+(posted?'':' · '+r.state);
+   amt.textContent=(posted?(r.amount<0?'−':'+'):'')+awMoney(Math.abs(r.amount));
+   if(posted&&r.amount>0)amt.className='credit';
+   name.append(time);row.append(name,amt);history.append(row)
+  }
+  if(!data.history.length)history.textContent='No transactions yet.';
+  Q('afPages').hidden=!offset&&data.history.length<=50;
+  Q('afPrev').disabled=!offset;Q('afNext').disabled=data.history.length<=50;
+  Q('afPrev').onclick=()=>afDashboard(offset-50);Q('afNext').onclick=()=>afDashboard(offset+50);d.scrollTop=0;
+ }catch{history.textContent='Wallet unavailable. Close and try again.'}
+}
 async function afOpenFunds(){
  const modal=Q('checkoutModal'),uid=afCurrentUser?.id;
  if(!afVerifiedIdentity()||afFundingBusy||awBusy||modal.classList.contains('open'))return;
@@ -2586,7 +2616,12 @@ function awRender(){
  const pk=awMode==='localFund',adding=pk||awMode==='fund',wallet=!!awCfg.wallet,crypto=!!awBrand,coin=['usdt','fund'].includes(awMode),fund=awMode==='fund',balance=Number(awCfg.balance||0),total=cartGrandTotal(),take=awMode==='wallet'?Math.min(balance,total):0;
  Q('aw').hidden=!manual||!(wallet||crypto);Q('awD').hidden=awForeign;Q('awW').hidden=awForeign||!wallet;Q('awRegion').hidden=!awForeign;Q('awU').hidden=!crypto;
  for(const [id,v] of [['awD','direct'],['awW','wallet'],['awU','usdt']])Q(id).setAttribute('aria-pressed',String(v===(adding?'wallet':awMode)));
- Q('awBalance').hidden=!wallet||!(awMode==='wallet'||adding);Q('awCash').textContent=awMoney(balance);
+ Q('awBalance').hidden=!wallet;
+ Q('afDebit').hidden=!wallet||adding;
+ Q('afDeduct').textContent=awMoney(take);
+ Q('afRemain').textContent=awMoney(balance-take);
+ Q('afRestLine').hidden=awMode!=='wallet'||take>=total;
+ Q('afRest').textContent=awMoney(total-take);Q('awCash').textContent=awMoney(balance);
  Q('awAdd').hidden=adding||(!crypto&&!payMethods.length);
  Q('awFunding').hidden=!adding;Q('awBankTab').hidden=!payMethods.length||(afFunding&&awForeign);Q('awCryptoTab').hidden=!crypto;
  Q('awBankTab').setAttribute('aria-pressed',String(pk));Q('awCryptoTab').setAttribute('aria-pressed',String(fund));
@@ -4616,4 +4651,26 @@ body.light #afTransfer{background:#fffdf7;color:#251d10}
 <p id="afReview" hidden></p><p role="status" id="afFeedback"></p>
 <button type="button" id="afSendNow">Check receiver</button> <button type="button" id="afEdit" hidden>Edit</button>
 <details><summary>Recent transfers</summary><div id="afSent"></div></details>
+</dialog>
+<style>
+#afDash{box-sizing:border-box;width:min(440px,94vw);max-height:86dvh;border:1px solid #b88b38;border-radius:21px;padding:18px;background:#171717;color:white;font:14px/1.45 system-ui;text-align:left}
+#afDash::backdrop{background:#000a}
+body.light #afDash{background:white;color:#292310}
+#afDash button{cursor:pointer;border:1px solid #bd943f80;color:inherit;background:transparent;padding:9px 13px;border-radius:12px;font-weight:bold}
+#afDash button:disabled{opacity:.4}
+#afDash .afPrimary{background:#ffd061;color:#261903}
+#afDash .rowD,#afActivity>div{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#afDash small{display:block;opacity:.78;font-size:12px}
+#afDash .cardD{padding:17px;margin:15px 0;background:linear-gradient(120deg,#2a2113,#544019);color:#ffedc0;border-radius:16px}
+#afDbalance{display:block;font-size:29px;color:#ffcf67;margin:2px 0 14px}
+#afActivity>div{border-top:1px solid #ab936644;padding:12px 0;overflow-wrap:anywhere}
+#afActivity b{flex-shrink:0}#afActivity .credit{color:#5cd9a7}body.light #afActivity .credit{color:#107c52}
+</style>
+<dialog id="afDash" aria-label="AF Wallet">
+<div class="rowD"><strong style="font-size:20px">AF Wallet</strong><button aria-label="Close wallet" onclick="Q('afDash').close()">✕</button></div>
+<div id="afSummary" hidden><div class="cardD"><div class="rowD">Available balance <small id="afDCode"></small></div><b id="afDbalance"></b>
+<div class="rowD"><div><small>Total deposits</small><b id="afDdeposits"></b></div><div><small>Net order spending</small><b id="afDspent"></b></div></div></div>
+<div class="rowD"><button class="afPrimary" onclick="Q('afDash').close();afOpenFunds()">＋ Add Money</button><button onclick="Q('afDash').close();afOpenSend()">Send Money ↗</button></div></div>
+<h3>Transaction history</h3><div id="afActivity" aria-live="polite"></div>
+<div hidden id="afPages"><button id="afPrev">Newer</button> <button id="afNext">Older</button></div>
 </dialog></body></html>
