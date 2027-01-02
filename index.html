@@ -1418,7 +1418,6 @@ function updateBrand(){
  const standard=!banner||['af-media/0d4fd26296d6d403.webp','af-media/af-banner-dark.webp'].includes(banner);
  hero.closest('.hero').classList.toggle('crownHero',standard);
  hero.src=standard?'af-media/af-banner-'+mode+'.webp'+(light?'':'?v=matched'):imagePath(banner);window.AFHeroV11?.refresh();
- if(change){afDirectGuide();if(!Q('awCoin').hidden)awRateView()}
 }
 function themeToggle(change=true){
  const light=change?!document.body.classList.contains('light'):localStorage.getItem('af_mode')==='light';
@@ -1441,6 +1440,7 @@ function languageToggle(change=true){
  if(change)afGuideChoice=null;
  if(change)urdu=!urdu;localStorage.setItem('af_lang',urdu?'ur':'en');document.documentElement.lang=urdu?'ur-Latn':'en';
  Q('langButton').querySelector('.afQuickLabel').textContent=urdu?'English':'Roman Urdu';Q('updatesButton').querySelector('.afQuickLabel').textContent=urdu?'Khabrein':'Updates';Q('installApp').querySelector('.afQuickLabel').textContent=urdu?'App lagayein':'Install App';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);const paymentHint=Q('paymentInfo').querySelector('[data-af-customer-message]');if(paymentHint)applyAfCustomerMessage(paymentHint,paymentHint.dataset.afCustomerMessage);updateUcNoticeLanguage();updateRefundFormLanguage();afAuthAlertRefresh(Q('accountAuthMsg'),urdu);window.AFGoogleAuth?.refresh(Q('afGoogleCustomer'),urdu);showPublicOffer();noticeBadge();if(Q('updatesDialog').open)renderUpdates();window.AFHeroV11?.refresh()
+ if(change){afDirectGuide();if(!Q('awCoin').hidden)awRateView()}
 }
 new MutationObserver(ms=>{if(urdu)for(const m of ms)for(const n of m.addedNodes)translateArea(n.nodeType===1?n:n.parentElement)}).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
