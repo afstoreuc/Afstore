@@ -2424,7 +2424,7 @@ function afReceipt(r){
  ctx.save();ctx.translate(540,696);ctx.rotate(-Math.PI/6);label('AF TOP-UPS',0,40,145,'rgba(132,87,10,0.13)','center',900,1100);ctx.restore();
  dot(540,257,67,'#dff5e9');dot(540,257,53,'#087b51');
  ctx.beginPath();ctx.moveTo(513,257);ctx.lineTo(533,277);ctx.lineTo(569,236);ctx.strokeStyle='#ffffff';ctx.lineWidth=11;ctx.lineCap='round';ctx.stroke();
- label('Transfer successful',540,389,48,'#086a47','center',700);
+ label(r.kind==='credit'?'Wallet credited':'Transfer successful',540,389,48,'#086a47','center',700);
  label(money,540,508,100,ink,'center',800);
  for(let x=64;x<1010;x+=27)rect(x,568,14,3,'#cbbd9f');
  function person(y,role,name,code){
@@ -2432,18 +2432,18 @@ function afReceipt(r){
   dot(124,y,54,'#ffdf85');label(Array.from(clean)[0]?.toUpperCase()||'A',124,y+18,51,ink,'center',750,82);
   label(role,210,y-12,34,muted);label(clean,210,y+45,43,ink,'left',750,490);label(code,1010,y+16,38,ink,'right',600,290)
  }
- person(674,'Sender',r.senderName,r.sender);person(844,'Receiver',r.receiverName,r.receiver);
+ person(674,r.kind==='credit'?'Deposit via':'Sender',r.senderName,r.sender);person(844,'Receiver',r.receiverName,r.receiver);
  rect(68,945,944,2,'#ddcfb6');
  label('Date & time',68,1024,35,muted);label(stamp,1010,1024,36,ink,'right',600,655);
  label('TID',68,1150,38,muted);label(r.tid,1010,1150,48,ink,'right',750,780);
  rect(0,1233,1080,117,'#f7eacb');label('www.aftopups.com',540,1307,38,ink,'center',700);
- canvas.setAttribute('aria-label',['Transfer successful',money,r.senderName,r.sender,r.receiverName,r.receiver,stamp,r.tid].join(' · '));
+ canvas.setAttribute('aria-label',[r.kind==='credit'?'Wallet credited':'Transfer successful',money,r.senderName,r.sender,r.receiverName,r.receiver,stamp,r.tid].join(' · '));
  Q('afReceiptSave').onclick=()=>{const link=document.createElement('a');link.download='AF-Wallet-'+r.tid+'.png';link.href=canvas.toDataURL('image/png');document.body.append(link);link.click();link.remove()};
  if(!d.open)d.showModal();d.scrollTop=0;
 }
-async function afReceiptById(id){
+async function afReceiptById(id,credit=false){
  const uid=afCurrentUser?.id;
- try{const {data,error}=await supabaseClient.rpc('afw_send',{op:'receipt',arg:{id}});
+ try{const {data,error}=await supabaseClient.rpc('afw_send',{op:credit?'credit_receipt':'receipt',arg:{id}});
  if(!uid||uid!==afCurrentUser?.id)return;
  if(error||!data?.receipt?.tid)throw error;
  afReceipt(data.receipt)
@@ -2479,7 +2479,7 @@ async function afOpenSend(){
  if(error)throw error;
  Q('afSender').textContent=code+' · Available '+awMoney(data.balance);
  log.textContent=data.history.length?'':'No transfers yet.';
- for(const r of data.history){const row=document.createElement('p');row.textContent=(r.amount<0?'Sent ':'Received ')+awMoney(Math.abs(r.amount))+' · '+(r.code||'Closed account')+' · '+new Date(r.created).toLocaleString();const view=document.createElement('button');view.type='button';view.textContent='Receipt';view.onclick=()=>afReceiptById(r.id);row.append(' ',view);log.append(row)}
+ for(const r of data.history){const row=document.createElement('p');row.textContent=(r.amount<0?'Sent ':'Received ')+awMoney(Math.abs(r.amount))+' · '+(r.code||'Closed account')+' · '+new Date(r.created).toLocaleString()+(r.tid?' · TID '+r.tid:'');const view=document.createElement('button');view.type='button';view.textContent='Receipt';view.onclick=()=>afReceiptById(r.id);row.append(' ',view);log.append(row)}
  }catch{if(active())log.textContent='History unavailable. Reopen to retry.'}
  }
  history();
@@ -2497,7 +2497,7 @@ async function afOpenSend(){
  draft={...arg,request:crypto.randomUUID()};review.textContent='Send '+awMoney(data.amount)+' to '+data.code+'? Check the account number carefully. This transfer is final.';
  review.hidden=edit.hidden=false;next.textContent='Confirm & send';info.textContent='';
  }else{
- info.textContent='Sent '+awMoney(arg.amount)+' to '+arg.account+'.';next.hidden=true;review.hidden=true;edit.textContent='New transfer';edit.onclick=()=>{reset();to.value=val.value='';next.hidden=false;edit.textContent='Edit';edit.onclick=reset};afWalletSync();history();
+ info.textContent='Sent '+awMoney(arg.amount)+' to '+arg.account+'. TID '+data.receipt.tid;next.hidden=true;review.hidden=true;edit.textContent='New transfer';edit.onclick=()=>{reset();to.value=val.value='';next.hidden=false;edit.textContent='Edit';edit.onclick=reset};afWalletSync();history();
  try{if(data.receipt)afReceipt(data.receipt);else afReceiptById(data.id)}catch{info.textContent+=' Open receipt in Recent transfers.'}
  }
  }catch(e){info.textContent=e.code==='P0001'?e.message:send?'Result unclear. Check Recent transfers before starting another payment. Retry uses the same reference.':'Could not check recipient. Please retry.';if(send)history()}
@@ -2543,11 +2543,11 @@ async function afDashboard(offset=0){
    const row=document.createElement('div'),name=document.createElement('span'),amt=document.createElement('b'),time=document.createElement('small');
    const posted=r.state==='posted';
    name.textContent=[r.reason==='released'?'Order reversal':r.reason,r.detail].filter(Boolean).join(' · ');
-   time.textContent=new Date(r.dt).toLocaleString()+(posted?'':' · '+r.state);
+   time.textContent=new Date(r.dt).toLocaleString()+(posted?'':' · '+r.state)+(r.wallet_tid?' · TID '+r.wallet_tid:'');
    amt.textContent=(posted?(r.amount<0?'−':'+'):'')+awMoney(Math.abs(r.amount));
    if(posted&&r.amount>0)amt.className='credit';
    name.append(time);row.append(name,amt);history.append(row);
-   if(r.ref&&/^(Sent to|Received from) /.test(r.reason)){const view=document.createElement('button');view.type='button';view.textContent='Receipt';view.onclick=()=>afReceiptById(r.ref);name.append(view)}
+   if(r.ref&&r.wallet_tid){const view=document.createElement('button');view.type='button';view.textContent='Receipt';view.onclick=()=>afReceiptById(r.ref,['deposit','local deposit'].includes(r.reason));name.append(view)}
   }
   if(!data.history.length)history.textContent='No transactions yet.';
   Q('afPages').hidden=!offset&&data.history.length<=50;

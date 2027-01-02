@@ -2095,6 +2095,12 @@ async function afwAdmin(op='admin',arg={}){
  el('awSave').onclick=()=>afwAdmin('save',{wallet:el('awLive').checked,crypto:el('acLive').checked,Bybit:el('awBy').value.trim(),Binance:el('awBin').value.trim()});
  const localBox=document.createElement('section');box.prepend(localBox);
  const stats=document.createElement('section');box.prepend(stats);
+ const walletNotice=document.createElement('div');walletNotice.role='status';walletNotice.style.cssText='overflow-wrap:anywhere;color:var(--green);font-weight:bold';box.prepend(walletNotice);
+ async function creditNumber(id){
+  const {data}=await supabaseClient.rpc('afw_local',{op:'credit_tid',arg:{id}});
+  if(data?.tid&&box.isConnected){walletNotice.textContent='Wallet credited · AF TID '+data.tid;walletNotice.scrollIntoView({block:'center'})}
+ }
+ if(op==='approve')creditNumber(arg.id);
  async function report(){
  const {data,error}=await supabaseClient.rpc('afw_local',{op:'report',arg:{}});
  if(!box.isConnected||!access.admin)return;
@@ -2117,12 +2123,37 @@ async function afwAdmin(op='admin',arg={}){
   }
   const name=make(root,'span','wfName',r.display_name||'Customer');make(name,'small','',r.code);make(root,'strong','wfAmt',cash(r.balance))
  }
- function line(root,r){return make(root,'div','wfLog',[new Date(r.dt).toLocaleString(),r.state&&r.state!=='posted'?r.state:'',cash(r.amount),r.reason,r.detail,r.provider,r.order_number,r.tid&&'TID '+r.tid].filter(Boolean).join(' · '))}
+ function line(root,r){return make(root,'div','wfLog',[new Date(r.dt).toLocaleString(),r.state&&r.state!=='posted'?r.state:'',cash(r.amount),r.reason,r.detail,r.provider,r.order_number,r.wallet_tid&&'AF TID '+r.wallet_tid,r.tid&&'Provider ref '+r.tid].filter(Boolean).join(' · '))}
  async function show(r,origin){
   detail.hidden=false;detail.replaceChildren();
   const head=make(detail,'div','wfTop');make(head,'strong','','Customer details');act(head,'Back to list',()=>{detail.hidden=true;detail.replaceChildren();origin.focus()});
   person(make(detail,'div','wfPerson'),r);
   metrics(detail,[['Deposits',cash(r.deposits)],['Net spending',cash(r.spent)],['Sent',cash(r.sent)],['Received',cash(r.received)],['Reversed',cash(r.reversals)],['Available',cash(r.balance)]]);
+  if(data.my_code&&data.my_code!==r.code){
+   const pay=make(detail,'details','wfGroup');make(pay,'summary','','Send from my AF Wallet');
+   make(pay,'small','',data.my_code+' · Available '+cash(data.my_balance));
+   const amount=make(pay,'input','');amount.inputMode='decimal';amount.placeholder='Amount (PKR)';
+   const status=make(pay,'div','wfLog');status.role='status';
+   const send=act(pay,'Check receiver',async()=>{
+    if(send.disabled||!access.admin)return;
+    const value=amount.value.trim();if(!/^\d{1,10}(\.\d{1,2})?$/.test(value)||+value<=0){status.textContent='Enter a positive amount.';return}
+    const args={from:data.my_code,account:r.code,amount:value,request:crypto.randomUUID()};
+    send.disabled=amount.disabled=true;let started=false;
+    try{
+     const preview=await supabaseClient.rpc('afw_send',{op:'preview',arg:args});
+     if(preview.error)throw preview.error;
+     if(!pay.isConnected||preview.data.code!==r.code||!await confirm('Send '+cash(value)+' from your own wallet '+data.my_code+' to '+preview.data.name+' ('+r.code+')? This transfer is final.'))return;
+     if(!pay.isConnected||!access.admin)return;
+     started=true;status.textContent='Sending…';
+     const result=await supabaseClient.rpc('afw_send',{op:'send',arg:args});
+     if(result.error)throw result.error;
+     const receipt=result.data.receipt;
+     walletNotice.textContent='Sent '+cash(receipt.amount)+' to '+receipt.receiver+' · TID '+receipt.tid;
+     status.textContent=walletNotice.textContent;walletNotice.scrollIntoView({block:'center'});await report()
+    }catch(err){status.textContent=started?'Check customer transfers before sending again. '+(err.code==='P0001'?err.message:''):err.message||'Could not check receiver.'}
+    finally{if(!started)send.disabled=amount.disabled=false}
+   })
+  }
   const settings=make(detail,'div','wfSettings','Loading settings…');
   make(detail,'h3','','Wallet history');const log=make(detail,'div','wfList');
   async function page(offset){
@@ -2161,11 +2192,11 @@ async function afwAdmin(op='admin',arg={}){
   const d=make(stats,'details','wfGroup');d.open=open;const summary=make(d,'summary','',title+' ('+rows.length+')');
   const list=make(d,'div','wfList');for(const r of rows)render(list,r);
   if(!rows.length)make(list,'small','','No records yet.');
-  return q=>{let count=0;for(const el of list.children){el.hidden=!!q&&!el.textContent.toLowerCase().includes(q);if(!el.hidden&&rows.length)count++}summary.textContent=title+' ('+count+')';if(q)d.open=count>0;else d.open=open;list.scrollTop=0}
+  return q=>{let count=0;for(const el of list.children){el.hidden=!!q&&!el.textContent.toLowerCase().includes(q)&&el.dataset.legacy!==q;if(!el.hidden&&rows.length)count++}summary.textContent=title+' ('+count+')';if(q)d.open=count>0;else d.open=open;list.scrollTop=0}
  }
  const filters=[
  group('Customers',people,(list,r)=>{const b=make(list,'button','wfPerson');b.type='button';person(b,r);b.onclick=()=>show(r,b)},true),
- group('Customer transfers',transfers,(list,t)=>make(list,'div','wfLog',[new Date(t.created).toLocaleString(),(names.get(t.sender)||'Former customer')+' → '+(names.get(t.recipient)||'Former customer'),cash(t.amount),'TID '+(t.tid||'—')].join(' · '))),
+ group('Customer transfers',transfers,(list,t)=>{const item=make(list,'div','wfLog',[new Date(t.created).toLocaleString(),(names.get(t.sender)||'Former customer')+' → '+(names.get(t.recipient)||'Former customer'),cash(t.amount),'TID '+(t.tid||'—')].join(' · '));item.dataset.legacy=t.legacy||''}),
  group('Latest transactions · up to 100',data.activity,(list,r)=>line(list,{...r,detail:names.get(r.uid)||r.code}))];
  filter.oninput=()=>filters.forEach(fn=>fn(filter.value.toLowerCase().trim()));
 
@@ -2176,7 +2207,7 @@ async function afwAdmin(op='admin',arg={}){
  if(!box.isConnected||!access.admin)return;
  if(error){alert(error.code==='23505'?'Duplicate transaction or screenshot':error.message);return}
  localBox.replaceChildren();const title=document.createElement('h3');title.textContent='AF Wallet · Local deposits ('+rows.length+')';localBox.append(title);
- if(action!=='list'){const msg=document.createElement('p');msg.role='status';msg.style.color='var(--green)';msg.textContent=action==='approve'?'Approved · Wallet credited successfully.':'Deposit rejected.';localBox.append(msg)}
+ if(action!=='list'){const msg=document.createElement('p');msg.role='status';msg.style.color='var(--green)';msg.textContent=action==='approve'?'Approved · Wallet credited successfully.':'Deposit rejected.';localBox.append(msg);if(action==='approve')creditNumber(arg.id)}
  for(const row of rows){
  const card=document.createElement('article');localBox.append(card);
  card.innerHTML='<header><b></b><strong></strong></header><small></small><p></p><button type="button">View proof</button> <button type="button">Verify & credit</button> <button type="button" class="awReject">Reject</button><a target="_blank" rel="noopener noreferrer" hidden></a><section hidden><label>Transaction ID (optional)<input autocomplete="off" maxlength="100" placeholder="Transaction ID"></label><label>Amount received (PKR)<input inputmode="decimal" placeholder="Exact amount"></label><label><input type="checkbox"> I checked the payment in the receiving account and matched the proof.</label><button type="button" class="awConfirm">Confirm credit</button></section><div role="status"></div>';
