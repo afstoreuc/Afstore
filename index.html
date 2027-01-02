@@ -2404,7 +2404,10 @@ function afMountCode(code){
  }
  if(!code&&Q('afTransfer')?.open)Q('afTransfer').close();
 }
+const afReceiptLogo=new Image();
+afReceiptLogo.src='/af-media/af-logo-dark.webp?v=logo2';
 function afReceipt(r){
+ if(!r.tid){afReceiptById(r.id);return}
  const d=Q('afReceiptPopup'),canvas=Q('afReceiptPaper'),ctx=canvas.getContext('2d');
  const stamp=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true})+' PKT';
  const money=awMoney(Number(r.amount)),ink='#241d12',gold='#ffd062',muted='#716654';
@@ -2414,7 +2417,11 @@ function afReceipt(r){
  }
  function dot(x,y,rad,color){ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
  rect(0,0,1080,1350,'#fffcf4');rect(0,0,1080,146,'#1a1814');rect(0,146,1080,6,gold);
- label('AF TOP-UPS',65,94,55,gold,'left',850);label('AF Wallet',1010,91,39,'#fff','right');
+ const save=Q('afReceiptSave');save.disabled=true;
+ const drawBrand=()=>{ctx.drawImage(afReceiptLogo,52,5,136,136);save.disabled=false};
+ if(afReceiptLogo.complete&&afReceiptLogo.naturalWidth)drawBrand();
+ else {afReceiptLogo.onload=drawBrand;afReceiptLogo.onerror=()=>{save.disabled=false};afReceiptLogo.src='/af-media/af-logo-dark.webp?v=logo2'}label('AF Wallet',1010,91,39,'#fff','right');
+ ctx.save();ctx.translate(540,696);ctx.rotate(-Math.PI/6);label('AF TOP-UPS',0,40,145,'rgba(132,87,10,0.13)','center',900,1100);ctx.restore();
  dot(540,257,67,'#dff5e9');dot(540,257,53,'#087b51');
  ctx.beginPath();ctx.moveTo(513,257);ctx.lineTo(533,277);ctx.lineTo(569,236);ctx.strokeStyle='#ffffff';ctx.lineWidth=11;ctx.lineCap='round';ctx.stroke();
  label('Transfer successful',540,389,48,'#086a47','center',700);
@@ -2428,17 +2435,17 @@ function afReceipt(r){
  person(674,'Sender',r.senderName,r.sender);person(844,'Receiver',r.receiverName,r.receiver);
  rect(68,945,944,2,'#ddcfb6');
  label('Date & time',68,1024,35,muted);label(stamp,1010,1024,36,ink,'right',600,655);
- label('Transfer ID',68,1109,35,muted);label(r.id,68,1171,39,ink,'left',600,940);
+ label('TID',68,1150,38,muted);label(r.tid,1010,1150,48,ink,'right',750,780);
  rect(0,1233,1080,117,'#f7eacb');label('www.aftopups.com',540,1307,38,ink,'center',700);
- canvas.setAttribute('aria-label',['Transfer successful',money,r.senderName,r.sender,r.receiverName,r.receiver,stamp,r.id].join(' · '));
- Q('afReceiptSave').onclick=()=>{const link=document.createElement('a');link.download='AF-Wallet-'+r.id+'.png';link.href=canvas.toDataURL('image/png');document.body.append(link);link.click();link.remove()};
+ canvas.setAttribute('aria-label',['Transfer successful',money,r.senderName,r.sender,r.receiverName,r.receiver,stamp,r.tid].join(' · '));
+ Q('afReceiptSave').onclick=()=>{const link=document.createElement('a');link.download='AF-Wallet-'+r.tid+'.png';link.href=canvas.toDataURL('image/png');document.body.append(link);link.click();link.remove()};
  if(!d.open)d.showModal();d.scrollTop=0;
 }
 async function afReceiptById(id){
  const uid=afCurrentUser?.id;
  try{const {data,error}=await supabaseClient.rpc('afw_send',{op:'receipt',arg:{id}});
  if(!uid||uid!==afCurrentUser?.id)return;
- if(error||!data?.receipt)throw error;
+ if(error||!data?.receipt?.tid)throw error;
  afReceipt(data.receipt)
  }catch{if(uid===afCurrentUser?.id)alert('Receipt unavailable. Please retry from transaction history.')}
 }

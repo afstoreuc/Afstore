@@ -2165,7 +2165,7 @@ async function afwAdmin(op='admin',arg={}){
  }
  const filters=[
  group('Customers',people,(list,r)=>{const b=make(list,'button','wfPerson');b.type='button';person(b,r);b.onclick=()=>show(r,b)},true),
- group('Customer transfers',transfers,(list,t)=>make(list,'div','wfLog',[new Date(t.created).toLocaleString(),(names.get(t.sender)||'Former customer')+' → '+(names.get(t.recipient)||'Former customer'),cash(t.amount),t.id].join(' · '))),
+ group('Customer transfers',transfers,(list,t)=>make(list,'div','wfLog',[new Date(t.created).toLocaleString(),(names.get(t.sender)||'Former customer')+' → '+(names.get(t.recipient)||'Former customer'),cash(t.amount),'TID '+(t.tid||'—')].join(' · '))),
  group('Latest transactions · up to 100',data.activity,(list,r)=>line(list,{...r,detail:names.get(r.uid)||r.code}))];
  filter.oninput=()=>filters.forEach(fn=>fn(filter.value.toLowerCase().trim()));
 
