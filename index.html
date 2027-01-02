@@ -2743,7 +2743,7 @@ function awRender(){
  const pk=awMode==='localFund',adding=pk||awMode==='fund',wallet=!!awCfg.wallet,crypto=!!awBrand,coin=['usdt','fund'].includes(awMode),fund=awMode==='fund',balance=Number(awCfg.balance||0),total=cartGrandTotal(),take=awMode==='wallet'?Math.min(balance,total):0;
  Q('aw').hidden=!manual||!(wallet||crypto);Q('awD').hidden=awForeign;Q('awW').hidden=awForeign||!wallet;Q('awRegion').hidden=!awForeign;Q('awU').hidden=!crypto;
  for(const [id,v] of [['awD','direct'],['awW','wallet'],['awU','usdt']])Q(id).setAttribute('aria-pressed',String(v===(adding?'wallet':awMode)));
- Q('awBalance').hidden=!wallet;
+ Q('awBalance').hidden=!wallet||awMode==='direct';
  Q('afDebit').hidden=!wallet||adding;
  Q('afDeduct').textContent=awMoney(take);
  Q('afRemain').textContent=awMoney(balance-take);
