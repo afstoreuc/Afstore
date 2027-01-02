@@ -1774,7 +1774,10 @@ const afNoticeIcons={
 };
 function afNoticeSvg(tone){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(afNoticeIcons[tone]||afNoticeIcons.announcement)+'</svg>'}
 function afNoticeElement(tag,cls,txt){const node=document.createElement(tag);if(cls)node.className=cls;if(txt!=null)node.textContent=txt;return node}
-function afNoticeStatus(s){
+function afFullWalletOrder(o){return o?.payment_method==='AF Wallet'}
+function afCanShowOrderReceipt(o){return o?.status==='delivered'||(o?.status==='approved'&&!afFullWalletOrder(o))}
+function afNoticeStatus(s,o){
+ if(afFullWalletOrder(o)&&s==='approved')return urdu?'Top-Up Process Ho Raha Hai':'Top-Up Processing';
  const en={pending:'Order Received',approved:'Payment Approved',delivered:'Top-Up Delivered',rejected:'Order Rejected'};
  const ur={pending:'Order Mil Gaya',approved:'Payment Approve Ho Gayi',delivered:'Top-Up Deliver Ho Gaya',rejected:'Order Reject Ho Gaya'};
  return (urdu?ur:en)[s]||(urdu?'Order Update':'Order Update');
@@ -1782,7 +1785,7 @@ function afNoticeStatus(s){
 function afOrderNoticeMessage(o){
  if(o.status==='rejected')return (urdu?'Wajah: ':'Reason: ')+(o.rejection_reason||(urdu?'Support se rabta karein.':'Please contact AF TOP-UPS support.'));
  if(o.status==='delivered')return urdu?'Aapka top-up successfully deliver ho gaya. Shukriya!':'Your top-up has been delivered successfully. Thank you!';
- if(o.status==='approved')return urdu?'Payment approve ho gayi. Order process ho raha hai.':'Your order is being processed.';
+ if(o.status==='approved')return afFullWalletOrder(o)?(urdu?'AF Wallet se raqam cut ho gayi. Top-up process ho raha hai.':'Your wallet was charged. Your top-up is processing.'):(urdu?'Payment approve ho gayi. Order process ho raha hai.':'Your order is being processed.');
  return urdu?'Payment verification ka intezar hai.':'Your order is awaiting payment verification.';
 }
 function afPublicNoticeEntries(){
@@ -1818,7 +1821,7 @@ async function afRefreshTransfers(popup=false){
  }catch{}
 }
 function afNoticeEntries(){
- const personal=privateOrderOwner&&privateOrderOwner===afCurrentUser?.id?privateOrderRows.map(o=>({category:'order',title:afNoticeStatus(o.status),message:o.order_number+' · '+afOrderNoticeMessage(o),created_at:o.updated_at||o.created_at,order:o,readKey:orderNoticeKey(o)})):[];
+ const personal=privateOrderOwner&&privateOrderOwner===afCurrentUser?.id?privateOrderRows.map(o=>({category:'order',title:afNoticeStatus(o.status,o),message:o.order_number+' · '+afOrderNoticeMessage(o),created_at:o.updated_at||o.created_at,order:o,readKey:orderNoticeKey(o)})):[];
  const wallet=afTransferOwner&&afTransferOwner===afCurrentUser?.id?afTransferNotices:[];
  return [...afPublicNoticeEntries(),...personal,...wallet].sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
 }
@@ -1857,8 +1860,9 @@ function afTrackNoticeOrder(o){
 function openOrderAlertNotifications(){const o=afActiveOrderNotice;if(o)afTrackNoticeOrder(o)}
 function showOrderAlert(o){
  const box=Q('afOrderAlert');if(!box.hidden||document.hidden||Q('updatesDialog').open||privateOrderOwner!==afCurrentUser?.id)return false;
- box.dataset.state=o.status;Q('afOrderAlertIcon').dataset.tone=o.status;Q('afOrderAlertIcon').innerHTML=afNoticeSvg(o.status);
- Q('afOrderAlertTitle').textContent=afNoticeStatus(o.status);
+ const tone=afFullWalletOrder(o)&&o.status==='approved'?'pending':o.status;
+ box.dataset.state=tone;Q('afOrderAlertIcon').dataset.tone=tone;Q('afOrderAlertIcon').innerHTML=afNoticeSvg(tone);
+ Q('afOrderAlertTitle').textContent=afNoticeStatus(o.status,o);
  const summary=o.status==='rejected'?(urdu?'Order details dekhein.':'View your order details.'):afOrderNoticeMessage(o);
  Q('afOrderAlertMessage').textContent=o.order_number+' · '+summary;
  Q('afNoticeViewOrder').textContent=urdu?'Order dekhein':'View order';box.hidden=false;
@@ -1869,7 +1873,7 @@ async function refreshDeviceOrderNotices(allowPopup=true){
  afRefreshTransfers(allowPopup);
  const req=++privateOrderRequest;
  try{
-  const {data,error}=await storeDB.from('orders').select('id,order_number,status,updated_at,created_at,rejection_reason,items').eq('user_id',uid).order('updated_at',{ascending:false}).limit(30);
+  const {data,error}=await storeDB.from('orders').select('id,order_number,status,updated_at,created_at,rejection_reason,items,payment_method').eq('user_id',uid).order('updated_at',{ascending:false}).limit(30);
   if(error||req!==privateOrderRequest||uid!==afCurrentUser?.id)return;
   privateOrderRows=data||[];noticeBadge();
   if(Q('updatesDialog').open)renderUpdates();
@@ -3271,7 +3275,7 @@ async function submitOrder(e){
     updateCart();
 
     if(afCurrentUser){if(member){if(!free){member.welcome=false;member.comment_bonus=false;}member.balance=Math.max(0,rewardCash()-creditUsed)}paintRates();loadExtras();if(Q('inviteBox').open)loadFriendLink()}
-    showSuccessModal(orderNo,orderItems);
+    showSuccessModal(orderNo,orderItems,method==='AF Wallet');
     if(free)Q('successModal').querySelector('.infoRow:last-child span').textContent='Reward Balance se order place ho gaya. Delivery ke baad receipt milegi.';
     document.getElementById('trackOrderInput').value=orderNo;
   }catch(err){
@@ -3380,9 +3384,9 @@ async function afVerifyPaymentScreenshot(screenshot,expectedTitle){
   }
 }
 
-function showSuccessModal(orderNo,items){
+function showSuccessModal(orderNo,items,wallet=false){
  refreshDeviceOrderNotices().catch(()=>{});
- Q('successModal').querySelector('.infoRow:last-child span').textContent='Payment approve hone par receipt yahin milegi. Order complete hone par final receipt dekhein.';
+ Q('successModal').querySelector('.infoRow:last-child span').textContent=wallet?'AF Wallet se payment ho gayi. Top-up process ho raha hai. Final delivery receipt order complete hone par milegi.':'Payment approve hone par receipt yahin milegi. Order complete hone par final receipt dekhein.';
  const info=purchaseInfo({items});
  document.querySelector('#successModal .successSub').textContent=info.game+' · '+info.summary;
   document.getElementById('successOrderNo').textContent=orderNo;
@@ -3432,6 +3436,7 @@ function purchaseInfo(o){
 
 function statusLabel(s,o){
  if(s==='delivered'&&o)return purchaseInfo(o).done;
+ if(afFullWalletOrder(o)&&(s==='approved'||s==='pending'))return s==='approved'?'TOP-UP PROCESSING':'ORDER RECEIVED';
   return s==='approved'?'PAYMENT APPROVED':s==='rejected'?'REJECTED':s==='delivered'?'TOP-UP DELIVERED':'PENDING PAYMENT';
 }
 function statusBadgeClass(s){
@@ -3444,14 +3449,16 @@ function fmtDate(v){
 function renderTrackResult(o){
   const info=purchaseInfo(o);
   const approved=o.status==='approved'||o.status==='delivered';
+  const wallet=afFullWalletOrder(o);
+  const receiptReady=afCanShowOrderReceipt(o);
   const delivered=o.status==='delivered';
   const rejected=o.status==='rejected';
   const timeline=`
     <div class="timelineNode done current"><span class="dot"></span>Order Received</div>
     <div class="timelineConnector ${approved?'done':''}"></div>
-    <div class="timelineNode ${approved?'done current':''}"><span class="dot"></span>Payment Approved</div>
+    <div class="timelineNode ${approved?'done current':''}"><span class="dot"></span>${wallet?"Top-Up Processing":"Payment Approved"}</div>
     <div class="timelineConnector ${delivered?'done':''}"></div>
-    <div class="timelineNode ${delivered?'done current':''}"><span class="dot"></span>${delivered?escapeHtml(info.done):"Completion"}</div>`;
+    <div class="timelineNode ${delivered?'done current':''}"><span class="dot"></span>${delivered?escapeHtml(info.done):wallet?"Top-Up Delivered":"Completion"}</div>`;
   const items=Array.isArray(o.items)?o.items:(typeof o.items==='string'?JSON.parse(o.items||'[]'):[]);
   const itemRows=items.map(i=>`<tr><td>${escapeHtml(i.label||i.name||'Item')} × ${escapeHtml(i.qty||1)}</td><td>${money(i.line_total||0)}</td></tr>`).join('');
   return `<div class="trackPanel">
@@ -3468,10 +3475,10 @@ function renderTrackResult(o){
     <div class="trackMeta">
       <div class="metaBox"><b>ORDER DATE</b><span>${fmtDate(o.created_at)}</span></div>
       <div class="metaBox"><b>TOTAL</b><span>${money(o.total)}</span></div>
-      ${o.approved_at?`<div class="metaBox"><b>PAYMENT APPROVED</b><span>${fmtDate(o.approved_at)}</span></div>`:''}
+      ${o.approved_at?`<div class="metaBox"><b>${wallet?"TOP-UP PROCESSING":"PAYMENT APPROVED"}</b><span>${fmtDate(o.approved_at)}</span></div>`:''}
       ${o.delivered_at?`<div class="metaBox"><b>${escapeHtml(info.done)}</b><span>${fmtDate(o.delivered_at)}</span></div>`:''}
     </div>
-    ${approved?`<div class="receiptActions"><button class="btn primary" onclick='afOpenTrackedReceipt(${escapeHtml(JSON.stringify(o.order_number))},false)'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='afOpenTrackedReceipt(${escapeHtml(JSON.stringify(o.order_number))},true)'>⬇ DOWNLOAD PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 Receipt isi Order Number par <b>Payment Approved</b> hone ke baad show hogi.</div>`}
+    ${receiptReady?`<div class="receiptActions"><button class="btn primary" onclick='afOpenTrackedReceipt(${escapeHtml(JSON.stringify(o.order_number))},false)'>🧾 VIEW RECEIPT</button><button class="btn secondary" onclick='afOpenTrackedReceipt(${escapeHtml(JSON.stringify(o.order_number))},true)'>⬇ DOWNLOAD PDF</button></div>`:`<div class="note" style="margin-top:14px">🧾 ${wallet?"Final delivery receipt isi Order Number par top-up deliver hone ke baad show hogi.":"Receipt isi Order Number par <b>Payment Approved</b> hone ke baad show hogi."}</div>`}
   </div>`;
 }
 function escapeHtml(v){
@@ -3512,14 +3519,14 @@ async function afOpenTrackedReceipt(orderNo,download){
  if(generation!==afTrackingGeneration||uid!==(afCurrentUser?.id||''))return;
  if(!['owner','public'].includes(access.access)||!access.order){afRenderTracking(access,orderNo,true);if(access.access==='denied')afStopTracking();return}
  const o=access.order;
- if(!Object.prototype.hasOwnProperty.call(o,'items')||!['approved','delivered'].includes(o.status)){toast('Receipt abhi available nahi hai.');return}
+ if(!Object.prototype.hasOwnProperty.call(o,'items')||!afCanShowOrderReceipt(o)){toast('Receipt abhi available nahi hai.');return}
  if(typeof o.items==='string'){try{o.items=JSON.parse(o.items)}catch(_){o.items=[]}}
  if(download)printReceipt(o);else openReceipt(o);
 }
 function renderPublicTrack(o){
   // Keep a status-only fallback during deployment; never invent receipt details.
   if(!Object.prototype.hasOwnProperty.call(o,'items')){
-    const label={pending:'Order Received',approved:'Payment Approved',delivered:'Top-Up Delivered',rejected:'Order Rejected'}[o.status]||'Order status unavailable';
+    const label=afFullWalletOrder(o)&&o.status==='approved'?'Top-Up Processing':({pending:'Order Received',approved:'Payment Approved',delivered:'Top-Up Delivered',rejected:'Order Rejected'}[o.status]||'Order status unavailable');
     return '<div class="afPublicTrack"><span class="afPublicTrackLabel">PUBLIC TRACKING</span><h3>'+escapeHtml(o.order_number)+'</h3><div class="afPublicTrackStatus">'+escapeHtml(label)+'</div></div>';
   }
   return '<div class="afPublicTrackingNotice"><span>🌐 PUBLIC TRACKING</span><small>'+(urdu?'Admin ne is order ki tracking aur receipt public ki hai.':'Order details and receipt shared by AF TOP-UPS.')+'</small></div>'+renderTrackResult(o);
@@ -3549,7 +3556,7 @@ function afRenderTracking(data,orderNo,showDenied){
     result.innerHTML=renderPublicTrack(o);
     // Update the open receipt if the shared order changes, but do not close it every poll.
     if(Q('receiptModal')?.classList.contains('open')&&Q('receiptNo').textContent===o.order_number){
-      if(!['approved','delivered'].includes(o.status)){closeReceipt();Q('receiptBody').textContent='';Q('receiptNo').textContent=''}
+      if(!afCanShowOrderReceipt(o)){closeReceipt();Q('receiptBody').textContent='';Q('receiptNo').textContent=''}
       else if(Object.prototype.hasOwnProperty.call(o,'items')&&!receiptPdfBusy&&Q('receiptBody').innerHTML!==receiptHtml(o))Q('receiptBody').innerHTML=receiptHtml(o);
     }
     return true;
@@ -3648,7 +3655,7 @@ function receiptHtml(o){
   </div>`;
 }
 function openReceipt(o){
-  if(!['approved','delivered'].includes(o.status)){toast('Payment approval pending');return}
+  if(!afCanShowOrderReceipt(o)){toast(afFullWalletOrder(o)?'Final receipt will be available after delivery.':'Payment approval pending');return}
   document.getElementById('receiptNo').textContent=o.order_number;
   document.getElementById('receiptBody').innerHTML=receiptHtml(o);
   document.getElementById('receiptModal').classList.add('open');
@@ -3693,7 +3700,7 @@ async function saveReceiptPDF(){
  try{const options=receiptImageOptions(),previous=options.onclone;options.onclone=doc=>{previous?.(doc);const wrap=doc.getElementById('receiptWrap');wrap.style.maxHeight='none';wrap.style.overflow='visible';wrap.scrollTop=0};const canvas=await html2canvas(poster,options);if(!canvas.width||!canvas.height)throw Error('Receipt unavailable');const blob=receiptPdfBlob(canvas),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='AF-TOP-UPS-Receipt-'+(document.getElementById('receiptNo').textContent||'AF').replace(/[^a-zA-Z0-9_-]/g,'-')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('PDF receipt ready');}catch(e){console.error(e);toast('PDF save nahi hui. Dobara try karein.')}finally{receiptPdfBusy=false;if(button)button.disabled=false}
 }
 function printReceipt(o){
- if(!['approved','delivered'].includes(o.status)){toast('Payment approval pending');return}
+ if(!afCanShowOrderReceipt(o)){toast(afFullWalletOrder(o)?'Final receipt will be available after delivery.':'Payment approval pending');return}
  openReceipt(o);setTimeout(()=>saveReceiptPDF(),250);
 }
 
@@ -3884,7 +3891,7 @@ function markReceiptSeen(orderId){try{localStorage.setItem(receiptSeenKey(orderI
 function maybeAutoShowDeliveredReceipt(orders){
   if(!afCurrentUser || afDeviceGuest() || !Array.isArray(orders) || !orders.length)return;
   const delivered=orders
-    .filter(o=>['approved','delivered'].includes(o.status) && o.id && !hasSeenReceipt(o.id+'_'+o.status))
+    .filter(o=>afCanShowOrderReceipt(o) && o.id && !hasSeenReceipt(o.id+'_'+o.status))
     .sort((a,b)=>new Date(b.delivered_at||b.created_at||0)-new Date(a.delivered_at||a.created_at||0));
   if(!delivered.length)return;
   const order=delivered[0];
@@ -4256,11 +4263,11 @@ async function loadMyOrders(append=false){
  const d=document.createElement('div'),info=purchaseInfo(o),status=String(o.status||'pending').trim().toLowerCase();
  d.className='afAccountItem';d.dataset.status=status;d.dataset.order=o.id;
  const top=document.createElement('div'),h=document.createElement('b'),badge=document.createElement('span'),item=document.createElement('div'),st=document.createElement('small');
- top.className='afOrderHead';h.textContent=o.order_number;badge.textContent=status;top.append(h,badge);
+ top.className='afOrderHead';h.textContent=o.order_number;badge.textContent=afFullWalletOrder(o)&&status==='approved'?'Top-Up Processing':status;top.append(h,badge);
  item.textContent=info.game+' · '+info.summary;
  st.textContent=awMoney(Number(o.total||0))+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');
  d.append(top,item,st);
- addOrderTools(d,o);if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.className='afReason';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF TOP-UPS support.');d.appendChild(reason)}box.appendChild(d)});
+ addOrderTools(d,o);if(afCanShowOrderReceipt(o)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.className='afReason';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF TOP-UPS support.');d.appendChild(reason)}box.appendChild(d)});
  afFilterOrders(afHistoryFilter);
  if(!append)maybeAutoShowDeliveredReceipt(data)
 }
