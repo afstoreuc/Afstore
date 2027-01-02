@@ -730,7 +730,7 @@ function opMenu(){
  const groups=[
  ['Owner',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7l5 4 4-7 4 7 5-4-2 12H5z M5 21h14'/></svg>",['Overview','Reports','Suppliers','Costs','Games','Game Packages','Order Fields','Founder Profile','Design','Homepage Slider Settings','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity']],
  ['Reseller',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 9l2-6h14l2 6v3H3z M5 12v9h14v-9 M9 21v-6h6v6'/></svg>",['Resellers','Reseller Deposit Plans','Promo Codes','Promotion Poster']],
- ['Customer',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0 1 16 0v2z'/></svg>",['Orders','Customers','Invites & Rewards','Payments','Special Offer Banner','AI Chats','Customer Messages','Refunds','Reviews','Email Delivery','Website Notifications']]
+ ['Customer',"<svg aria-hidden='true' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='7' r='4'/><path d='M4 21v-2a8 8 0 0 1 16 0v2z'/></svg>",['Orders','Customers','Invites & Rewards','AF Wallet','Payments','Special Offer Banner','AI Chats','Customer Messages','Refunds','Reviews','Email Delivery','Website Notifications']]
  ];
  const allowed=t=>access.admin||t==='Security'||(['Overview','Reports'].includes(t)&&access.report);
  const makeNav=(compact)=>groups.map(([name,icon,items])=>{
@@ -756,7 +756,7 @@ function opMenu(){
 }
 function afUpdateConnection(){const el=$a('afConnection');if(el){el.textContent=navigator.onLine?'Online':'Offline';el.classList.toggle('offline',!navigator.onLine)}}
 window.addEventListener('online',afUpdateConnection);window.addEventListener('offline',afUpdateConnection);
-const afSearchSections=['Overview','Orders','AI Chats','Customers','Resellers','Refunds','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Founder Profile','Reseller Deposit Plans','Promo Codes','Promotion Poster','Payments','Design','Homepage Slider Settings','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
+const afSearchSections=['Overview','Orders','AI Chats','Customers','Resellers','Refunds','Reviews','Reports','Email Delivery','Games','Game Packages','Order Fields','Founder Profile','Reseller Deposit Plans','Promo Codes','Promotion Poster','AF Wallet','Payments','Design','Homepage Slider Settings','Special Offer Banner','Website Notifications','Customer Messages','Invites & Rewards','Suppliers','Costs','Admin Panel Settings','Security','Staff Access','Data Backup','Admin Activity'];
 function afOpenGlobalSearch(){if(!access.admin)return;closeAdminMenu();closeAlerts();const shade=$a('afGlobalShade'),input=$a('afGlobalInput');shade.hidden=false;input.value='';afRenderGlobalSearch();setTimeout(()=>input.focus(),30);if(!afOrdersReady&&!afOrdersLoading)loadOrders().then(()=>{if(!shade.hidden)afRenderGlobalSearch()}).catch(()=>{});}
 function afCloseGlobalSearch(){const shade=$a('afGlobalShade');if(shade)shade.hidden=true;}
 function afRenderGlobalSearch(){
@@ -861,6 +861,7 @@ async function opsTab(t,focusId=""){
  try{
  if(t==='Overview'||t==='Reports'){await showReport(t);if(t==='Overview'&&panelKey===t&&access.admin){const royal=document.createElement('section');royal.innerHTML="<div class=\"afRoyalHero\"><div><strong>AF TOP-UPS</strong><small>Admin Dashboard · Manage your business</small></div></div><div class=\"afRoyalServices\" aria-label=\"Website services\"></div>";pl().prepend(royal);afRoyalFillServices(royal,supabaseClient)}return}
  if(t==='Refunds'){await showRefunds();return}
+ if(t==='AF Wallet'){if(!access.admin)return;pl().replaceChildren();await afwAdmin();return}
  if(t==='Invites & Rewards')return showFriendReport(focusId);
  if(t==='Customers'){await refreshDirectory();if(panelKey===t)drawPeople();return}
  if(t==='AI Chats')return await showAiChats();
@@ -2036,9 +2037,11 @@ async function showCollection(t){
  if(t==='Payments'){await afShowCheckoutPaymentControls();await afwAdmin()}
 }
 async function afwAdmin(op='admin',arg={}){
- if(!access.admin||panelKey!=='Payments')return;
+ if(!access.admin||!['Payments','AF Wallet'].includes(panelKey))return;
+ const origin=panelKey;
  const {data:c,error}=await supabaseClient.rpc('afw_api',{op,arg});
- if(!access.admin||panelKey!=='Payments')return;
+ if(!access.admin||!['Payments','AF Wallet'].includes(panelKey))return;
+ if(origin!==panelKey)return;
  if(error){alert(error.message);return}
  document.getElementById('afwAdminBox')?.remove();
  const box=document.createElement('div');box.className='box';box.id='afwAdminBox';pl().prepend(box);
@@ -2047,18 +2050,42 @@ async function afwAdmin(op='admin',arg={}){
  el('awLive').checked=c.wallet;el('acLive').checked=c.crypto;el('awBy').value=c.providers.Bybit;el('awBin').value=c.providers.Binance;
  function paint(rates){el('afwMarket').textContent=['Bybit','Binance'].map(k=>k+' P2P · '+(rates?.[k]?'Rs. '+Number(rates[k].rate).toFixed(2)+' · '+new Date(rates[k].observed).toLocaleTimeString():'Unavailable')).join(' | ')}
  paint(c.rates);
- const timer=setInterval(async()=>{if(!box.isConnected||panelKey!=='Payments'||!access.admin){clearInterval(timer);return}const r=await supabaseClient.rpc('afw_api',{op:'rates'});paint(r.data)},60000);
+ const timer=setInterval(async()=>{if(!box.isConnected||!['Payments','AF Wallet'].includes(panelKey)||!access.admin){clearInterval(timer);return}const r=await supabaseClient.rpc('afw_api',{op:'rates'});paint(r.data)},60000);
  el('awRefresh').onclick=()=>afwAdmin();
  el('awSave').onclick=()=>afwAdmin('save',{wallet:el('awLive').checked,crypto:el('acLive').checked,Bybit:el('awBy').value.trim(),Binance:el('awBin').value.trim()});
  const localBox=document.createElement('section');box.prepend(localBox);
+ const stats=document.createElement('section');box.prepend(stats);
+ async function report(){
+ const {data,error}=await supabaseClient.rpc('afw_local',{op:'report',arg:{}});
+ if(!box.isConnected||!access.admin)return;
+ stats.replaceChildren();
+ if(error){stats.textContent='Wallet history unavailable. Refresh to retry.';return}
+ const cash=x=>'Rs. '+Number(x).toLocaleString('en-PK',{maximumFractionDigits:2});
+ const heading=document.createElement('h2');heading.textContent='AF Wallet · '+cash(data.balances.reduce((v,r)=>v+Number(r.balance),0))+' total balance';stats.append(heading);
+ const filter=document.createElement('input');filter.type='search';filter.placeholder='Search name, user ID, order or TID';filter.style.width='100%';stats.append(filter);
+ function group(title,rows,format){
+ const d=document.createElement('details'),h=document.createElement('summary');d.append(h);stats.append(d);
+ h.style.cssText='cursor:pointer;padding:12px 0;font-weight:bold';h.textContent=title+' ('+rows.length+')';
+ const list=document.createElement('div');list.style.cssText='max-height:320px;overflow:auto';d.append(list);
+ for(const row of rows){const p=document.createElement('p');p.style.cssText='overflow-wrap:anywhere;border-bottom:1px solid #9995;padding:8px 0';p.textContent=format(row);list.append(p)}
+ if(!rows.length)list.textContent='No wallet transactions yet.';
+ }
+ const user=r=>(r.display_name||'Customer')+' · '+r.uid;
+ group('Customer balances',data.balances,r=>cash(r.balance)+' · '+user(r));
+ group('Latest transactions · up to 100',data.activity,r=>[new Date(r.dt).toLocaleString(),cash(r.amount),r.reason,r.provider,r.order_number,r.tid&&'TID '+r.tid,user(r)].filter(Boolean).join(' · '));
+ filter.oninput=()=>{const q=filter.value.toLowerCase().trim();stats.querySelectorAll('details').forEach(d=>{if(q)d.open=true;d.querySelectorAll('p').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(q))})};
+ }
+ await report();
  async function localQueue(action='list',arg={}){
  const {data:rows,error}=await supabaseClient.rpc('afw_local',{op:action,arg});
  if(!box.isConnected||!access.admin)return;
  if(error){alert(error.code==='23505'?'Duplicate transaction or screenshot':error.message);return}
  localBox.replaceChildren();const title=document.createElement('h3');title.textContent='AF Wallet · Local deposits ('+rows.length+')';localBox.append(title);
  for(const row of rows){
- const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=row.provider+' · '+row.dest+' · Rs. '+row.amount+' · '+new Date(row.created).toLocaleString();localBox.append(line);
- const proof=document.createElement('button');proof.type='button';proof.textContent='View proof';localBox.append(proof);
+ const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=(row.display_name||'Customer')+' · '+row.uid+' · '+row.provider+' · '+row.dest+' · Rs. '+row.amount+' · '+new Date(row.created).toLocaleString();localBox.append(line);
+ const proof=document.createElement('button');proof.type='button';const keypad=row.provider==='JazzCash Till ID'&&row.proof?.startsWith('keypad:');
+ if(keypad)line.textContent+=' · Keypad TID '+row.tid;
+ proof.hidden=keypad;proof.textContent='View proof';localBox.append(proof);
  const link=document.createElement('a');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;localBox.append(link);
  proof.onclick=async()=>{
  const {data,error}=await supabaseClient.storage.from('Screenshot').createSignedUrl(row.proof,300);
@@ -2070,19 +2097,19 @@ async function afwAdmin(op='admin',arg={}){
  b.onclick=async()=>{
  const params={id:row.id};
  if(act==='approve'){
- if(link.hidden){alert('Check the screenshot and the receiving account first.');return}
- params.tid=window.prompt('Enter full TID from the receiving account. Check it matches the screenshot.');if(!params.tid)return;
+ if(!keypad&&link.hidden){alert('Check the screenshot and the receiving account first.');return}
+ params.tid=window.prompt(keypad?'Enter full TID from your JazzCash Business receipt':'Enter full TID from the receiving account. Check it matches the screenshot.');if(!params.tid)return;
  params.amount=window.prompt('Enter exact PKR received');if(!params.amount)return;
  if(!window.confirm('Credit Rs. '+row.amount+' to this wallet after verifying receipt?'))return
  }else if(!window.confirm('Reject this wallet deposit?'))return;
- b.disabled=true;try{await localQueue(act,params)}finally{b.disabled=false}
+ b.disabled=true;try{await localQueue(act,params);await report()}finally{b.disabled=false}
  }
  }
  }
  }
  await localQueue();
  for(const r of c.queue||[]){
- const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=[r.provider,'UID '+r.dest,r.units+' USDT','Rate '+(r.rate||'legacy'),'Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
+ const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=[r.uid,r.provider,'UID '+r.dest,r.units+' USDT','Rate '+(r.rate||'legacy'),'Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
  for(const op of ['approve','reject']){const b=document.createElement('button');b.type='button';b.textContent=op==='approve'?'Verify & credit':'Reject';b.onclick=()=>{
  if(op==='reject'){if(window.confirm('Reject this deposit?'))afwAdmin(op,{id:r.id});return}
  const tid=window.prompt('Enter the TID from the received transfer');if(!tid)return;
@@ -3773,7 +3800,7 @@ function orderCard(o,expanded=false){
       <div class="box"><b>Order Items</b><ul class="items">${itemHtml||'<li>No items</li>'}</ul></div>
       <div class="box"><b>Amount</b><div style="font-size:22px;color:var(--gold2);font-weight:900;margin-top:8px">${money(o.total)}</div><div class="meta">Subtotal ${money(o.subtotal)} · Discount ${money(o.discount)}${o.promo_code?" · "+esc(o.promo_code):""}</div></div>
     </div>
-    ${['Friend Reward','Reward Balance'].includes(o.payment_method)?`<div class="box"><b>🎁 ${esc(o.payment_method)} · Rs. 0</b><p>${esc(o.payment_details)} · Payment screenshot required nahi hai. Game ID check karke delivery karein.</p></div>`:o.screenshot_path ? `
+    ${['Friend Reward','Reward Balance'].includes(o.payment_method)?`<div class="box"><b>🎁 ${esc(o.payment_method)} · Rs. 0</b><p>${esc(o.payment_details)} · Payment screenshot required nahi hai. Game ID check karke delivery karein.</p></div>`:String(o.payment_method||'').endsWith('Till ID · Keypad')?`<div class="box"><b>JazzCash Business · Keypad TID</b><p>${esc(o.payment_details)}</p><small>Verify full TID, receiver and amount in JazzCash Business before approval. No screenshot required.</small></div>`:o.screenshot_path ? `
       <div class="screenshotWrap" data-order-id="${esc(o.id)}">
         <b>Payment Screenshot</b><div class="screenshotActions"><button type="button" class="btn" onclick="togglePaymentScreenshot(this)">🖼️ View Payment Screenshot</button></div>
         <div class="paymentShotView hidden" style="margin-top:10px"><img alt="Payment Screenshot" hidden><div class="meta afShotMessage" role="status"></div>
