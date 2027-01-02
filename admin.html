@@ -3494,6 +3494,62 @@ function queueOrderRefresh(delay=300){
 
 const afGpJobs=new Map(),afGpBusy=new Set(),afGpPolling=new Set();
 const afGpLocked=j=>!!j&&['sending','processing','review'].includes(j.state);
+// Fully paid wallet orders can be automatically dispatched before a supplier job is visible.
+// Read the server's dispatch state; never interpret a missing job as permission to send twice.
+let afWalletAutoStates=new Map(),afWalletAutoPollBusy=false;
+const afWalletApproved=o=>o?.payment_method==='AF Wallet'&&o.status==='approved';
+async function afWalletReadStates(ids){
+ const states=new Map(ids.map(id=>[String(id),'unknown']));
+ try{
+  for(let i=0;i<ids.length;i+=500){
+   const {data,error}=await db.rpc('af_wallet_auto_admin_state',{p_ids:ids.slice(i,i+500)});
+   if(error||!Array.isArray(data))throw error||Error('Invalid wallet status response');
+   data.forEach(r=>{if(states.has(String(r.order_id)))states.set(String(r.order_id),r.state)});
+  }
+ }catch(e){console.warn('Wallet auto top-up status unavailable',e)}
+ return states;
+}
+function afWalletAutoState(o,j=afGpJobs.get(String(o?.id))){
+ if(!afWalletApproved(o))return '';
+ const current=afWalletAutoStates.get(String(o.id));
+ if(j?.state==='completed'||current==='completed')return 'completed';
+ if(current&&current!=='unknown')return current;
+ return j?.state||'unknown';
+}
+const afWalletAutoLocked=state=>!!state&&!['manual','failed','manual_release'].includes(state);
+function afWalletAutoHint(state){
+ if(state==='queued')return 'Automatic Top-Up queued. No manual delivery required.';
+ if(state==='completed')return 'Delivery confirmed. Refreshing order status…';
+ if(state==='settled')return 'Order status changed. Refreshing…';
+ if(state==='unknown')return 'Checking automatic delivery status. Please refresh before manual delivery.';
+ if(state==='review')return 'Automatic delivery needs verification. Check status before releasing to manual.';
+ return 'Automatic Top-Up in progress. Status updates automatically; no manual delivery required.';
+}
+async function afWalletAutoCheck(id){
+ const order=orders.find(o=>String(o.id)===String(id));
+ const state=afWalletAutoState(order);
+ if(!state)return;
+ if(['sending','processing','review'].includes(state))return afGpStatus(id);
+ await loadOrders();
+}
+async function afWalletAllowManual(order){
+ if(!afWalletApproved(order))return true;
+ const states=await afWalletReadStates([order.id]),state=states.get(String(order.id));
+ if(['manual','failed','manual_release'].includes(state))return true;
+ await loadOrders();
+ await alert('Automatic Wallet Top-Up: '+afWalletAutoHint(state||'unknown'));
+ return false;
+}
+async function afWalletAutoPoll(){
+ if(!access.admin||document.hidden||panelKey!=='Orders'||afOrdersLoading||afWalletAutoPollBusy)return;
+ const ids=orders.filter(o=>['queued','sending','processing','completed','settled','unknown'].includes(afWalletAutoState(o))).map(o=>o.id);
+ if(!ids.length)return;
+ afWalletAutoPollBusy=true;
+ try{
+  const states=await afWalletReadStates(ids);
+  if([...states].some(([id,state])=>state!=='unknown'&&(state==='settled'||state!==afWalletAutoStates.get(id))))queueOrderRefresh();
+ }finally{afWalletAutoPollBusy=false}
+}
 async function afGpLoadJobs(){
  try{return await pageAll(()=>db.from('af_gamerspay_jobs').select('order_id,reference_id,supplier_order_id,game,sku,display,quantity,max_price,amount_charged,state,message,created_at,updated_at,usd_pkr_rate,cost_pkr').order('order_id'))}catch(e){console.warn('Gamers Pay status unavailable');return null}
 }
@@ -3508,6 +3564,7 @@ async function afGpInvoke(body){
 }
 function afGpApplyJob(job){
  if(!job?.order_id)return;afGpJobs.set(String(job.order_id),job);
+ if(afWalletApproved(orders.find(o=>String(o.id)===String(job.order_id))))afWalletAutoStates.set(String(job.order_id),job.state);
  if(panelKey==='Orders'&&access.admin)renderOrders();
 }
 function afGpQuoteDialog(d){
@@ -3529,6 +3586,7 @@ async function afGpStart(id){
  const o=orders.find(x=>String(x.id)===String(id));if(!o||o.status!=='approved'||afGpJobs.has(String(id)))return;
  afGpBusy.add(id);
  try{
+  if(afWalletApproved(o)&&!await afWalletAllowManual(o))return;
   const d=await afGpInvoke({action:'preview',order_id:id});
   if(d.job){afGpApplyJob(d.job);await loadOrders();return}
   if(!Array.isArray(d.options)||!d.options.length){await alert('No exact supported Gamers Pay PUBG pack is available. Use existing manual delivery.');return}
@@ -3580,8 +3638,11 @@ async function loadOrders(){
  try{
   const [data,orderLedger,gpRows]=await Promise.all([pageAll(()=>db.from('orders').select('*').order('created_at',{ascending:false}).order('id',{ascending:false})),pageAll(()=>db.from('af_ledger').select('*').order('order_id')),afGpLoadJobs()]);
   if(seq!==loadSeq||!access.admin)return;
+  const rows=data||[],walletStates=await afWalletReadStates(rows.filter(afWalletApproved).map(o=>o.id));
+  if(seq!==loadSeq||!access.admin)return;
   if(Array.isArray(gpRows)){afGpJobs.clear();gpRows.forEach(j=>afGpJobs.set(String(j.order_id),j))}
-   const rows=data||[],nextLedger=orderLedger||[],signature=JSON.stringify([rows,nextLedger,flags,[...afGpJobs.values()]]),changed=!afOrdersReady||signature!==afOrdersSignature;
+  afWalletAutoStates=walletStates;
+   const nextLedger=orderLedger||[],signature=JSON.stringify([rows,nextLedger,flags,[...afGpJobs.values()],[...walletStates]]),changed=!afOrdersReady||signature!==afOrdersSignature;
   orders=rows;ledger=nextLedger;afOrdersReady=true;afOrdersSignature=signature;afOrderSyncTime=Date.now();if(changed)afLastOverdueCalc=0;
   if(changed&&panelKey==='Orders')renderOrders();else{updateStats();afUpdateOrderSyncLabel()}
   if(changed)afterOrders(rows);else if(panelKey==='Overview')showReport('Overview').catch(console.error);
@@ -3970,7 +4031,7 @@ function orderCard(o,expanded=false){
   try{items=Array.isArray(o.items)?o.items:JSON.parse(o.items||'[]')}catch(_){}
   const itemHtml=items.map(i=>`<li>${esc(i.name+([25,60].includes(Number(i.gift_uc))?' + '+Number(i.gift_uc)+' Gift UC':''))} × ${esc(i.qty)} — ${money(i.line_total)}</li>`).join('');
   const created=o.created_at?new Date(o.created_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'}):'';
-  const gpJob=afGpJobs.get(String(o.id)),gpLocked=afGpLocked(gpJob);
+  const gpJob=afGpJobs.get(String(o.id)),walletAutoState=afWalletAutoState(o,gpJob),walletAutoLocked=afWalletAutoLocked(walletAutoState),gpLocked=afGpLocked(gpJob)||walletAutoLocked;
   const actions=gpLocked?[]:[...afOrderSupplierActions(o)];
   if(['pending','approved'].includes(o.status)&&o.screenshot_path&&['JazzCash','JazzCash Till ID','Easypaisa','Meezan Bank'].includes(o.payment_method))actions.push(`<button type="button" class="btn" onclick="afCompareCredit('${o.id}')">Check received TID</button>`);
   if(o.status==='pending'){
@@ -3979,8 +4040,13 @@ function orderCard(o,expanded=false){
     if(o.total>0&&['JazzCash','JazzCash Till ID','Easypaisa','Meezan Bank'].includes(o.payment_method))actions.push(`<button type="button" class="btn" data-reminder-id="${esc(o.id)}" data-number="${esc(o.order_number)}" onclick="event.stopPropagation();afOrderReminders.sync(this.dataset.reminderId)">Reminder…</button>`);
   }
   if(o.status==='approved'&&gpLocked){
-    actions.push('<button class="btn primary" data-gp-id="'+esc(o.id)+'" onclick="afGpStatus(this.dataset.gpId)">Check Gamers Pay Status</button>');
-    if(gpJob.state==='review')actions.push('<button class="btn" data-gp-id="'+esc(o.id)+'" onclick="afGpManualRelease(this.dataset.gpId)">Release to Manual</button>');
+    if(walletAutoLocked){
+      actions.push('<button class="btn primary" data-gp-id="'+esc(o.id)+'" onclick="afWalletAutoCheck(this.dataset.gpId)" title="Check automatic top-up status (does not send another top-up)">⚡ Auto Top-Up · Gamers Pay</button>');
+      if(walletAutoState==='review'&&gpJob?.state==='review')actions.push('<button class="btn" data-gp-id="'+esc(o.id)+'" onclick="afGpManualRelease(this.dataset.gpId)">Release to Manual</button>');
+    }else{
+      actions.push('<button class="btn primary" data-gp-id="'+esc(o.id)+'" onclick="afGpStatus(this.dataset.gpId)">Check Gamers Pay Status</button>');
+      if(gpJob.state==='review')actions.push('<button class="btn" data-gp-id="'+esc(o.id)+'" onclick="afGpManualRelease(this.dataset.gpId)">Release to Manual</button>');
+    }
   }
   if(o.status==='approved'&&!gpLocked){
     if(afGpCanShow(o,items))actions.unshift('<button class="btn primary" data-gp-id="'+esc(o.id)+'" onclick="afGpStart(this.dataset.gpId)">⚡ Auto Top-Up · Gamers Pay</button>');
@@ -4025,6 +4091,7 @@ function orderCard(o,expanded=false){
       </div>`}
     ${o.rejection_reason?`<div class="reason">Rejection reason: ${esc(o.rejection_reason)}</div>`:''}
     ${afGpJobInfo(gpJob)}
+    ${walletAutoLocked?'<p class="meta" role="status">'+esc(afWalletAutoHint(walletAutoState))+'</p>':''}
     ${afReview.eligible(o)?`<div class="box" style="margin:10px 0"><strong data-af-review="${esc(o.id)}">Manual check • TID pending</strong> <button type="button" class="btn" onclick="afReview.retry('${o.id}')">Read receipt</button></div>`:''}
     <div class="actions">${actions.join('')}</div>
     ${o.status==='delivered'?`<div class="ok" style="margin-top:10px">✓ Receipt unlocked for customer. Receipt No: ${esc(o.order_number)}</div>`:''}
@@ -4037,6 +4104,7 @@ async function setStatus(id,status){
  orderStatusBusy.add(id);
  let supplierTab=null,supplierOpened=false,approvalSupplier=null;
  try{
+ if(status!=='approved'&&afWalletApproved(order)&&!await afWalletAllowManual(order))return;
  const approving=status==='approved'&&order.status==='pending';
  const hasNativeSupplier=typeof window.AFNativeSupplier?.postMessage==='function';
  if(approving){
@@ -4147,6 +4215,7 @@ async function rejectOrder(id){
  if(!order||orderStatusBusy.has(id))return;
  orderStatusBusy.add(id);
  try{
+ if(afWalletApproved(order)&&!await afWalletAllowManual(order))return;
  const reason=await chooseRejectionReason();if(reason===null)return;
  const {data:updated,error}=await db.from('orders').update({status:'rejected',rejection_reason:reason}).eq('id',id).eq('status',order.status).select('id,status,order_number,customer_email,order_origin,user_id').maybeSingle();
  if(error||!updated||updated.status!=='rejected'){await alert('Order reject nahi hua: '+(error?.message||'Order already changed; refresh karein.'));await loadOrders();return}
@@ -4164,6 +4233,7 @@ async function rejectOrder(id){
 async function deleteOrder(id){
   const order=orders.find(o=>o.id===id);
   if(!order)return alert('Order nahi mila. Refresh karke dobara try karein.');
+  if(afWalletApproved(order)&&!await afWalletAllowManual(order))return;
   const expected=String(order.order_number||'').trim();
   if(!expected)return alert('Order number verify nahi ho saka; delete cancel kar diya gaya.');
   if(!await confirm(`WARNING: Order ${expected} permanently delete hoga. Ye action undo nahi ho sakta. Continue?`))return;
@@ -4319,6 +4389,8 @@ function subscribeRealtime(){
   }
 }
 setInterval(()=>{if(access.admin&&!document.hidden){queueOrderRefresh();subscribeRealtime()}},30000);
+// Lightweight status-only polling while an automatic wallet delivery is visible.
+setInterval(()=>afWalletAutoPoll().catch(console.warn),5000);
 start().catch(e=>{
   console.error('Admin startup:',e);
   loginBusy=false;
