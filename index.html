@@ -837,6 +837,51 @@ header .navright #afWalletTop{gap:5px;flex:none;font-size:12px;padding:5px 5px 5
 header #accountNavBtn .afAccountNavName{min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:360px){header .navright:has(#afWalletTop:not([hidden])) .afAccountNavName{display:none}}
+</style><style>
+body{--af-panel:#191a20;--af-sheet:#101115;--af-line:#393833;--af-ink:#fffaf0;--af-muted:#c1bfba;--af-accent:#ffcf62;--af-soft:#332a19;--af-good:#78e6b0;--af-bad:#ff9999;--af-info:#95c6ff}
+body.light{--af-panel:#fff;--af-sheet:#fcfaf4;--af-line:#e4dac3;--af-ink:#292315;--af-muted:#625940;--af-accent:#805200;--af-soft:#fff4d4;--af-good:#086b45;--af-bad:#ae3030;--af-info:#23598b}
+#checkoutModal .modalBox,#afAccountModal .afAccountBox{background:var(--af-sheet)!important;color:var(--af-ink);border:1px solid var(--af-line)}
+#checkoutModal #aw .awRow button{position:relative}
+#checkoutModal #aw #awFund .afDollar small{white-space:nowrap;flex:none}
+#checkoutModal #aw .afDollar input{flex:1;width:0}
+#checkoutModal #aw #awCoin .awRow button[aria-pressed=true]{color:#251901!important}
+#checkoutModal #paymentInfo .afGuide{margin-top:12px;border-top:1px solid var(--af-line);padding-top:10px;text-align:left}
+#checkoutModal .afGuideBar{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px}
+#checkoutModal .afGuideBar b{color:var(--af-ink)!important;font-size:13px}
+#checkoutModal .afGuideBar .afGuideLang,#checkoutModal #aw .afGuideBar .afGuideLang{font-size:12px;cursor:pointer;flex:none;font-weight:650;color:var(--af-accent)!important;border:1px solid var(--af-line);border-radius:16px;padding:6px 10px;background:var(--af-soft)}
+#checkoutModal .afGuide ol{padding:0;margin:8px 0 0;counter-reset:step;list-style:none}
+#checkoutModal .afGuide li,#checkoutModal #awSteps li{color:var(--af-ink)!important;display:flex;gap:8px;align-items:start;font:400 13px/1.5 system-ui;margin:7px 0}
+#checkoutModal .afGuide li:before{counter-increment:step;content:counter(step);background:var(--af-soft);border:1px solid var(--af-line);color:var(--af-accent);text-align:center;border-radius:50%;flex:none;width:19px;height:19px;font:700 11px/19px system-ui}
+body.light #afWalletTop,body.light #afProfileFunds{background:linear-gradient(120deg,#fff,#ffefbb);border-color:#dfbc63}
+body.light #afWalletTop :is(small,b),body.light #afProfileFunds :is(span,b){color:#543700!important}
+#afAccountModal .afAccountBox{padding:clamp(14px,4vw,23px);scrollbar-gutter:auto}
+#afAccountModal .afAccountBox>.close{width:34px;height:34px;font-size:23px;line-height:1;background:var(--af-panel);border-radius:50%;color:var(--af-ink)!important}
+#afAccountModal.afMember #accountTitle{font:750 23px/34px system-ui;color:var(--af-ink)!important}
+#afAccountModal #afPermanentProfile .afProfilePhotoEditor{border:1px solid var(--af-line);background:linear-gradient(115deg,var(--af-soft),var(--af-panel) 75%);padding:13px;gap:8px 12px}
+#afProfileName{font-size:17px;color:var(--af-ink)!important}
+#afAccountModal #afPermanentProfile .afProfilePhotoNote{text-align:center;color:var(--af-muted)!important}
+#afAccountModal .afPerks{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 13px}
+#afAccountModal .afPerks:has(#accountCredit[hidden]):has(#memberStatus:empty),#afAccountModal #memberStatus:empty,#afAccountModal [hidden]{display:none!important}
+#afAccountModal .afPerks :is(#accountCredit,#memberStatus){flex:1 1 130px;background:var(--af-soft);color:var(--af-accent)!important;border:1px solid var(--af-line);border-radius:10px;padding:9px 7px;font-size:12px;font-weight:650;text-align:center;margin:0}
+#afAccountModal #accountDashboardView details.afSection{background:var(--af-panel);color:var(--af-ink);border:1px solid var(--af-line);border-radius:13px;padding:0 12px;margin:8px 0;scroll-margin:12px}
+#afAccountModal #accountDashboardView .afSection[open]{padding-bottom:12px;border-color:#c69b44}
+#afAccountModal #accountDashboardView .afSection>summary{display:flex;align-items:center;gap:11px;cursor:pointer;list-style:none;font:650 15px/1.3 system-ui;min-height:49px;padding:9px 0;color:var(--af-ink)!important}
+#afAccountModal summary::-webkit-details-marker{display:none}
+#afAccountModal .afSection>summary svg{color:var(--af-accent);flex:none}
+#afAccountModal .afSection>summary:after{content:'';width:7px;height:7px;border:solid var(--af-accent);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 5px 0 auto}
+#afAccountModal .afSection[open]>summary:after{transform:rotate(45deg)}
+#afAccountModal #afFilters{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0 11px}
+#afAccountModal #afFilters button{cursor:pointer;border:1px solid var(--af-line);border-radius:20px;padding:7px 9px;background:var(--af-sheet);color:var(--af-ink)!important;font:600 12px system-ui}
+#afAccountModal #afFilters button[aria-pressed=true]{background:#ffcc53;color:#251901!important;border-color:#ecb63b}
+#afAccountModal .afSection .afAccountItem{background:var(--af-sheet);color:var(--af-ink)!important;border-color:var(--af-line);font-size:14px;line-height:1.45}
+#afAccountModal .afOrderHead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:5px}
+#afAccountModal .afOrderHead span{font:750 10px system-ui;letter-spacing:.4px;text-transform:uppercase;border-radius:7px;padding:4px 7px;background:var(--af-panel);color:var(--af-accent)!important}
+#afAccountModal [data-status=delivered] .afOrderHead span{color:var(--af-good)!important}
+#afAccountModal [data-status=approved] .afOrderHead span{color:var(--af-info)!important}
+#afAccountModal [data-status=rejected] .afOrderHead span,#afAccountModal .afAccountItem .afReason{color:var(--af-bad)!important}
+#afAccountModal #myOrdersList button{font-size:11px;padding:7px;min-height:33px}
+#afAccountModal #afOlder{width:100%;margin-top:8px}
+#afAccountModal #afLogoutBtn{width:100%;border:1px solid var(--af-line);background:var(--af-panel);color:var(--af-bad)!important;margin-top:6px!important}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -1199,7 +1244,7 @@ body.light #aw #awBalance #awCash{color:#33260d!important}
 <p id=awPay></p>
 <div id=awGuide hidden>
 <div id=awRecipient><div><small id=awUidTitle></small><b id=awUid></b></div><button type=button class=afGuideBtn onclick="afCopyIcon(Q('awUid').textContent,'UID').click()">Copy</button></div>
-<ol id=awSteps><li id=awFirst></li><li id=awSecond></li><li id=awThird></li></ol>
+<div class="afGuideBar"><b id="afCoinTitle">Payment guide</b><button type="button" class="afGuideLang" id="afCoinLang" onclick="afSwitchGuide()">Roman Urdu</button></div><ol id=awSteps><li id=awFirst></li><li id=awSecond></li><li id=awThird></li></ol>
 </div>
 <label for=awTid>TID / Transaction Hash</label><div class=afHashRow><input id=awTid autocomplete=off maxlength=150 placeholder="Paste transaction ID"><button id=awPaste type=button class=afGuideBtn onclick="awPasteHash()">Paste</button></div>
 <p id=awInstructions role=status></p><button type=button id=awSend onclick="awDeposit(this)">Submit wallet deposit</button></div><p id=awNote role=status></p></div><div id="paymentFields"><div id="awQuick" style="display:flex;gap:6px;margin-bottom:9px"></div><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field afPaymentScreenshotField"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><div class="afScreenshotPicker">
@@ -1217,7 +1262,7 @@ body.light #aw #awBalance #awCash{color:#33260d!important}
 </div>
 <div id="afScreenshotUploadStatus" class="afScreenshotUploadStatus" role="status" aria-live="polite" hidden><div id="afScreenshotStatusText"></div><div id="afScreenshotProgress" class="afScreenshotProgress" role="progressbar" aria-label="Uploading payment screenshot" hidden></div><button type="button" id="afScreenshotRetry" class="afScreenshotRetry" hidden>Retry upload</button></div>
 </div><p class="note" data-af-customer-message="Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.">Payment karne ke baad screenshot upload karein. Sirf JPG, PNG ya WEBP — maximum 5 MB.</p></div><p class="note" data-af-customer-message="Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.">Payment send karne se pehle account details verify kar lein. Apna game password ya OTP kabhi share na karein.</p></div><div id="afAutomaticPayment" class="field" hidden><label>Payment Method</label><div class="afAutoCard"><div class="afAutoHead"><div class="afAutoIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l8 3v6c0 4-5 8-8 9-3-1-8-5-8-9V6l8-3z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></div><div><b>Secure Online Payment</b><p id="afAutoApprovalStatus" class="note" aria-live="polite">Coming Soon</p></div></div><div class="afAutoAmount"><span>Amount to pay</span><strong id="afAutoAmount">Rs. 0</strong></div><p class="note">Automatic payment verification · No screenshot required when available.</p><div class="afAutoStatus" id="afAutoStatus" role="status">Online payments are not available yet. Please use Manual Payment. No payment will be collected here.</div></div></div><div id="afPaymentsUnavailable" class="balanceNotice" hidden>Payments temporarily unavailable. Please contact support before sending any money.</div><button type="button" class="btn primary" hidden id="awLocalSubmit" onclick="awLocalSubmitProof()">Submit wallet deposit</button><button class="btn primary" id="afPlaceOrderButton" type="submit" style="width:100%">PLACE ORDER</button><p id="payAfter" class="note" data-af-customer-message="Payment verify hone ke baad aapki game ID par top-up kiya jayega." style="margin-top:10px">Payment verify hone ke baad aapki game ID par top-up kiya jayega.</p></form></div></div>
-<div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF TOP-UPS ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div class="afGoogleAuth" id="afGoogleCustomer" hidden></div><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Pehli purchase par sab games aur services par 5% off. Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password *</label><input id="accountSignupPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password *</label><input id="accountConfirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Re-enter your password"></div><p class="note">Account password abhi set karein. Email baad mein verify kar sakte hain. Is device par guest orders aur notifications available rahenge; verified login ke baad rewards aur account-only features unlock honge.</p><button class="btn primary" id="instantSignupBtn" type="button" style="width:100%" onclick="customerInstantSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><div class="note" id="accountAuthMsg" aria-live="polite"></div><button id="afBackToGuest" class="smallBtn afAuthSwitch" style="display:none" type="button" onclick="showCustomerDashboard()">BACK TO GUEST ORDERS</button></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><div id="afVerificationCard" class="paymentInfo" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--gold,#d2a840);border-radius:14px"><h3 id="afVerificationTitle" style="margin:0 0 8px">Email verification pending</h3><p id="afVerificationHelp" class="note"></p><div id="afDeviceGuestActions" style="display:none"><button class="btn primary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('signup')">CREATE ACCOUNT</button><button class="btn secondary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('login')">LOGIN</button><button id="afResendRegistration" class="smallBtn" type="button" style="display:none" onclick="resendGuestRegistration()">RESEND VERIFICATION EMAIL</button></div><div id="afVerifyEmailFields"><div class="field"><label for="afVerifyEmail">Your email</label><input id="afVerifyEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><button id="afVerifySend" class="btn primary" style="width:100%" type="button" onclick="sendProvisionalVerification()">SEND VERIFICATION EMAIL</button></div><div id="afSetPasswordFields" style="display:none"><div class="field"><label for="afFirstPassword">Create password</label><input type="password" id="afFirstPassword" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div><div class="field"><label for="afFirstPasswordAgain">Confirm password</label><input type="password" id="afFirstPasswordAgain" autocomplete="new-password" minlength="8"></div><button class="btn primary" type="button" id="afSetPasswordBtn" style="width:100%" onclick="finishProvisionalPassword()">SAVE PASSWORD</button></div><p class="note" role="status" aria-live="polite" id="afVerificationStatus"></p></div><div id="afGuestClaimCard" class="paymentInfo" style="display:none;margin:12px 0"><b>Guest orders &amp; saved Player IDs</b><p class="note">Link orders and Player IDs from this browser to your verified account, only if they belong to you.</p><button class="smallBtn" type="button" id="afClaimGuestBtn" onclick="claimGuestOrders(false)">LINK GUEST ORDERS &amp; IDs</button><p id="afClaimGuestStatus" class="note" role="status"></p></div><div class="balanceNotice" id="accountCredit" hidden></div><div id="afPermanentProfile"><h3>My Profile</h3>
+<div class="afAccountModal" id="afAccountModal" aria-hidden="true"><div class="afAccountBox"><button class="close" style="float:right" onclick="closeAccount()">×</button><div class="sectionHead"><div class="eyebrow">AF TOP-UPS ACCOUNT</div><h2 id="accountTitle">CUSTOMER LOGIN</h2><p id="accountSubtitle">Apna Gmail aur password enter karke login karein.</p></div><div class="afAuthTabs"><button type="button" id="loginTabBtn" class="afAuthTab active" onclick="showAuthMode('login')">LOGIN</button><button type="button" id="signupTabBtn" class="afAuthTab" onclick="showAuthMode('signup')">SIGN UP</button></div><div id="accountAuthView"><div class="afGoogleAuth" id="afGoogleCustomer" hidden></div><div id="loginAuthView"><div class="field"><label for="accountEmail">Gmail / Email</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Enter your password"></div><button class="btn primary" style="width:100%" type="button" onclick="customerLogin()">LOGIN</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('signup')">New account? CREATE ACCOUNT</button><button class="smallBtn afForgotBtn" type="button" onclick="customerResetPassword()">Forgot password?</button></div><div id="signupAuthView" style="display:none"><div id="inviteNotice" hidden><p>Friend invite · Pehli purchase par sab games aur services par 5% off. Email verify karne par aapka signup invite count mein shamil hoga. Dost ko sirf total count nazar aayega.</p><button type="button" class="smallBtn" onclick="clearInvite()">Remove invite</button></div><div class="field"><label for="accountDisplayName">Name</label><input id="accountDisplayName" maxlength="50" autocomplete="name" placeholder="Enter your name"></div><div class="field"><label for="accountSignupEmail">Gmail / Email</label><input id="accountSignupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label for="accountSignupPassword">Password *</label><input id="accountSignupPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></div><div class="field"><label for="accountConfirmPassword">Confirm Password *</label><input id="accountConfirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Re-enter your password"></div><p class="note">Account password abhi set karein. Email baad mein verify kar sakte hain. Is device par guest orders aur notifications available rahenge; verified login ke baad rewards aur account-only features unlock honge.</p><button class="btn primary" id="instantSignupBtn" type="button" style="width:100%" onclick="customerInstantSignup()">CREATE ACCOUNT</button><button class="smallBtn afAuthSwitch" type="button" onclick="showAuthMode('login')">Already have an account? LOGIN</button></div><div class="note" id="accountAuthMsg" aria-live="polite"></div><button id="afBackToGuest" class="smallBtn afAuthSwitch" style="display:none" type="button" onclick="showCustomerDashboard()">BACK TO GUEST ORDERS</button></div><div id="accountDashboardView" style="display:none"><div class="paymentInfo" id="accountWelcome"></div><div id="afVerificationCard" class="paymentInfo" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--gold,#d2a840);border-radius:14px"><h3 id="afVerificationTitle" style="margin:0 0 8px">Email verification pending</h3><p id="afVerificationHelp" class="note"></p><div id="afDeviceGuestActions" style="display:none"><button class="btn primary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('signup')">CREATE ACCOUNT</button><button class="btn secondary" type="button" style="width:100%;margin-bottom:8px" onclick="showAuthMode('login')">LOGIN</button><button id="afResendRegistration" class="smallBtn" type="button" style="display:none" onclick="resendGuestRegistration()">RESEND VERIFICATION EMAIL</button></div><div id="afVerifyEmailFields"><div class="field"><label for="afVerifyEmail">Your email</label><input id="afVerifyEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><button id="afVerifySend" class="btn primary" style="width:100%" type="button" onclick="sendProvisionalVerification()">SEND VERIFICATION EMAIL</button></div><div id="afSetPasswordFields" style="display:none"><div class="field"><label for="afFirstPassword">Create password</label><input type="password" id="afFirstPassword" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div><div class="field"><label for="afFirstPasswordAgain">Confirm password</label><input type="password" id="afFirstPasswordAgain" autocomplete="new-password" minlength="8"></div><button class="btn primary" type="button" id="afSetPasswordBtn" style="width:100%" onclick="finishProvisionalPassword()">SAVE PASSWORD</button></div><p class="note" role="status" aria-live="polite" id="afVerificationStatus"></p></div><div id="afGuestClaimCard" class="paymentInfo" style="display:none;margin:12px 0"><b>Guest orders &amp; saved Player IDs</b><p class="note">Link orders and Player IDs from this browser to your verified account, only if they belong to you.</p><button class="smallBtn" type="button" id="afClaimGuestBtn" onclick="claimGuestOrders(false)">LINK GUEST ORDERS &amp; IDs</button><p id="afClaimGuestStatus" class="note" role="status"></p></div><div id="afPermanentProfile">
 <div class="afProfilePhotoEditor"><div class="afIdentity"><b id="afProfileName"></b><small>✓ Verified email</small></div>
   <button type="button" class="afProfilePhotoTap" onclick="document.getElementById('accountAvatarFile').click()" aria-label="Choose profile picture">
     <img id="accountAvatarPreview" class="afProfilePhotoPreview" alt="Your profile picture" style="display:none">
@@ -1231,19 +1276,17 @@ body.light #aw #awBalance #awCash{color:#33260d!important}
   </div>
   <div id="customerUpload" hidden role="status"><span id="dpBytes"></span><progress id="uploadMeter" aria-label="DP uploading" max="100" value="0"></progress></div>
   <small class="afProfilePhotoNote">JPG, PNG ya WEBP · Maximum 5 MB</small>
-</div><button id="afProfileFunds" type="button" hidden onclick="afOpenFunds()"><span>AF Wallet <b id="afProfileCash"></b></span><strong>+ Add Money</strong></button><details id="afSecurity"><summary>Change Password</summary><div class="field"><label for="oldAccountPassword">Old Password</label><input id="oldAccountPassword" type="password" autocomplete="current-password" placeholder="Enter old password"></div><div class="field"><label for="newAccountPassword">New Password</label><input id="newAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="confirmAccountPassword">Confirm Password</label><input id="confirmAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter new password"></div><div class="afAccountActions"><button class="smallBtn afAccountAction" type="button" onclick="customerAccountForgotPassword()">FORGET</button><button class="smallBtn afAccountAction primary" type="button" onclick="changeAccountPassword()">UPDATE</button></div></details></div><div id="idPanel">
-<h3>My Game IDs</h3><p class="note">Linked Player IDs aur names automatically yahan save honge. Har game ki saved IDs next order mein select kar sakte hain.</p>
+</div><button id="afProfileFunds" type="button" hidden onclick="afOpenFunds()"><span>AF Wallet <b id="afProfileCash"></b></span><strong>+ Add Money</strong></button></div><div class="afPerks"><div class="balanceNotice" id="accountCredit" hidden></div><div id="memberStatus" class="note"></div></div><details class="afSection" id="idPanel"><summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 7h12q3 0 4 11l-2 2-5-5H9l-5 5-2-2Q3 7 6 7M6 11h4m-2-2v4m7-2h.2m2.8 2h.2"/></svg>My Game IDs</summary><p class="note">Linked Player IDs aur names automatically yahan save honge. Har game ki saved IDs next order mein select kar sakte hain.</p>
 <form id="idForm" onsubmit="saveGameID(event)">
 <div class="field"><label for="idGame">Game / Service</label><select id="idGame" required onchange="drawGameIDs(true)"></select></div>
 <div class="field"><label id="idLabel" for="gamePid">Player ID</label><input id="gamePid" required maxlength="24" autocomplete="off"></div>
 <p class="note" role="status" id="afUidNote">Player ID se naam automatically check hoga.</p>
 <div class="afAccountActions"><button id="saveGameBtn" class="smallBtn afAccountAction primary" type="submit">SAVE ID</button></div>
 </form>
-<div id="savedCards" aria-live="polite"></div>
-</div><div id="afExtras">
+<div id="savedCards" aria-live="polite"></div></details><details class="afSection" id="afHistory"><summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4-1v6l4 2"/></svg>Order History</summary><div id="afFilters" role="group" aria-label="Filter order history"><button type="button" aria-pressed="true" data-status="all" onclick="afFilterOrders(this.dataset.status)">All</button><button type="button" aria-pressed="false" data-status="pending" onclick="afFilterOrders(this.dataset.status)">Pending</button><button type="button" aria-pressed="false" data-status="approved" onclick="afFilterOrders(this.dataset.status)">Approved</button><button type="button" aria-pressed="false" data-status="delivered" onclick="afFilterOrders(this.dataset.status)">Delivered</button><button type="button" aria-pressed="false" data-status="rejected" onclick="afFilterOrders(this.dataset.status)">Rejected</button></div><div id="myOrdersList" class="afAccountList">Loading...</div><p id="afNoMatch" role="status" hidden></p><button type="button" id="afOlder" class="smallBtn" hidden onclick="loadMyOrders(true)">Load older orders</button></details><div id="afExtras">
 <button type="button" id="claimShortcut" class="btn primary" hidden onclick="openRewardBox()">Claim Reward</button>
-<details id="inviteBox" ontoggle="if(this.open&&!openingClaim)loadFriendLink();openingClaim=false">
-<summary>Invite a Friend · Referral Code</summary>
+<details class="afSection" id="inviteBox" ontoggle="if(this.open&&!openingClaim)loadFriendLink();openingClaim=false">
+<summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h18v4H3zM5 13v8h14v-8m-7-4v12M12 9Q2 8 6 4q4-3 6 5 2-8 6-5 4 4-6 5"/></svg>Invite & Rewards</summary>
 <form id="refEntry" hidden onsubmit="applyFriendCode(event)">
 <label for="refInput">Friend ka referral code ya link</label>
 <input id="refInput" required maxlength="300" placeholder="Paste code or invite link" autocomplete="off" autocapitalize="off">
@@ -1267,10 +1310,10 @@ body.light #aw #awBalance #awCash{color:#33260d!important}
 <a id="friendWhatsApp" class="smallBtn" target="_blank" rel="noopener noreferrer">WhatsApp</a>
 <button type="button" class="smallBtn" onclick="loadFriendLink()">Refresh</button></div></div>
 </details>
-<div id="memberStatus" class="note"></div>
+
 
 </div>
-<h3>My Orders</h3><div id="myOrdersList" class="afAccountList">Loading...</div><div id="afPermanentReviews"><h3 style="margin-top:18px">My Reviews</h3><div id="myReviewsList" class="afAccountList">Loading...</div></div><button class="btn" id="afLogoutBtn" style="margin-top:16px" onclick="customerLogout()">LOG OUT</button></div></div></div>
+<details id="afPermanentReviews" class="afSection"><summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>My Reviews</summary><div id="myReviewsList" class="afAccountList">Loading...</div></details><details class="afSection" id="afSecurity"><summary><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Change Password</summary><div class="field"><label for="oldAccountPassword">Old Password</label><input id="oldAccountPassword" type="password" autocomplete="current-password" placeholder="Enter old password"></div><div class="field"><label for="newAccountPassword">New Password</label><input id="newAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"></div><div class="field"><label for="confirmAccountPassword">Confirm Password</label><input id="confirmAccountPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter new password"></div><div class="afAccountActions"><button class="smallBtn afAccountAction" type="button" onclick="customerAccountForgotPassword()">FORGET</button><button class="smallBtn afAccountAction primary" type="button" onclick="changeAccountPassword()">UPDATE</button></div></details><button class="btn" id="afLogoutBtn" style="margin-top:16px" onclick="customerLogout()">LOG OUT</button></div></div></div>
 <div class="toast" id="toast"></div>
 <dialog id="afTrackingDenied" role="alertdialog" aria-modal="true" aria-labelledby="afTrackingDeniedTitle" aria-describedby="afTrackingDeniedMessage">
 <button class="afTrackClose" type="button" aria-label="Close" onclick="Q('afTrackingDenied').close()">×</button>
@@ -1374,7 +1417,8 @@ function updateBrand(){
  const banner=hero.dataset.banner;
  const standard=!banner||['af-media/0d4fd26296d6d403.webp','af-media/af-banner-dark.webp'].includes(banner);
  hero.closest('.hero').classList.toggle('crownHero',standard);
- hero.src=standard?'af-media/af-banner-'+mode+'.webp'+(light?'':'?v=matched'):imagePath(banner);window.AFHeroV11?.refresh()
+ hero.src=standard?'af-media/af-banner-'+mode+'.webp'+(light?'':'?v=matched'):imagePath(banner);window.AFHeroV11?.refresh();
+ if(change){afDirectGuide();if(!Q('awCoin').hidden)awRateView()}
 }
 function themeToggle(change=true){
  const light=change?!document.body.classList.contains('light'):localStorage.getItem('af_mode')==='light';
@@ -1394,6 +1438,7 @@ function translateArea(node){
  }
 }
 function languageToggle(change=true){
+ if(change)afGuideChoice=null;
  if(change)urdu=!urdu;localStorage.setItem('af_lang',urdu?'ur':'en');document.documentElement.lang=urdu?'ur-Latn':'en';
  Q('langButton').querySelector('.afQuickLabel').textContent=urdu?'English':'Roman Urdu';Q('updatesButton').querySelector('.afQuickLabel').textContent=urdu?'Khabrein':'Updates';Q('installApp').querySelector('.afQuickLabel').textContent=urdu?'App lagayein':'Install App';Q('gameSearch').placeholder=urdu?'Games, UC, Diamonds, services talash karein…':'Search games, UC, Diamonds, services…';translateArea(document.body);const paymentHint=Q('paymentInfo').querySelector('[data-af-customer-message]');if(paymentHint)applyAfCustomerMessage(paymentHint,paymentHint.dataset.afCustomerMessage);updateUcNoticeLanguage();updateRefundFormLanguage();afAuthAlertRefresh(Q('accountAuthMsg'),urdu);window.AFGoogleAuth?.refresh(Q('afGoogleCustomer'),urdu);showPublicOffer();noticeBadge();if(Q('updatesDialog').open)renderUpdates();window.AFHeroV11?.refresh()
 }
@@ -1564,17 +1609,43 @@ function afCopyIcon(value,label){
  timer=setTimeout(()=>{button.innerHTML=icon;button.setAttribute('aria-label',title)},1500)
  };return button
 }
+let afGuideChoice=null;
+function afGuideUrdu(){return afGuideChoice??urdu}
+function afSwitchGuide(){
+ afGuideChoice=!afGuideUrdu();
+ if(['fund','usdt'].includes(awMode))awRateView();else afDirectGuide()
+}
+function afDirectGuide(){
+ const box=Q('afLocalGuide');if(!box)return;
+ const m=payMethods.find(x=>x.name===Q('payment').value);if(!m)return;
+ const u=afGuideUrdu(),name=m.name.trim(),key=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const till=key.includes('till')||key.includes('jazzcashbusiness'),deposit=awMode==='localFund';
+ const due=deposit?Number(Q('awPKR').value):awMode==='wallet'?Math.max(0,cartGrandTotal()-Number(awCfg.balance||0)):cartGrandTotal();
+ let route;
+ if(till)route=u?'JazzCash mein merchant payment kholein. '+(m.qr?'QR scan karein ya ':'')+'Till ID darj karein.':'Open JazzCash merchant payments. '+(m.qr?'Scan the QR code or enter the Till ID.':'Enter the Till ID above.');
+ else if(key.includes('easypaisa'))route=u?'Easypaisa kholein. Send Money mein Easypaisa account chunein aur upar wala mobile number dalein.':'Open Easypaisa, choose Send Money to an Easypaisa account and enter the mobile number above.';
+ else if(key.includes('jazzcash'))route=u?'JazzCash kholein. Send Money mein JazzCash account chunein aur upar wala mobile number dalein.':'Open JazzCash, choose Send Money to a JazzCash account and enter the mobile number above.';
+ else if(key.includes('meezan'))route=u?'Apni bank app mein Funds Transfer kholein. Meezan Bank chunein aur upar wala account number ya IBAN dalein.':'In your banking app, open Funds Transfer, choose Meezan Bank and enter the account number or IBAN above.';
+ else route=u?name+' ke liye '+(m.qr?'QR scan karein ya ':'')+'upar di hui account details istemal karein.':'For '+name+', '+(m.qr?'scan the QR code or ':'')+'use the account details above.';
+ const valid=due>0&&due>=Number(m.minimum||0)&&(m.maximum==null||due<=m.maximum)&&(!deposit||Q('awPKR').checkValidity());
+ const check=valid?(u?'Naam aur number check karke sirf '+awMoney(due)+' bhejein.':'Check the recipient name and number, then send only '+awMoney(due)+'.'):deposit&&!due?(u?'Pehle upar deposit amount likhein. Phir naam aur amount check karein.':'Enter your deposit amount above, then check the recipient and amount.'):(u?'Abhi paisay na bhejein. Amount aur payment limit check karein.':'Do not send yet. Check the amount and payment limits.');
+ const proof=u?'Payment ki receipt ka screenshot upload karke '+(deposit?'Submit wallet deposit':'Place Order')+' dabayein.':'Upload a screenshot of your payment receipt and tap '+(deposit?'Submit wallet deposit.':'Place Order.');
+ box.querySelector('b').textContent=name+(u?' se payment':' payment guide');
+ box.querySelector('button').textContent=u?'English':'Roman Urdu';
+ box.querySelectorAll('li').forEach((el,n)=>el.textContent=[route,check,proof][n])
+}
 function showPaymentDetails(){
  const pick=Q('payment');if(pick.dataset.lastMethod&&pick.dataset.lastMethod!==pick.value&&Q('paymentScreenshot').files?.length)afResetScreenshotUploadState();pick.dataset.lastMethod=pick.value;
  const m=payMethods.find(x=>x.name===Q('payment').value),box=Q('paymentInfo');
  syncPaymentChoice(m);
  if(!m){box.textContent='Payment temporarily unavailable';return}
- const till=m.qr&&m.name.trim().toLowerCase()==='jazzcash till id';
+ const till=/till|jazzcash\s*business/i.test(m.name);
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
  const accountPanel='<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>';
  const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
- const help=till?'<div class="tillHelp">'+(urdu?'QR scan karein ya JazzCash se <b>*786*10#</b> dial karke Till ID enter karein.':'Scan the QR or dial <b>*786*10#</b> on JazzCash and enter the Till ID.')+'</div>':'<div class="tillHelp" data-af-customer-message="QR scan karein ya phir Account Number likh kar payment karein." data-af-message-english="Scan the QR or enter the Account Number to make payment."></div>';
- box.innerHTML=m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>'+help:accountPanel+help;
+ const help='<section id="afLocalGuide" class="afGuide"><div class="afGuideBar"><b></b><button type="button" class="afGuideLang" onclick="afSwitchGuide()"></button></div><ol><li></li><li></li><li></li></ol></section>';
+ box.innerHTML=(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':details)+help;
+ afDirectGuide();
  // Presentation only: fit the text to the available column while preserving the exact stored values.
  const titleEl=box.querySelector('.payAccounts b,.tillDetails>b'),numberEl=box.querySelector('.payAccounts strong,.tillDetails>strong');
  for(const [el,key] of [[titleEl,'--af-title-length'],[numberEl,'--af-account-length']]){
@@ -2336,6 +2407,10 @@ async function awPasteHash(){
  }catch{field.focus();toast(urdu?'TID box mein paste karein.':'Press and hold the field to paste your TID.')}
 }
 function awRateView(){
+ const urdu=afGuideUrdu();
+ const put=(id,str)=>{if(Q(id).textContent!==str)Q(id).textContent=str};
+ put('afCoinLang',urdu?'English':'Roman Urdu');put('afCoinTitle',urdu?'Payment ka tareeqa':'Payment guide');
+ Q('awTid').placeholder=urdu?'TID yahan paste karein':'Paste transaction ID';
  const seconds=awTime(),fund=awMode==='fund',uid=awCfg.providers?.[awBrand],active=!!(seconds&&uid);
  const clock=Q('awClock'),status=Q('awInstructions'),amount=Q('awUnits');
  clock.hidden=!active;
@@ -2344,15 +2419,19 @@ function awRateView(){
  Q('awPaste').disabled=Q('awTid').disabled=!active||awBusy;
  Q('awSend').disabled=!active||awBusy||!amount.checkValidity()||!(+amount.value>0);
  const units=active&&!fund?(Math.ceil(Math.round(cartGrandTotal()*100)*10000/Math.round(awTicket.rate*100))/10000).toFixed(4):'';
- Q('awPay').textContent=units?'Send $'+units+' USDT':'';
+ Q('awPay').textContent=units?(urdu?'$'+units+' USDT bhejein':'Send $'+units+' USDT'):'';
  Q('awPay').hidden=!units;
  if(active){
   Q('awUidTitle').textContent=awBrand+' ID (UID)';
   if(Q('awUid').textContent!==String(uid))Q('awUid').textContent=uid;
-  const method=awBrand==='Bybit'?'Internal Transfer':'Binance Pay';
+  const bybit=awBrand==='Bybit';
   const steps=urdu?
-   ['Upar wali '+awBrand+' ID par '+method+' se dikhayi gayi USDT amount bhejein.','Transfer history se TID ya Transaction Hash copy karein.', 'Timer khatam hone se pehle neeche paste karke '+(fund?'deposit submit':'order place')+' karein.']:
-   ['Use '+method+' to send the USDT amount shown to the '+awBrand+' ID above.','Copy the TID or transaction hash from your transfer history.','Paste it below and '+(fund?'submit your deposit':'place your order')+' before the timer ends.'];
+   [bybit?'Bybit mein Internal Transfer kholein. UID chunein aur upar wali Bybit ID paste karein.':'Binance Pay mein Send kholein. Upar wali Binance ID paste karein.',
+    'Receiver check karein aur dikhayi gayi USDT amount bhejein. History se TID ya Transaction Hash copy karein.',
+    'Timer khatam hone se pehle TID neeche paste karke '+(fund?'Submit wallet deposit':'Place Order')+' dabayein.']:
+   [bybit?'Open Internal Transfer in Bybit, select UID and paste the Bybit ID above.':'Open Send in Binance Pay and paste the Binance ID above.',
+    'Check the recipient and send the USDT amount shown. Copy the TID or transaction hash from your history.',
+    'Paste it below and tap '+(fund?'Submit wallet deposit':'Place Order')+' before the timer ends.'];
   ['awFirst','awSecond','awThird'].forEach((k,n)=>{if(Q(k).textContent!==steps[n])Q(k).textContent=steps[n]});
  }
  const msg=active?(urdu?'Payment manual verify hogi. Screenshot ki zaroorat nahi.':'Manual verification · No screenshot needed.'):awTicket?(urdu?'Waqt khatam. Agar payment kar di hai to support se rabta karein. Dobara payment na bhejein.':'Time expired. Already paid? Contact support. Do not send again. Otherwise reopen this payment.'):awRetryAt>Date.now()?'Payment temporarily unavailable. Retrying automatically. Do not send yet.':'Preparing payment…';
@@ -2453,7 +2532,7 @@ function refreshCheckoutTotals(){
  creditLine('checkout');
  const free=quoteValid&&cartCredit()>0&&cartGrandTotal()===0;
  afSyncCheckoutPaymentType(free);
- document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartBaseDiscount());document.getElementById('checkoutTotal').textContent=money(cartGrandTotal())}
+ document.getElementById('checkoutSubtotal').textContent=money(cartSubtotal());document.getElementById('checkoutDiscountRow').style.display=cartBaseDiscount()?'flex':'none';document.getElementById('checkoutDiscount').textContent='- '+money(cartBaseDiscount());document.getElementById('checkoutTotal').textContent=money(cartGrandTotal());afDirectGuide()}
 function afManualNameEntryEnabled(game=orderGame()||'PUBG Mobile'){return !['PUBG Mobile','Free Fire','Yalla Ludo'].includes(game)||design.manual_player_name_enabled===true}
 let fieldRequest=0,checkoutSchema=[],schemaCart='';
 async function loadOrderFields(){
@@ -2642,7 +2721,7 @@ function bindPubgVerification(){
 }
 function openAccountToManageIds(){
  const game=orderGame()||'PUBG Mobile';closeCheckout();openAccount();if(!afCurrentUser)return;
- populateGames(game);requestAnimationFrame(()=>Q('idPanel').scrollIntoView({block:'start'}))
+ populateGames(game);Q('idPanel').open=true;requestAnimationFrame(()=>Q('idPanel').scrollIntoView({block:'start'}))
 }
 function setCheckoutPlayerFieldsVisible(show){
  const target=byId('savedPubgNewPlayerFields'),orderBox=byId('orderFields'),savedBox=byId('accountPlayerCheckout');
@@ -3568,7 +3647,10 @@ let afAccountProfile=null;
 
 let afSavedPubgIds=[];
 let checkoutVerifyTimer=null;
-function openAccount(){document.getElementById('afAccountModal').classList.add('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','false');if(afCurrentUser)showCustomerDashboard();else showAuthMode('login')}
+function openAccount(){if(!Q('afAccountModal').classList.contains('open')){
+ document.querySelectorAll('#accountDashboardView .afSection').forEach(d=>d.open=false);
+ document.querySelector('.afAccountBox').scrollTop=0;afFilterOrders('all')
+ }document.getElementById('afAccountModal').classList.add('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','false');if(afCurrentUser)showCustomerDashboard();else showAuthMode('login')}
 function closeAccount(){document.getElementById('afAccountModal').classList.remove('open');document.getElementById('afAccountModal').setAttribute('aria-hidden','true')}
 
 // AF account alerts: localize from selected language; only use explicit provider distinctions.
@@ -3673,6 +3755,7 @@ function afVerificationPrompt(){
 function renderProvisionalAccount(){
  const u=afCurrentUser,provisional=afIsProvisional(u),firstPass=afNeedsPassword(u);
  Q('afVerificationCard').style.display=provisional||firstPass?'block':'none';
+ Q('afSecurity').hidden=provisional||firstPass;
  Q('afPermanentProfile').style.display=provisional||firstPass?'none':'block';
  Q('afPermanentReviews').style.display=provisional?'none':'block';
  Q('inviteBox').style.display=provisional?'none':'block';
@@ -3877,8 +3960,45 @@ function syncAccountNav(){afWalletSync();
   if(afCurrentUser){if(afDeviceGuest()){afAccountProfile=null;loadExtras()}else{loadAccountProfile();loadExtras();scheduleAfWelcome(afCurrentUser)}}else{resetGameIDs();member=null;Q('savedCards').replaceChildren();Q('memberStatus').textContent=''}
   syncCheckoutAccount();syncReviewFormForUser();
 }
-function showCustomerDashboard(){Q('afAccountModal').classList.toggle('afMember',afVerifiedIdentity()&&!afNeedsPassword());renderAccountNav();if(afVerifiedIdentity()&&!Q('inviteBox').open)loadFriendLink();document.getElementById('accountTitle').textContent='MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apni game IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent=afDeviceGuest()?(afPendingRegistration()?'Account signup · Email verification pending':'Guest device · Your orders'):afIsProvisional()?'Welcome, '+customerDisplayName(afCurrentUser)+' · Email unverified':'Welcome, '+customerDisplayName(afCurrentUser)+' · Logged in';renderProvisionalAccount();loadMyPubgIds();loadExtras();loadMyOrders();if(afVerifiedIdentity())loadMyReviews()}
-async function loadMyOrders(){const owner=afCurrentUser?.id;const box=document.getElementById('myOrdersList');box.textContent='Loading orders...';if(!afCurrentUser){box.textContent='Orders dekhne ke liye login karein.';return}const {data,error}=await supabaseClient.from('orders').select('id,order_number,status,total,subtotal,discount,created_at,delivered_at,track_id,pubg_name,player_id,payment_method,items,rejection_reason,pack_refs,field_answers').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(owner!==afCurrentUser?.id)return;if(error){box.textContent='Orders load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapka koi order nahi hai.';return}data.forEach(o=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent=purchaseInfo(o).game+' · '+purchaseInfo(o).summary+' · '+o.order_number+' · Rs. '+Number(o.total||0).toLocaleString('en-PK');const st=document.createElement('small');st.textContent='Status: '+String(o.status||'pending').toUpperCase()+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');d.append(h,st);addOrderTools(d,o);const status=String(o.status||'').toLowerCase();if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.style.color='#ffcf70';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF TOP-UPS support.');d.appendChild(reason)}box.appendChild(d)});maybeAutoShowDeliveredReceipt(data)} async function loadMyReviews(){const box=document.getElementById('myReviewsList');if(!box)return;box.textContent='Loading reviews...';const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,rating,review_text,is_approved,admin_reply,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Reviews load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapne koi review submit nahi kiya.';return}data.forEach(r=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent='★'.repeat(Number(r.rating)||0)+' · '+(r.is_approved?'Published':'Pending admin approval');const p=document.createElement('p');p.textContent=r.review_text;d.append(h,p);if(r.admin_reply){const reply=document.createElement('div');reply.className='reply';reply.textContent='AF TOP-UPS Reply: '+r.admin_reply;d.appendChild(reply)}box.appendChild(d)})}
+function showCustomerDashboard(){Q('afAccountModal').classList.toggle('afMember',afVerifiedIdentity()&&!afNeedsPassword());renderAccountNav();if(afVerifiedIdentity()&&!Q('inviteBox').open)loadFriendLink();document.getElementById('accountTitle').textContent=Q('afAccountModal').classList.contains('afMember')?'My Profile':'MY ACCOUNT';document.getElementById('accountSubtitle').textContent='Apni game IDs, orders aur reviews yahan manage karein.';document.getElementById('accountAuthView').style.display='none';document.getElementById('accountDashboardView').style.display='block';const tabs=document.querySelector('.afAuthTabs');if(tabs)tabs.style.display='none';document.getElementById('accountWelcome').textContent=afDeviceGuest()?(afPendingRegistration()?'Account signup · Email verification pending':'Guest device · Your orders'):afIsProvisional()?'Welcome, '+customerDisplayName(afCurrentUser)+' · Email unverified':'Welcome, '+customerDisplayName(afCurrentUser)+' · Logged in';renderProvisionalAccount();loadMyPubgIds();loadExtras();loadMyOrders();if(afVerifiedIdentity())loadMyReviews()}
+let afLoadSeq=0,afHistoryOwner='',afHistoryFilter='all';
+function afFilterOrders(key){
+ afHistoryFilter=key;
+ Q('afFilters').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.status===key)));
+ const rows=Q('myOrdersList').children;let shown=0;
+ for(const row of rows){row.hidden=key!=='all'&&row.dataset.status!==key;if(!row.hidden)shown++}
+ Q('afNoMatch').hidden=!rows.length||!!shown;
+ Q('afNoMatch').textContent=urdu?'In orders mein is status ka koi order nahi mila.':'No matching orders in the loaded history.'
+}
+async function loadMyOrders(append=false){
+ const owner=afCurrentUser?.id,box=Q('myOrdersList'),more=Q('afOlder'),seq=++afLoadSeq;
+ if(owner!==afHistoryOwner){afHistoryFilter='all';afHistoryOwner=owner;append=false}
+ const start=append?box.children.length:0;
+ if(!append){box.textContent='Loading orders…';more.hidden=true;Q('afNoMatch').hidden=true}
+ if(!owner){box.textContent='Orders dekhne ke liye login karein.';return}
+ more.disabled=true;
+ const {data,error}=await supabaseClient.from('orders').select('id,order_number,status,total,subtotal,discount,created_at,delivered_at,track_id,pubg_name,player_id,payment_method,items,rejection_reason,pack_refs,field_answers').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+49);
+ if(seq!==afLoadSeq||owner!==afCurrentUser?.id)return;
+ more.disabled=false;
+ if(error){if(append)toast('Please retry loading older orders.');else box.textContent='Orders load nahi ho sake.';return}
+ if(!append)box.replaceChildren();
+ more.hidden=data.length<50;
+ if(!start&&!data.length){box.textContent=urdu?'Abhi aapka koi order nahi hai.':'No orders yet.';return}
+ const seen=new Set([...box.children].map(row=>row.dataset.order));
+ data.forEach(o=>{
+ if(seen.has(String(o.id)))return;
+ const d=document.createElement('div'),info=purchaseInfo(o),status=String(o.status||'pending').trim().toLowerCase();
+ d.className='afAccountItem';d.dataset.status=status;d.dataset.order=o.id;
+ const top=document.createElement('div'),h=document.createElement('b'),badge=document.createElement('span'),item=document.createElement('div'),st=document.createElement('small');
+ top.className='afOrderHead';h.textContent=o.order_number;badge.textContent=status;top.append(h,badge);
+ item.textContent=info.game+' · '+info.summary;
+ st.textContent=awMoney(Number(o.total||0))+' · '+(o.created_at?new Date(o.created_at).toLocaleDateString('en-PK'):'');
+ d.append(top,item,st);
+ addOrderTools(d,o);if(['approved','delivered'].includes(status)){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='🧾 VIEW RECEIPT';v.addEventListener('click',()=>openReceipt(o));d.appendChild(v)}else if(status==='rejected'){const v=document.createElement('button');v.type='button';v.className='smallBtn';v.style.marginTop='9px';v.textContent='✕ VIEW REJECTION';v.addEventListener('click',()=>showRejectPopup(o));d.appendChild(v);const reason=document.createElement('small');reason.style.display='block';reason.style.marginTop='7px';reason.className='afReason';reason.textContent='Reason: '+(o.rejection_reason||'Please contact AF TOP-UPS support.');d.appendChild(reason)}box.appendChild(d)});
+ afFilterOrders(afHistoryFilter);
+ if(!append)maybeAutoShowDeliveredReceipt(data)
+}
+async function loadMyReviews(){const box=document.getElementById('myReviewsList');if(!box)return;box.textContent='Loading reviews...';const {data,error}=await supabaseClient.from('customer_reviews').select('id,customer_name,rating,review_text,is_approved,admin_reply,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:false}).limit(50);if(error){box.textContent='Reviews load nahi ho sake: '+error.message;return}box.innerHTML='';if(!data?.length){box.textContent='Abhi aapne koi review submit nahi kiya.';return}data.forEach(r=>{const d=document.createElement('div');d.className='afAccountItem';const h=document.createElement('b');h.textContent='★'.repeat(Number(r.rating)||0)+' · '+(r.is_approved?'Published':'Pending admin approval');const p=document.createElement('p');p.textContent=r.review_text;d.append(h,p);if(r.admin_reply){const reply=document.createElement('div');reply.className='reply';reply.textContent='AF TOP-UPS Reply: '+r.admin_reply;d.appendChild(reply)}box.appendChild(d)})}
 let resetUid=null;
 const resetBox=Q('resetDialog');
 function dismissReset(){
