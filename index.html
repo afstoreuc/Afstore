@@ -2404,14 +2404,25 @@ function afMountCode(code){
  }
  if(!code&&Q('afTransfer')?.open)Q('afTransfer').close();
 }
+function afIdentityCard(holder,label,name,url){
+ const root=Q(holder),pic=document.createElement('span'),title=document.createElement('div'),caption=document.createElement('small');
+ const initial=(name||'A').trim().slice(0,1).toUpperCase();
+ pic.textContent=initial;pic.className='afFace';
+ if(/^https:\/\//i.test(url||'')){
+  const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>pic.textContent=initial;img.src=url;pic.replaceChildren(img)
+ }
+ caption.textContent=label;title.textContent=name;title.prepend(caption);root.className='afIdentity';root.replaceChildren(pic,title);
+}
 async function afOpenSend(){
  const dlg=Q('afTransfer'),me=afCurrentUser?.id,code=Q('afMyCode').dataset.code;
  if(!code||!afVerifiedIdentity()||dlg.open||dlg.dataset.busy==='1')return;
  const to=Q('afTo'),val=Q('afValue'),next=Q('afSendNow'),edit=Q('afEdit'),review=Q('afReview'),info=Q('afFeedback'),log=Q('afSent'),close=Q('afDismiss');
  let draft=null;
  const token=dlg.dataset.run=crypto.randomUUID();const active=()=>dlg.dataset.run===token&&dlg.open&&me===afCurrentUser?.id&&code===Q('afMyCode').dataset.code;
- function reset(){draft=null;review.hidden=edit.hidden=true;to.disabled=val.disabled=next.disabled=false;next.textContent='Check receiver';info.textContent=''}
- reset();to.value=val.value='';log.textContent='Loading…';Q('afSender').textContent=code;dlg.showModal();
+ const meta=afCurrentUser.user_metadata||{};
+ afIdentityCard('afSenderID','Sender',afAccountProfile?.display_name||meta.full_name||meta.name||'AF customer',afAccountProfile?.avatar_url||meta.avatar_url||meta.picture);
+ function reset(){Q('afReceiverID').replaceChildren();draft=null;review.hidden=edit.hidden=true;to.disabled=val.disabled=next.disabled=false;next.textContent='Check receiver';info.textContent=''}
+ next.hidden=false;edit.textContent='Edit';reset();to.value=val.value='';log.textContent='Loading…';Q('afSender').textContent=code;dlg.showModal();
  close.onclick=()=>dlg.close();dlg.oncancel=e=>{if(dlg.dataset.busy==='1')e.preventDefault()};
  edit.onclick=reset;
  let seq=0;
@@ -2437,7 +2448,8 @@ async function afOpenSend(){
  if(!active())return;
  if(error)throw error;
  if(!send){
- draft={...arg,request:crypto.randomUUID()};review.textContent='Send '+awMoney(data.amount)+' to '+data.code+' ('+data.name+')? Check the account number carefully. This transfer is final.';
+ afIdentityCard('afReceiverID','Receiver · '+data.code,data.name,data.avatar);
+ draft={...arg,request:crypto.randomUUID()};review.textContent='Send '+awMoney(data.amount)+' to '+data.code+'? Check the account number carefully. This transfer is final.';
  review.hidden=edit.hidden=false;next.textContent='Confirm & send';info.textContent='';
  }else{
  info.textContent='Sent '+awMoney(arg.amount)+' to '+arg.account+'.';next.hidden=true;review.hidden=true;edit.textContent='New transfer';edit.onclick=()=>{reset();to.value=val.value='';next.hidden=false;edit.textContent='Edit';edit.onclick=reset};afWalletSync();history()
@@ -4645,10 +4657,10 @@ body.light #afTransfer{background:#fffdf7;color:#251d10}
 </style>
 <dialog id="afTransfer" aria-labelledby="afSendTitle">
 <button type="button" id="afDismiss" aria-label="Close">×</button><h2 id="afSendTitle">Send Money</h2>
-<small id="afSender"></small>
+<div id="afSenderID"></div><small id="afSender"></small>
 <label>Receiver’s AF account<input id="afTo" placeholder="AFC-000000" maxlength="10" autocomplete="off"></label>
 <label>Amount (PKR)<input id="afValue" placeholder="0.00" inputmode="decimal" autocomplete="off"></label>
-<p id="afReview" hidden></p><p role="status" id="afFeedback"></p>
+<div id="afReceiverID"></div><p id="afReview" hidden></p><p role="status" id="afFeedback"></p>
 <button type="button" id="afSendNow">Check receiver</button> <button type="button" id="afEdit" hidden>Edit</button>
 <details><summary>Recent transfers</summary><div id="afSent"></div></details>
 </dialog>
@@ -4665,6 +4677,16 @@ body.light #afDash{background:white;color:#292310}
 #afDbalance{display:block;font-size:29px;color:#ffcf67;margin:2px 0 14px}
 #afActivity>div{border-top:1px solid #ab936644;padding:12px 0;overflow-wrap:anywhere}
 #afActivity b{flex-shrink:0}#afActivity .credit{color:#5cd9a7}body.light #afActivity .credit{color:#107c52}
+body.light #afDash .cardD{background:linear-gradient(120deg,#fffbef,#ffebaf)!important;color:#36280c!important;border:1px solid #e2c571}
+body.light #afDash #afDbalance{color:#704500!important}
+#afDash .cardD :is(small,b,.rowD){color:inherit}
+#afDash #afDbalance{color:#ffcf67}
+#afDash .cardD .rowD>div{min-width:0;overflow-wrap:anywhere}
+#afDash .cardD .rowD>div:last-child{text-align:right}
+#afTransfer .afIdentity:not(:empty){display:flex;align-items:center;gap:11px;padding:10px;margin:10px 0;background:#cb962118;border:1px solid #be95394a;border-radius:13px;font-weight:700;overflow-wrap:anywhere}
+#afTransfer .afIdentity small{display:block;font-size:12px;opacity:.8;font-weight:500}
+#afTransfer .afFace{display:grid;position:relative;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;background:#ffdf87;color:#39250b}
+#afTransfer .afFace img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;object-fit:cover!important;object-position:center!important}
 </style>
 <dialog id="afDash" aria-label="AF Wallet">
 <div class="rowD"><strong style="font-size:20px">AF Wallet</strong><button aria-label="Close wallet" onclick="Q('afDash').close()">✕</button></div>

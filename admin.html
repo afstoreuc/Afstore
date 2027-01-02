@@ -312,7 +312,28 @@ html{min-width:0;min-height:100%;-webkit-text-size-adjust:100%}body{min-height:1
 #afwAdminBox .awReject,#afwAdminBox [role=status]{color:var(--red);font-size:13px}
 #afwAdminBox img{display:block;max-width:100%;max-height:280px;margin:10px auto;border-radius:10px}
 #afwAdminBox button:disabled{opacity:.6}
-</style></head>
+</style><style>
+#afwAdminBox .wfTop{display:flex;align-items:center;justify-content:space-between;font-size:19px;gap:8px}
+#afwAdminBox .wfTop button{width:auto!important;margin:0;padding:8px 12px}
+#afwAdminBox .wfMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(42%,170px),1fr));gap:8px;margin:12px 0}
+#afwAdminBox .wfTile{padding:12px 10px;border-radius:14px;border:1px solid var(--af-border);background:var(--af-card);overflow-wrap:anywhere}
+#afwAdminBox .wfTile:first-child{background:var(--af-tint);border-color:var(--af-accent)}
+#afwAdminBox .wfTile strong{display:block;font-size:clamp(15px,4vw,19px);color:var(--af-accent)!important;margin-top:5px}
+#afwAdminBox :is(.wfTile,.wfName) small{display:block;color:var(--af-muted)!important;font-size:12px;font-weight:500;line-height:1.35}
+#afwAdminBox .wfList{max-height:54dvh;overflow:auto;overscroll-behavior:contain}
+#afwAdminBox .wfPerson{box-sizing:border-box!important;display:grid!important;align-items:center!important;grid-template-columns:44px minmax(0,1fr) auto!important;gap:10px!important;width:100%!important;height:auto!important;padding:10px 2px!important;margin:0!important;border:0!important;border-radius:0!important;border-bottom:1px solid var(--af-border)!important;background:transparent!important;text-align:left!important;color:var(--af-ink)!important;box-shadow:none!important;text-transform:none!important;white-space:normal!important}
+#afwAdminBox button.wfPerson:hover{background:var(--af-tint)!important}
+#afwAdminBox .wfPerson .wfPhoto{display:grid!important;position:relative!important;place-items:center;width:44px!important;height:44px!important;overflow:hidden!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;box-shadow:0 0 0 1px var(--af-border);background:#ffe4a2;color:#382400!important;font-weight:700}
+#afwAdminBox .wfPerson .wfPhoto img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;object-fit:cover!important;object-position:50% 50%!important;transform:none!important}
+#afwAdminBox .wfName{font-size:14px;overflow-wrap:anywhere;color:var(--af-ink)!important;font-weight:650}
+#afwAdminBox .wfAmt{text-align:right;font-size:14px;color:var(--af-accent)!important;max-width:30vw;overflow-wrap:anywhere}
+#afwAdminBox .wfLog{padding:10px 0;font-size:13px;overflow-wrap:anywhere;border-bottom:1px solid var(--af-border)}
+#afwAdminBox .wfDetail{scroll-margin-top:110px;padding:12px 0;border-block:1px solid var(--af-border);margin-bottom:15px}
+#afwAdminBox .wfFilter{width:100%}
+#afwAdminBox .wfGroup summary{padding:10px 0;cursor:pointer;font-weight:bold}
+#afwAdminBox .wfDetail[hidden],#afwAdminBox .wfList [hidden]{display:none!important}
+</style>
+</head>
 <body>
 <div id="loginView" class="login">
   <div class="loginBox"><button type="button" class="btn themeBtn" onclick="switchTheme()"></button>
@@ -2079,35 +2100,75 @@ async function afwAdmin(op='admin',arg={}){
  if(!box.isConnected||!access.admin)return;
  stats.replaceChildren();
  if(error){stats.textContent='Wallet history unavailable. Refresh to retry.';return}
- const cash=x=>'Rs. '+Number(x).toLocaleString('en-PK',{maximumFractionDigits:2});
- const heading=document.createElement('h2');heading.textContent='AF Wallet · '+cash(data.balances.reduce((v,r)=>v+Number(r.balance),0))+' total balance';stats.append(heading);
- const filter=document.createElement('input');filter.type='search';filter.placeholder='Search name, AFC number, order or TID';filter.style.width='100%';stats.append(filter);
- function group(title,rows,format,customers=false){
- const d=document.createElement('details'),h=document.createElement('summary');d.append(h);stats.append(d);
- h.style.cssText='cursor:pointer;padding:12px 0;font-weight:bold';h.textContent=title+' ('+rows.length+')';
- const list=document.createElement('div');list.style.cssText='max-height:320px;overflow:auto';d.append(list);
- for(const row of rows){const p=document.createElement('p');p.style.cssText='overflow-wrap:anywhere;border-bottom:1px solid #9995;padding:8px 0';p.textContent=format(row);
- if(customers){
-  d.open=true;p.style.cssText+=';display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;margin:0';
-  const pic=document.createElement('span'),name=document.createElement('span'),bal=document.createElement('strong');
-  pic.style.cssText='display:grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;background:#ffe4a2;color:#382400;font-weight:bold';
-  pic.textContent=(row.display_name||'C').trim().slice(0,1).toUpperCase();
-  if(/^https:\/\//i.test(row.avatar||'')){
-   const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.loading='lazy';img.style.cssText='width:38px;height:38px;object-fit:cover';
-   img.onerror=()=>pic.textContent=(row.display_name||'C').slice(0,1);img.src=row.avatar;pic.replaceChildren(img)
+ const cash=x=>'Rs. '+Number(x??0).toLocaleString('en-PK',{maximumFractionDigits:2});
+ const make=(parent,tag,cls,value)=>{const node=document.createElement(tag);node.className=cls;if(value!=null)node.textContent=value;parent.append(node);return node};
+ const act=(parent,label,fn)=>{const b=make(parent,'button','btn',label);b.type='button';b.onclick=fn;return b};
+ const people=data.balances,transfers=data.transfers||[],names=new Map(people.map(r=>[r.uid,(r.display_name||'Customer')+' · '+r.code]));
+ const total=k=>people.reduce((sum,r)=>sum+Number(r[k]||0),0);
+ const metrics=(root,pairs)=>{const grid=make(root,'div','wfMetrics');for(const [label,value] of pairs){const tile=make(grid,'div','wfTile');make(tile,'small','',label);make(tile,'strong','',value)}};
+ const top=make(stats,'div','wfTop');make(top,'strong','','AF Wallet');act(top,'Refresh',report);
+ metrics(stats,[['Total available balance',cash(total('balance'))],['Wallets with balance',people.filter(r=>+r.balance>0).length+' / '+people.length],['Total deposits',cash(total('deposits'))],['Net order spending',cash(total('spent'))],['Order reversals',cash(total('reversals'))],['Customer transfers',cash(transfers.reduce((s,t)=>s+Number(t.amount),0))],['Pending deposits ('+data.pending.count+')',cash(data.pending.value)],['Total customers',people.length]]);
+ const detail=make(stats,'div','wfDetail');detail.hidden=true;
+ const filter=make(stats,'input','wfFilter');filter.type='search';filter.placeholder='Search name, AFC, order or TID';
+ function person(root,r){
+  const pic=make(root,'span','wfPhoto'),initial=(r.display_name||'Customer').trim().slice(0,1).toUpperCase();pic.textContent=initial;
+  if(/^https:\/\//i.test(r.avatar||'')){
+   const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.loading='lazy';img.onerror=()=>pic.textContent=initial;img.src=r.avatar;pic.replaceChildren(img)
   }
-  const sub=document.createElement('small');sub.style.cssText='display:block;opacity:.8';sub.textContent=row.code;
-  name.textContent=row.display_name||'Customer';name.append(sub);bal.textContent=cash(row.balance);bal.style.textAlign='right';p.replaceChildren(pic,name,bal);
+  const name=make(root,'span','wfName',r.display_name||'Customer');make(name,'small','',r.code);make(root,'strong','wfAmt',cash(r.balance))
  }
- list.append(p)}
- if(!rows.length)list.textContent='No wallet transactions yet.';
+ function line(root,r){return make(root,'div','wfLog',[new Date(r.dt).toLocaleString(),r.state&&r.state!=='posted'?r.state:'',cash(r.amount),r.reason,r.detail,r.provider,r.order_number,r.tid&&'TID '+r.tid].filter(Boolean).join(' · '))}
+ async function show(r,origin){
+  detail.hidden=false;detail.replaceChildren();
+  const head=make(detail,'div','wfTop');make(head,'strong','','Customer details');act(head,'Back to list',()=>{detail.hidden=true;detail.replaceChildren();origin.focus()});
+  person(make(detail,'div','wfPerson'),r);
+  metrics(detail,[['Deposits',cash(r.deposits)],['Net spending',cash(r.spent)],['Sent',cash(r.sent)],['Received',cash(r.received)],['Reversed',cash(r.reversals)],['Available',cash(r.balance)]]);
+  const settings=make(detail,'div','wfSettings','Loading settings…');
+  make(detail,'h3','','Wallet history');const log=make(detail,'div','wfList');
+  async function page(offset){
+   const res=await supabaseClient.rpc('afw_local',{op:'customer_detail',arg:{uid:r.uid,offset}});
+   if(!log.isConnected||!access.admin)return;
+   if(res.error){make(log,'div','','History unavailable');return}
+   const rows=res.data.history;if(!rows.length)make(log,'div','','No wallet activity yet.');
+   rows.slice(0,50).forEach(x=>line(log,x));
+   if(rows.length>50){const more=act(log,'Show older',()=>{more.remove();page(offset+50)})}
+  }
+  page(0);detail.scrollIntoView({block:'start'});
+  try{
+   const {data:flags,error}=await supabaseClient.from('af_customer_flags').select('vip,blocked,personal,warning').eq('user_id',r.uid).maybeSingle();
+   if(!settings.isConnected||!access.admin)return;if(error)throw error;
+   settings.replaceChildren();make(settings,'h3','','Customer settings');
+   const f=make(settings,'form','field'),inputs={};
+   for(const [key,label,type] of [['vip','VIP badge','checkbox'],['blocked','Block orders','checkbox'],['personal','Personal discount %','number'],['warning','Internal fraud warning','text']]){
+    const el=make(f,'label',type==='checkbox'?'check':'',label),input=inputs[key]=make(el,'input','');input.type=type;
+    if(type==='checkbox'){input.checked=!!flags?.[key];el.prepend(input)}
+    else if(type==='number'){input.min=0;input.max=99.99;input.step=.01;input.required=true;input.value=flags?.personal||0}
+    else{input.maxLength=300;input.value=flags?.warning||''}
+   }
+   const save=make(f,'button','btn primary','Save customer'),msg=make(f,'small','');msg.role='status';
+   f.onsubmit=async e=>{
+    e.preventDefault();if(save.disabled||!access.admin||!await confirm('Save settings for '+names.get(r.uid)+'?')||!f.isConnected)return;
+    save.disabled=true;msg.textContent='Saving…';
+    try{const result=await supabaseClient.from('af_customer_flags').upsert({user_id:r.uid,vip:inputs.vip.checked,blocked:inputs.blocked.checked,personal:+inputs.personal.value,warning:inputs.warning.value.trim()});if(result.error)throw result.error;msg.textContent='Settings saved.'}
+    catch{msg.textContent='Could not save. Reopen to check.'}finally{save.disabled=false}
+   };
+   const past=orders.filter(o=>o.user_id===r.uid);
+   const group=make(settings,'details','');make(group,'summary','','Orders ('+past.length+')');
+   for(const o of past)make(group,'div','wfLog',[o.order_number,o.status,cash(o.total),o.items?.map(x=>x.name).join(', ')].join(' · '));
+  }catch{settings.textContent='Customer settings unavailable.'}
  }
- const user=r=>(r.display_name||'Customer')+' · '+(r.code||r.uid);
- group('Customer balances',data.balances,user,true);
- const byId=new Map(data.balances.map(r=>[r.uid,user(r)]));
- group('Customer transfers',data.transfers||[],r=>[new Date(r.created).toLocaleString(),(byId.get(r.sender)||r.sender)+' → '+(byId.get(r.recipient)||r.recipient),cash(r.amount),'Ref '+r.id].join(' · '));
- group('Latest transactions · up to 100',data.activity,r=>[new Date(r.dt).toLocaleString(),cash(r.amount),r.reason,r.provider,r.order_number,r.tid&&'TID '+r.tid,user(r)].filter(Boolean).join(' · '));
- filter.oninput=()=>{const q=filter.value.toLowerCase().trim();stats.querySelectorAll('details').forEach(d=>{if(q)d.open=true;d.querySelectorAll('p').forEach(p=>{p.style.display=p.textContent.toLowerCase().includes(q)?(p.querySelector('strong')?'grid':'block'):'none'})})};
+ function group(title,rows,render,open=false){
+  const d=make(stats,'details','wfGroup');d.open=open;const summary=make(d,'summary','',title+' ('+rows.length+')');
+  const list=make(d,'div','wfList');for(const r of rows)render(list,r);
+  if(!rows.length)make(list,'small','','No records yet.');
+  return q=>{let count=0;for(const el of list.children){el.hidden=!!q&&!el.textContent.toLowerCase().includes(q);if(!el.hidden&&rows.length)count++}summary.textContent=title+' ('+count+')';if(q)d.open=count>0;else d.open=open;list.scrollTop=0}
+ }
+ const filters=[
+ group('Customers',people,(list,r)=>{const b=make(list,'button','wfPerson');b.type='button';person(b,r);b.onclick=()=>show(r,b)},true),
+ group('Customer transfers',transfers,(list,t)=>make(list,'div','wfLog',[new Date(t.created).toLocaleString(),(names.get(t.sender)||'Former customer')+' → '+(names.get(t.recipient)||'Former customer'),cash(t.amount),t.id].join(' · '))),
+ group('Latest transactions · up to 100',data.activity,(list,r)=>line(list,{...r,detail:names.get(r.uid)||r.code}))];
+ filter.oninput=()=>filters.forEach(fn=>fn(filter.value.toLowerCase().trim()));
+
  }
  await report();
  async function localQueue(action='list',arg={}){
