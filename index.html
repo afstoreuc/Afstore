@@ -886,6 +886,12 @@ body.light #afWalletTop :is(small,b),body.light #afProfileFunds :is(span,b){colo
 #checkoutModal #paymentInfo .afGuide .afSenderNote:not([hidden]){display:block;margin:10px 0 0;border-radius:9px;padding:9px 11px;border-inline-start:3px solid #e7ae28;background:var(--af-soft);color:var(--af-accent)!important;font:600 12px/1.5 system-ui}
 #checkoutModal #paymentInfo .afGuide li{white-space:normal;overflow-wrap:anywhere}
 #checkoutModal #paymentInfo .afGuide .afSenderNote[hidden]{display:none!important}
+</style><style>
+#checkoutModal #afTillTabs{display:flex;gap:6px;margin:10px 0}
+#checkoutModal #afTillTabs button{background:var(--af-panel);border:1px solid var(--af-line);color:var(--af-ink)!important;border-radius:10px;flex:1;cursor:pointer;font:650 12px system-ui;padding:10px 3px}
+#checkoutModal #afTillTabs button[aria-pressed=true]{background:linear-gradient(110deg,#ffe193,#f4b720);color:#21180c!important;border-color:#d09e38}
+#checkoutModal #afTillInput[hidden],#checkoutModal #afTillTabs[hidden],#checkoutModal #afTillShot[hidden]{display:none!important}
+#checkoutModal #afTillInput small{color:var(--af-muted)!important;display:block;margin:6px 0}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -1251,7 +1257,7 @@ body.light #aw #awBalance #awCash{color:#33260d!important}
 <div class="afGuideBar"><b id="afCoinTitle">Payment guide</b><button type="button" class="afGuideLang" id="afCoinLang" onclick="afSwitchGuide()">Roman Urdu</button></div><ol id=awSteps><li id=awFirst></li><li id=awSecond></li><li id=awThird></li></ol>
 </div>
 <label for=awTid>TID / Transaction Hash</label><div class=afHashRow><input id=awTid autocomplete=off maxlength=150 placeholder="Paste transaction ID"><button id=awPaste type=button class=afGuideBtn onclick="awPasteHash()">Paste</button></div>
-<p id=awInstructions role=status></p><button type=button id=awSend onclick="awDeposit(this)">Submit wallet deposit</button></div><p id=awNote role=status></p></div><div id="paymentFields"><div id="awQuick" style="display:flex;gap:6px;margin-bottom:9px"></div><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field afPaymentScreenshotField"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><div class="afScreenshotPicker">
+<p id=awInstructions role=status></p><button type=button id=awSend onclick="awDeposit(this)">Submit wallet deposit</button></div><p id=awNote role=status></p></div><div id="paymentFields"><div id="awQuick" style="display:flex;gap:6px;margin-bottom:9px"></div><div class="field"><label id="paymentChoiceLabel" for="payment">Payment Method</label><select id="payment" onchange="showPaymentDetails()" required></select><button type="button" id="paymentChoiceTrigger" aria-haspopup="dialog" aria-controls="paymentChoiceDialog" aria-expanded="false" hidden></button><div class="paymentInfo" id="paymentInfo"></div></div><div class="field" id="afTillInput" hidden><label for="afTillTid">JazzCash Transaction ID (TID) *</label><input id="afTillTid" inputmode="numeric" autocomplete="off" maxlength="30" pattern="[0-9]{5,30}" disabled required><small id="afTillHint"></small></div><div class="field afPaymentScreenshotField" id="afTillShot"><label for="paymentScreenshot">Payment Screenshot <span style="color:var(--gold2)">*</span></label><div class="afScreenshotPicker">
 <input id="paymentScreenshot" type="file" accept="image/jpeg,image/png,image/webp" required hidden>
 <div id="afScreenshotDropzone" class="afScreenshotDropzone">
 <div class="afScreenshotIcon" aria-hidden="true"><i class="afScreenshotPhotoIcon"></i></div>
@@ -1613,6 +1619,22 @@ function afCopyIcon(value,label){
  timer=setTimeout(()=>{button.innerHTML=icon;button.setAttribute('aria-label',title)},1500)
  };return button
 }
+var afTillKey=false;
+function afTillActive(){return afTillKey&&Q('payment').value==='JazzCash Till ID'&&!Q('paymentFields').hidden}
+function afTillClear(){afTillKey=false;Q('afTillTid').value=''}
+function afTillSync(){
+ const on=afTillActive(),off=Q('paymentFields').hidden;
+ Q('afTillInput').hidden=Q('afTillTid').disabled=!on;
+ Q('afTillShot').hidden=on;Q('paymentScreenshot').disabled=on||off;
+ if(Q('afTillTabs')){
+ Q('afTillTabs').hidden=Q('payment').value!=='JazzCash Till ID';
+ Q('afTillQR').setAttribute('aria-pressed',String(!on));Q('afTillDial').setAttribute('aria-pressed',String(!!on))
+ }
+}
+function afTillPick(v){
+ if(awBusy||afScreenshotUploading||afTillKey===v)return;
+ afResetScreenshotUploadState();afTillKey=v;afTillSync();afDirectGuide()
+}
 let afGuideChoice=null;
 function afGuideUrdu(){return afGuideChoice??urdu}
 function afSwitchGuide(){
@@ -1630,7 +1652,18 @@ function afDirectGuide(){
  const proof=u?'Payment ki receipt ka screenshot upload karke '+(deposit?'Submit wallet deposit':'Place Order')+' dabayein.':'Upload a screenshot of your payment receipt and tap '+(deposit?'Submit wallet deposit.':'Place Order.');
  const route=u?'JazzCash merchant payment mein '+(m.qr?'QR scan karein ya ':'')+'Till ID darj karein.':'In JazzCash merchant payments, '+(m.qr?'scan the QR code or ':'')+'enter the Till ID above.';
  const amount=valid?(u?'Upar diya gaya account number ya IBAN aur '+awMoney(due)+' darj karein.':'Enter the account number or IBAN shown above and '+awMoney(due)+'.'):check;
- const steps=till?[route,check,proof]:[
+ const dial=afTillActive(),submit=deposit?'Submit wallet deposit':'Place Order';
+ const send=valid?(u?'Merchant ka naam aur amount check karke payment bhejein.':'Check the merchant name and amount before sending.'):null;
+ const enter=valid?(u?awMoney(due)+' darj karein.':'Enter '+awMoney(due)+'.'):check;
+ const tillSteps=dial?[
+ u?'Apne JazzCash number se *786*10# dial karein aur upar wali Till ID darj karein.':'Dial *786*10# from your JazzCash number and enter the Till ID above.',
+ enter,send,u?'JazzCash ke SMS se poori TID neeche likhein aur '+submit+' dabayein.':'Enter the full TID from the JazzCash SMS below and tap '+submit+'.'
+ ]:[u?'Raast QR support karne wali banking app kholein.':'Open a banking app that supports Raast QR.',m.qr?(u?'Scan QR par tap karke upar wala QR scan karein.':'Tap Scan QR and scan the code above.'):route,enter,send,proof];
+ if(till){
+ Q('afTillTid').placeholder=u?'SMS wali TID likhein':'Enter TID from SMS';
+ Q('afTillHint').textContent=u?'Screenshot ki zaroorat nahi. PIN ya OTP na likhein. Payment verify hone ke baad process hogi.':'No screenshot needed. Never enter a PIN or OTP. Payment requires verification.';
+ }
+ const steps=till?tillSteps.filter(Boolean):[
   u?'Apni koi bhi banking ya wallet app kholein.':'Open any banking or wallet app that supports this transfer.',
   u?'Send Money ya Bank Transfer par jayein.':'Choose Send Money or Bank Transfer.',
   u?'Jis account mein paisay bhejne hain, us ke liye '+name+' chunein.':'Select '+name+' as the receiving bank or wallet.',
@@ -1648,7 +1681,7 @@ function afDirectGuide(){
 
 }
 function showPaymentDetails(){
- const pick=Q('payment');if(pick.dataset.lastMethod&&pick.dataset.lastMethod!==pick.value&&Q('paymentScreenshot').files?.length)afResetScreenshotUploadState();pick.dataset.lastMethod=pick.value;
+ const pick=Q('payment');if(pick.dataset.lastMethod!==pick.value)afTillClear();afTillSync();if(pick.dataset.lastMethod&&pick.dataset.lastMethod!==pick.value&&Q('paymentScreenshot').files?.length)afResetScreenshotUploadState();pick.dataset.lastMethod=pick.value;
  const m=payMethods.find(x=>x.name===Q('payment').value),box=Q('paymentInfo');
  syncPaymentChoice(m);
  if(!m){box.textContent='Payment temporarily unavailable';return}
@@ -1656,9 +1689,9 @@ function showPaymentDetails(){
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
  const accountPanel='<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>';
  const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
- const help='<section id="afLocalGuide" class="afGuide"><div class="afGuideBar"><b></b><button type="button" class="afGuideLang" onclick="afSwitchGuide()"></button></div><ol></ol><p class="afSenderNote" hidden></p></section>';
+ const help='<section id="afLocalGuide" class="afGuide"><div class="afGuideBar"><b></b><button type="button" class="afGuideLang" onclick="afSwitchGuide()"></button></div><div id="afTillTabs" hidden><button type="button" id="afTillQR" onclick="afTillPick(false)">Banking App / QR</button><button type="button" id="afTillDial" onclick="afTillPick(true)">Keypad / Dial</button></div><ol></ol><p class="afSenderNote" hidden></p></section>';
  box.innerHTML=(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':details)+help;
- afDirectGuide();
+ afTillSync();afDirectGuide();
  // Presentation only: fit the text to the available column while preserving the exact stored values.
  const titleEl=box.querySelector('.payAccounts b,.tillDetails>b'),numberEl=box.querySelector('.payAccounts strong,.tillDetails>strong');
  for(const [el,key] of [[titleEl,'--af-title-length'],[numberEl,'--af-account-length']]){
@@ -2482,7 +2515,7 @@ setInterval(()=>{
  if(!Q('checkoutModal')?.classList.contains('open')||Q('aw')?.hidden||Q('awCoin')?.hidden)return;
  awRateView()
 },1000);
-async function awLoad(){
+async function awLoad(){afTillClear();
  awStep=null;
  awResetQuote();Q('awUnits').value='1';Q('awPKR').value='';
  awCfg={};awMode='direct';awBrand='';Q('awNote').textContent='';Q('awTid').value='';
@@ -2491,7 +2524,7 @@ async function awLoad(){
  awForeign=!!awBrand&&Intl.DateTimeFormat().resolvedOptions().timeZone!=='Asia/Karachi';if(awForeign)awMode='usdt'
 }
 function awProvider(v){if(awBusy)return;if(awBrand===v&&(!awTicket||awTime()))return;awResetQuote();awBrand=v;Q('awTid').value='';awRender()}
-function awPick(v){if(awBusy||afScreenshotUploading)return;if(v!==awMode){if(awTicket&&!awTime())awResetQuote();awStep=null;afResetScreenshotUploadState();Q('awTid').value='';Q('awNote').textContent=''}awMode=v;if(afFunding)awRender();else refreshCheckoutTotals();showPaymentDetails()}
+function awPick(v){if(awBusy||afScreenshotUploading)return;if(v!==awMode){afTillClear();if(awTicket&&!awTime())awResetQuote();awStep=null;afResetScreenshotUploadState();Q('awTid').value='';Q('awNote').textContent=''}awMode=v;if(afFunding)awRender();else refreshCheckoutTotals();showPaymentDetails()}
 function awMoney(n){return 'Rs. '+(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})}
 function awContinue(total,take){
  if(awMode!=='wallet'||take>=total||awStep)return false;
@@ -2515,18 +2548,20 @@ function awRender(){
  Q('awCoin').hidden=!coin;Q('awFund').hidden=Q('awSend').hidden=!fund;Q('awUnits').disabled=!manual||!fund;
  for(const k of ['Binance','Bybit']){Q('aw'+k).hidden=!awCfg.providers?.[k];Q('aw'+k).setAttribute('aria-pressed',String(awBrand===k))}
  if(coin)awRateView();else Q('awTid').disabled=true;const local=manual&&!coin&&(awMode!=='wallet'||!!awStep);
- Q('paymentFields').hidden=!local;Q('paymentScreenshot').disabled=Q('payment').disabled=!local;Q('afPlaceOrderButton').hidden=manual&&adding;
+ Q('paymentFields').hidden=!local;Q('paymentScreenshot').disabled=Q('payment').disabled=!local;Q('afPlaceOrderButton').hidden=manual&&adding;afTillSync();
 }
 async function awLocalSubmitProof(){
  if(awBusy||awMode!=='localFund'||!awCfg.wallet||!afPaymentAvailability().manual)return;
  const input=Q('awPKR'),amount=Number(input.value),pm=payMethods.find(x=>x.name===Q('payment').value);
  if(!pm||!input.checkValidity()||!amount||amount<pm.minimum||(pm.maximum!=null&&amount>pm.maximum)){toast('Check deposit amount and method limits');input.focus();return}
- if(afScreenshotUploading||!afPreuploadedScreenshotPath||!afPreuploadedScreenshotHash){toast('Please upload your payment screenshot first');return}
- const arg={amount,provider:pm.name,dest:pm.account,proof:afPreuploadedScreenshotPath,sha:afPreuploadedScreenshotHash};
+ const keypad=afTillActive(),tid=Q('afTillTid').value.trim();
+ if(keypad&&!/^[0-9]{5,30}$/.test(tid))return toast('Enter the full JazzCash TID from SMS');
+ if(!keypad&&(afScreenshotUploading||!afPreuploadedScreenshotPath||!afPreuploadedScreenshotHash)){toast('Please upload your payment screenshot first');return}
+ const arg={amount,provider:pm.name,dest:pm.account,...(keypad?{channel:"keypad",tid}:{proof:afPreuploadedScreenshotPath,sha:afPreuploadedScreenshotHash})};
  const btn=Q('awLocalSubmit');awBusy=btn.disabled=true;Q('afCheckoutForm').inert=true;
  try{
  const {data,error}=await supabaseClient.rpc('afw_local',{op:'submit',arg});if(error)throw error;
- afResetScreenshotUploadState();input.value='';awMode='wallet';awStep=null;if(afFunding)awRender();else refreshCheckoutTotals();
+ afTillClear();afResetScreenshotUploadState();input.value='';awMode='wallet';awStep=null;if(afFunding)awRender();else refreshCheckoutTotals();
  Q('awNote').textContent=awMoney(+data.amount)+' · Deposit pending admin verification. Do not pay again.';
  Q('awBalance').scrollIntoView({block:'center'});toast('Deposit submitted for verification')
  }catch(e){const msg=e.code==='23505'?'Screenshot already submitted.':'Check deposit status with support before paying again.';Q('awNote').textContent=msg;toast(msg)}
@@ -2752,7 +2787,7 @@ function setCheckoutPlayerFieldsVisible(show){
 }
 async function loadMyPubgIds(){if(!afCurrentUser)return;const uid=afCurrentUser.id;const {data,error}=await supabaseClient.from('pubg_player_ids').select('id,player_id,player_name,created_at').eq('user_id',afCurrentUser.id).order('created_at',{ascending:true});if(uid!==afCurrentUser?.id)return;if(error){toast('Player IDs load nahi ho sake.');return}afSavedPubgIds=data||[];const select=document.getElementById('savedPubgPlayerSelect'),savedBox=document.getElementById('accountPlayerCheckout');if(select&&savedBox){const previous=select.value;select.innerHTML='';if(!afSavedPubgIds.length){savedBox.style.display='none';select.add(new Option('Add New Player ID','new'));}else{savedBox.style.display='block';select.add(new Option('Select Saved ID',''));afSavedPubgIds.forEach(x=>select.add(new Option(x.player_name+' — '+x.player_id,x.id)));select.add(new Option('➕ Add New Player ID','new'));}const currentId=playerInput('player')?.value.trim(),currentName=playerInput('name')?.value.trim();const matched=afSavedPubgIds.find(x=>x.player_id===currentId&&(!currentName||x.player_name===currentName));if(matched){select.value=matched.id;useSavedPlayer()}else if(afSavedPubgIds.length&&afSavedPubgIds.some(x=>x.id===previous)){select.value=previous;useSavedPlayer()}else if(afSavedPubgIds.length){select.value=afSavedPubgIds[0].id;useSavedPlayer()}else{select.value='new';setCheckoutPlayerFieldsVisible(true)}}if(Q('idGame').value==='PUBG Mobile')drawGameIDs()}
 function closeCheckout(){
- if(!awBusy)awResetQuote();
+ if(!awBusy){afTillClear();awResetQuote()}
  if(afFunding){
   if(awBusy&&afVerifiedIdentity()&&afWalletOwner===afCurrentUser?.id&&Q('afWalletTop').hidden===false)return;
   afFunding=false;Q('checkoutModal').classList.remove('afFunding');Q('checkoutModal').querySelector('h2').textContent=afOrderTitle;
@@ -2914,8 +2949,9 @@ async function submitOrder(e){
   const creditUsed=cartCredit(),free=orderTotal===0&&creditUsed>0&&quoteValid;
   if(!free&&(afCheckoutPaymentType!=='manual'||!afPaymentAvailability().manual)){toast('Please select an available Manual Payment method.');return}
   if(!free&&(awMode==='fund'||awMode==='localFund'||awBusy))return;
-  const coin=!free&&awMode==='usdt',take=!free&&awMode==='wallet'?Math.min(orderTotal,+awCfg.balance||0):0,skip=free||coin||(take>0&&take===orderTotal),ref=coin?Q('awTid').value.trim():'';
+  const coin=!free&&awMode==='usdt',take=!free&&awMode==='wallet'?Math.min(orderTotal,+awCfg.balance||0):0,skip=free||coin||(take>0&&take===orderTotal),keypad=!skip&&afTillActive(),ref=coin?Q('awTid').value.trim():keypad?Q('afTillTid').value.trim():'';
   if(!free&&awContinue(orderTotal,take))return;
+  if(keypad&&!/^[0-9]{5,30}$/.test(ref)){toast('Enter the full JazzCash TID from SMS');return}
   if(coin&&!awTime()){toast('Payment session unavailable. If paid, contact support. Do not pay twice.');return}
   if(coin&&!/^[A-Za-z0-9_-]{5,150}$/.test(ref)){toast('TID / Transaction Hash required');return}
   const method=coin?awBrand:take>0&&skip?'AF Wallet':free?'Reward Balance':document.getElementById('payment').value;
@@ -2923,7 +2959,7 @@ async function submitOrder(e){
   const screenshot=screenshotInput.files && screenshotInput.files[0];
 
   if(customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)){toast('Valid email address enter karein');document.getElementById('customerEmail').focus();return}
-  if(!skip){
+  if(!skip&&!keypad){
   if(afScreenshotUploading){toast('Payment screenshot upload complete hone dein');return}
   if(!screenshot || !afPreuploadedScreenshotPath){if(screenshot)afScreenshotStatus('error','Screenshot upload complete nahi hua. Retry upload karein.',true);else toast('Pehle Payment Screenshot add karein');return}
   const allowedTypes=['image/jpeg','image/png','image/webp'];
@@ -2949,14 +2985,14 @@ async function submitOrder(e){
   if(btn){btn.disabled=true;btn.textContent='PLACING ORDER...';}
 
   byId('checkoutModal').inert=true;
-  let uploadedPath=skip?'':afPreuploadedScreenshotPath;
+  let uploadedPath=skip||keypad?'':afPreuploadedScreenshotPath;
 
   try{
     const {data:fields,error:fieldsError}=await supabaseClient.rpc('af_store_fields',{p_cart:orderCart});
     if(fieldsError)throw fieldsError;
     if(JSON.stringify(fields)!==JSON.stringify(checkoutSchema))throw new Error('Order form update hua hai. Checkout dobara kholein. Payment dobara na karein.');
     let fileHash='';
-    if(!skip){
+    if(!skip&&!keypad){
     if(btn)btn.textContent='PLACING ORDER...';
     fileHash=afPreuploadedScreenshotHash || await imageDigest(screenshot);
     uploadedPath=afPreuploadedScreenshotPath;
@@ -2966,7 +3002,7 @@ async function submitOrder(e){
     // Database generates the official sequential Order Number:
     // AF-000050, AF-000051, AF-000052...
 
-    const {data,error}=await supabaseClient.rpc(coin||take?'afw_checkout':'af_place_order',{...(coin||take?{p_mode:awMode,p_take:take}:{}),p_hash:coin?awTicket.id:fileHash,p_reference:ref,p_values:values,p_code:orderCode,p_cart:orderCart,
+    const {data,error}=await supabaseClient.rpc(coin||take||keypad?'afw_checkout':'af_place_order',{...(coin||take||keypad?{p_mode:keypad?'till_keypad':awMode,p_take:take}:{}),p_hash:coin?awTicket.id:fileHash,p_reference:ref,p_values:values,p_code:orderCode,p_cart:orderCart,
       p_pubg_name:pubgName,
       p_player_id:playerId,
       p_payment_method:method,
