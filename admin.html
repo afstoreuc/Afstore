@@ -333,6 +333,13 @@ html{min-width:0;min-height:100%;-webkit-text-size-adjust:100%}body{min-height:1
 #afwAdminBox .wfGroup summary{padding:10px 0;cursor:pointer;font-weight:bold}
 #afwAdminBox .wfDetail[hidden],#afwAdminBox .wfList [hidden]{display:none!important}
 </style>
+<style>.afWRPoster{border:1px solid #6b501b;border-radius:18px;background:radial-gradient(circle at 85% 0%,#4d3508 0,#17130b 28%,#090909 65%);padding:24px;position:relative;overflow:hidden}.afWRPoster:before{content:"";position:absolute;inset:9px;border:1px solid #f6bd2535;border-radius:14px;pointer-events:none}.afWRTop{display:flex;justify-content:space-between;align-items:center;gap:15px;border-bottom:1px solid #6b501b;padding-bottom:16px;position:relative;z-index:1}.afWRBrand{font-size:30px;font-weight:1000;letter-spacing:3px;color:#ffdf75}.afWRTag{font-size:11px;color:#aaa;letter-spacing:1px;margin-top:3px}.afWRNoBox{text-align:right}.afWRNoLabel{font-size:10px;color:#d7bd76;letter-spacing:2px;font-weight:900}.afWRNo{font-size:25px;font-weight:1000;color:#fff;letter-spacing:1px}.afWRTitle{text-align:center;margin:22px 0 18px;position:relative;z-index:1}.afWRTitle h2{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:2px;text-transform:uppercase;color:#fff}.afWRTitle p{margin:6px 0 0;color:#ddd;font-weight:700}.afWRDelivered{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 15px;border-radius:999px;background:#14351e;border:1px solid #56e77b;color:#8cffaa;font-weight:950;font-size:12px}.afWRInfoGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:relative;z-index:1}.afWRInfoBox{padding:14px;border:1px solid #4a3919;border-radius:12px;background:#0b0b0b}.afWRInfoBox label{display:block;color:#9f8a5c;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;font-weight:900;margin-bottom:5px}.afWRInfoBox strong{display:block;color:#fff;font-size:14px;word-break:break-word}.afWRSectionTitle{margin:18px 0 9px;padding:10px 13px;background:linear-gradient(90deg,#d99b13,#4d3508);color:#171006;border-radius:10px;font-weight:1000;letter-spacing:1px;position:relative;z-index:1}.afWRTable{width:100%;border-collapse:collapse;position:relative;z-index:1;background:#0b0b0b;border-radius:10px;overflow:hidden}.afWRTable th,.afWRTable td{padding:11px 12px;border-bottom:1px solid #302718;text-align:left}.afWRTable th{font-size:11px;color:#d7bd76;text-transform:uppercase;letter-spacing:1px}.afWRTable td{font-size:13px;color:#eee}.afWRTable th:last-child,.afWRTable td:last-child{text-align:right}.afWRTotals{margin-top:12px;border:1px solid #4a3919;border-radius:12px;background:#0b0b0b;padding:13px;position:relative;z-index:1}.afWRLine{display:flex;justify-content:space-between;gap:15px;padding:5px 0;color:#d9d9d9;font-size:13px}.afWRLine.discount{color:#69e78a}.afWRLine.total{border-top:1px solid #4a3919;margin-top:6px;padding-top:11px;font-size:20px;font-weight:1000;color:#8cffaa}.afWRSuccess{margin-top:16px;padding:15px;text-align:center;border:1px solid #3ea951;border-radius:12px;background:linear-gradient(90deg,#0d1d11,#14351e,#0d1d11);position:relative;z-index:1}.afWRSuccess strong{display:block;color:#8cffaa;font-size:19px}.afWRSuccess span{display:block;color:#c9dfce;font-size:12px;margin-top:4px}.afWRFooter{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-top:18px;padding-top:15px;border-top:1px solid #4a3919;position:relative;z-index:1}.afWRFooter b{color:#ffdf75;font-size:18px}.afWRFooter span{font-size:11px;color:#aaa}.afWRNote{margin-top:12px;padding:10px 12px;background:#111;border:1px solid #302718;border-radius:9px;color:#aaa;font-size:11px;line-height:1.5;position:relative;z-index:1}.day .afWRPoster{background:linear-gradient(150deg,#fff2c9 0%,#fffdf7 34%,#fffaf0 100%);color:#261e10}.day .afWRPoster:before{border-color:#dec387}.day :is(.afWRTop,.afWRFooter,.afWRInfoBox,.afWRTotals,.afWRNote,.afWRLine.total){border-color:#dfcc9e}.day :is(.afWRBrand,.afWRNoLabel,.afWRFooter b,.afWRInfoBox label){color:#805100}.day :is(.afWRNo,.afWRTitle h2,.afWRInfoBox strong,.afWRLine){color:#241c0f}.day :is(.afWRTag,.afWRTitle p,.afWRFooter span,.afWRNote){color:#534732}.day :is(.afWRInfoBox,.afWRTotals){background:#fff}.day .afWRNote{background:#fcf4df}.day .afWRSectionTitle{background:linear-gradient(90deg,#ffce56,#ffe8ab);color:#382500}.day :is(.afWRDelivered,.afWRSuccess){background:#e7f8ed;color:#0b6132;border-color:#51a06d}.day :is(.afWRLine.total,.afWRSuccess strong){color:#0b6132!important}.day .afWRSuccess span{color:#234f32}
+#afWalletReceiptDialog{width:min(740px,95vw);max-height:94vh;overflow:auto;border:2px solid #d99b13;border-radius:18px;background:var(--panel);color:var(--white);padding:12px;box-sizing:border-box;z-index:12000}#afWalletReceiptDialog::backdrop{background:#000b}
+.afWRPoster{font-family:Arial,sans-serif;box-shadow:inset 0 0 0 4px #d3a64c18;background-color:#090909;color:#fff}
+.afWRBrand{display:flex;align-items:center;gap:8px;letter-spacing:.6px}.afWRBrand img{width:36px;height:36px;object-fit:contain}.afWRNoBox{border:1px solid #c9a34e88;border-radius:12px;padding:8px}.afWRSectionTitle{background:linear-gradient(110deg,#e5b64d,#ffe6a1);color:#392600}.afWRInfoBox{min-width:0}
+.afWRControls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.afWRControls button{flex:1}
+@media(max-width:480px){.afWRPoster{padding:12px}.afWRBrand{font-size:18px}.afWRBrand img{width:26px;height:26px}.afWRNo{font-size:17px}.afWRTitle h2{font-size:23px}.afWRInfoBox{padding:9px}.afWRInfoBox strong{font-size:12px}.afWRFooter{gap:5px}}
+</style>
 </head>
 <body>
 <div id="loginView" class="login">
@@ -377,7 +384,7 @@ html{min-width:0;min-height:100%;-webkit-text-size-adjust:100%}body{min-height:1
  <section class="afAlertCard">
   <div class="afAlertHeader"><div class="afAlertIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a7 7 0 0 1 14 0v5l2 3H3l2-3ZM9 20a3 3 0 0 0 6 0"/></svg></div><div class="afAlertTitleBlock"><h2 id="afAlertTitle">Notifications</h2><span id="afAlertSummary">Loading notifications…</span></div><button class="afAlertClose" type="button" aria-label="Close notifications" onclick="closeAlerts()">×</button></div>
   <div class="afAlertActions"><button class="afAlertAction" type="button" onclick="refreshAlerts()">↻ Refresh</button><button class="afAlertAction afAlertSound" type="button" onclick="openAdminSoundPicker()">♫ Sound</button><button class="afAlertAction afMarkRead" type="button" onclick="readAlerts()">✓ Mark all read</button></div>
-  <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button><button type="button" data-category="resellers" onclick="afSelectAlertCategory('resellers')">Resellers <b></b></button><button type="button" data-category="suppliers" onclick="afSelectAlertCategory('suppliers')">Supplier <b></b></button></div>
+  <div id="afAlertFilters" class="afAlertFilters" role="group" aria-label="Notification categories"><button type="button" data-category="all" onclick="afSelectAlertCategory('all')">All <b></b></button><button type="button" data-category="orders" onclick="afSelectAlertCategory('orders')">Orders <b></b></button><button type="button" data-category="chats" onclick="afSelectAlertCategory('chats')">Chats <b></b></button><button type="button" data-category="refunds" onclick="afSelectAlertCategory('refunds')">Refunds <b></b></button><button type="button" data-category="resellers" onclick="afSelectAlertCategory('resellers')">Resellers <b></b></button><button type="button" data-category="suppliers" onclick="afSelectAlertCategory('suppliers')">Supplier <b></b></button><button type="button" data-category="wallet" onclick="afSelectAlertCategory('wallet')">AF Wallet <b></b></button></div>
   <div id="alertRows" class="afAlertRows" aria-live="polite"></div>
  </section>
 </div>
@@ -733,7 +740,7 @@ async function launchPanel(){
   if(access.admin)startAdminExtraNotifications();
   if(access.admin&&/^AF-\d{6,12}$/.test(linked||'')){openAlert(linked);history.replaceState(null,'',location.pathname);return}
   if(access.admin&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chat||'')){await opsTab('AI Chats');await openAiChatAdmin(chat);history.replaceState(null,'',location.pathname);return}
-  if(access.admin)for(const kind of ['refund','reseller','supplier'])if(links.has(kind)){
+  if(access.admin)for(const kind of ['refund','reseller','supplier','wallet_deposit','wallet_payment'])if(links.has(kind)){
    await afOpenNotice(kind,links.get(kind));history.replaceState(null,'',location.pathname);return
   }
   if(access.admin&&links.get('tab')==='refunds'){await opsTab('Refunds');history.replaceState(null,'',location.pathname);return}
@@ -1458,7 +1465,7 @@ function afNotifySave(){
  try{localStorage.setItem('af_seen_orders',JSON.stringify([...readSet].slice(-2000)));localStorage.setItem('af_seen_chats',JSON.stringify([...chatNotifySet].slice(-2000)));localStorage.setItem('af_seen_refunds',JSON.stringify([...refundNotifySet].slice(-2000)))}catch{}
 }
 let afAlertCategory='all',afAlertLimits={},afAlertLastRender='',afAlertKnownChats=new Set(),afAlertKnownRefunds=new Set(),afAlertRefreshing=false,afAlertLastFocus=null,afAlertLoadError=false,afAlertRefundReady=false;
-const afAlertCategories={orders:{title:'Orders',glyph:'▤'},chats:{title:'Customer chats',glyph:'◉'},refunds:{title:'Refund requests',glyph:'↺'},resellers:{title:'Resellers',glyph:'♙'},suppliers:{title:'Supplier alerts',glyph:'⚡'}};let afResellerAlerts=[],afResellerUnread=0,afResellerReady=false;
+const afAlertCategories={orders:{title:'Orders',glyph:'▤'},chats:{title:'Customer chats',glyph:'◉'},refunds:{title:'Refund requests',glyph:'↺'},resellers:{title:'Resellers',glyph:'♙'},suppliers:{title:'Supplier alerts',glyph:'⚡'},wallet:{title:'AF Wallet',glyph:'▣'}};let afResellerAlerts=[],afResellerUnread=0,afResellerReady=false;
 let afGpAlertRows=[],afGpAlertsReady=false,afGpAlertKnown=new Set(),afGpUnread=0;
 async function afLoadGpAlerts(mark=false){
  if(!access.admin)return;
@@ -1481,13 +1488,13 @@ function afAlertData(){
  return {
   orders:sorted(orders||[],x=>x.created_at),
   chats:sorted((window.__afChatNotifyRows||[]).filter(x=>x.role==='user'),x=>x.created_at),
-  refunds:sorted(window.__afRefundNotifyRows||[],x=>x.requested_at),resellers:sorted(afResellerAlerts,x=>x.created_at),suppliers:sorted(afGpAlertRows,x=>x.created_at)
+  refunds:sorted(window.__afRefundNotifyRows||[],x=>x.requested_at),resellers:sorted(afResellerAlerts,x=>x.created_at),suppliers:sorted(afGpAlertRows,x=>x.created_at),wallet:sorted(afWalletAlertRows,x=>x.created_at)
  };
 }
 function readAlerts(no){
  for(const o of orders)if(no?o.order_number===no:o.status==='pending')readSet.add(o.order_number);
  if(!no){
-  afLoadResellerAlerts(true).catch(console.warn);afLoadGpAlerts(true).catch(console.warn);
+  afLoadResellerAlerts(true).catch(console.warn);afLoadGpAlerts(true).catch(console.warn);afLoadWalletAlerts(true).catch(console.warn);
   (window.__afChatNotifyRows||[]).forEach(x=>chatNotifySet.add(x.id));
   (window.__afRefundNotifyRows||[]).filter(x=>x.status==='pending').forEach(x=>refundNotifySet.add(x.id));
  }
@@ -1511,7 +1518,7 @@ function toggleAlerts(){
  requestAnimationFrame(()=>setTimeout(()=>{if(!access.admin||$a('alertList').classList.contains('hidden'))return;drawAlerts();if(!afOrdersReady&&!afOrdersLoading)loadOrders().catch(console.warn);if(!adminNotifyReady&&!adminNotifyBusy)loadAdminExtraNotifications(true).catch(console.warn)},0))
 }
 function afSelectAlertCategory(category){
- if(!['all','orders','chats','refunds','resellers','suppliers'].includes(category))return;
+ if(!['all','orders','chats','refunds','resellers','suppliers','wallet'].includes(category))return;
  afAlertCategory=category;afAlertLimits={};afAlertLastRender='';drawAlerts();$a('alertRows').scrollTop=0
 }
 async function refreshAlerts(){
@@ -1544,6 +1551,7 @@ async function afOpenNotice(kind,id){
  closeAlerts();
  if(kind==='order'&&/^AF-[0-9]{6,12}$/.test(id))return openAlert(id);
  if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))return;
+ if(kind==='wallet_deposit'||kind==='wallet_payment')return afOpenWalletNotice(kind,id);
  if(kind==='chat'){await opsTab('AI Chats');return openAiChatAdmin(id)}
  if(kind==='refund'){
   refundNotifySet.add(id);afNotifySave();await opsTab('Refunds');
@@ -1593,26 +1601,88 @@ function refundAlertItem(x,fresh=afAlertRefundNew(x)){
 const afAlertAvatarCache=new Map();
 function resellerAlertItem(x){const d=x.details||{};const el=afAlertButton('resellers',!x.read_at,String(x.kind).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase()),d.shop_name||'Reseller',[x.kind==='registration'&&d.owner_name?'Owner: '+d.owner_name:'',d.method?'Method: '+d.method:'',d.target_plan?'Plan: '+d.target_plan:'',d.discount!=null?'Discount: '+d.discount+'%':'',d.transaction_id,d.order_number,d.amount!=null?money(d.amount):'',d.requested_name].filter(Boolean).join(' · '),stamp(x.created_at),async()=>{const {error}=await supabaseClient.rpc('af_reseller_notification_read',{event:x.id});if(!error)await afLoadResellerAlerts();closeAlerts();await afOpenResellerNotice(x)});if(x.shop_id){const glyph=el.querySelector('.afAlertGlyph');const cache=afAlertAvatarCache;let entry=cache.get(x.shop_id);if(!entry||entry.until<Date.now()){entry={until:Date.now()+60000,promise:afResellerApi('admin_avatar_url',{user_id:x.shop_id}).then(v=>v.url||null).catch(()=>null)};cache.set(x.shop_id,entry)}entry.promise.then(url=>{if(!url||!glyph)return;const img=document.createElement('img');img.alt='';img.className='afAlertResellerDP';img.decoding='async';img.onload=()=>glyph.replaceChildren(img);img.src=url});const badge=document.createElement('span');badge.className='afAlertResellerR';badge.textContent='R';el.querySelector('.afAlertBody>span')?.append(' ',badge)}return el}
 async function afLoadResellerAlerts(mark=false){const {data,error}=await supabaseClient.rpc('af_reseller_notifications',{mark_all:mark});if(error)throw error;if(!access.admin)return;const known=new Set(afResellerAlerts.map(x=>x.id));if(afResellerReady&&!mark&&!document.hidden&&data.events.some(x=>!x.read_at&&!known.has(x.id)))chime();afResellerAlerts=data.events.filter(x=>!['withdrawal_approved','withdrawal_rejected','withdrawal_recorded','account_active','account_approved','account_rejected','name_approved','name_rejected'].includes(x.kind));afResellerUnread=data.unread;afResellerReady=true;drawAlerts()}
+let afWalletAlertRows=[],afWalletUnread=0,afWalletAlertsReady=false,afWalletReceiptBusy=false;
+async function afLoadWalletAlerts(mark=false){
+ if(!access.admin)return;
+ const {data,error}=await supabaseClient.rpc('afw_admin_notices',{action:mark?'read':'list'});
+ if(error)throw error;if(!access.admin)return;
+ const rows=data.rows||[],known=new Set(afWalletAlertRows.map(x=>x.kind+':'+x.id));
+ if(afWalletAlertsReady&&!mark&&!document.hidden&&rows.some(x=>!x.read_at&&!known.has(x.kind+':'+x.id)))chime();
+ afWalletAlertRows=rows;afWalletUnread=Number(data.unread||0);afWalletAlertsReady=true;drawAlerts()
+}
+function afWalletAlertItem(x){
+ const paid=x.kind==='wallet_payment', title=paid?'Automatic Wallet Payment':'Wallet Deposit Request';
+ return afAlertButton('wallet',!x.read_at,title,x.customer_name+' · '+x.account_code,money(x.amount)+' · '+(paid?x.order_number:x.method),stamp(x.created_at)+(paid?' · View / Download PDF':''),()=>afOpenWalletNotice(x.kind,x.id))
+}
+async function afOpenWalletNotice(kind,id){
+ if(!access.admin)return;closeAlerts();
+ const {data:x,error}=await supabaseClient.rpc('afw_admin_notices',{action:'one',event:id,event_kind:kind});
+ if(error||!x){alert('Wallet notification unavailable. Refresh and try again.');return}
+ if(!access.admin)return;
+ const read=await supabaseClient.rpc('afw_admin_notices',{action:'read',event:id,event_kind:kind});if(!read.error&&access.admin)await afLoadWalletAlerts();
+ if(!access.admin)return;
+ if(kind==='wallet_payment')return afShowWalletAdminReceipt(x);
+ await opsTab('AF Wallet');
+ const row=[...pl().querySelectorAll('[data-wallet-deposit]')].find(r=>r.dataset.walletDeposit===id);if(row)afHighlightNotice(row);
+ else alert('This deposit request has already been reviewed.')
+}
+function afWalletAdminReceiptHtml(x){
+ const fields=[['Order / Receipt Number',x.order_number],['Payment Date',stamp(x.created_at)],['Customer Name',x.customer_name],['Wallet Account Number',x.account_code],['Payment Method','AF Wallet'],['Status','✓ AUTOMATIC PAYMENT']];
+ return '<div class="afWRTop"><div><div class="afWRBrand"><img src="./favicon-96x96.png" alt="">AF TOP-UPS</div><div class="afWRTag">PREMIUM GAME TOP-UPS</div></div><div class="afWRNoBox"><div class="afWRNoLabel">RECEIPT NUMBER</div><div class="afWRNo">'+esc(x.order_number)+'</div></div></div><div class="afWRTitle"><h2>Automatic Wallet Payment</h2><p>Wallet balance deducted for order</p><span class="afWRDelivered">✓ PAYMENT VERIFIED</span></div><div class="afWRInfoGrid">'+fields.map(([k,v])=>'<div class="afWRInfoBox"><label>'+esc(k)+'</label><strong>'+esc(v||'—')+'</strong></div>').join('')+'</div><div class="afWRSectionTitle">PAYMENT DETAILS</div><div class="afWRTotals"><div class="afWRLine total"><span>Wallet Amount Deducted</span><b>'+esc(money(x.amount))+'</b></div></div><div class="afWRSuccess"><strong>✓ Automatic Wallet Payment</strong><span>Payment deducted successfully.</span></div><div class="afWRNote">Admin payment record · Top-up delivery status is tracked separately.</div><div class="afWRFooter"><div><b>AF TOP-UPS</b><br><span>Trusted • Fast • Secure</span></div><div style="text-align:right"><span>HELPLINE | SMS SUPPORT</span><br><span>+923394092090</span></div></div>';
+}
+function afShowWalletAdminReceipt(x){
+ if(!access.admin)return;
+ let d=$a('afWalletReceiptDialog');
+ if(!d){d=document.createElement('dialog');d.id='afWalletReceiptDialog';document.body.append(d)}
+ d.innerHTML='<div id="afWalletReceiptPoster" class="afWRPoster">'+afWalletAdminReceiptHtml(x)+'</div><div class="afWRControls"><button class="btn" type="button" data-pdf>▤ DOWNLOAD PDF</button><button class="btn" type="button" data-close>✕ CLOSE</button></div>';
+ d.querySelector('[data-close]').onclick=()=>d.close();d.querySelector('[data-pdf]').onclick=()=>afSaveWalletAdminReceipt(x.order_number,d);
+ if(!d.open)d.showModal()
+}
+function afWalletReceiptPdfBlob(canvas){
+ const jpg=Uint8Array.from(atob(canvas.toDataURL('image/jpeg',0.92).split(',')[1]),c=>c.charCodeAt(0));
+ const w=Math.min(595,14400*canvas.width/canvas.height),h=w*canvas.height/canvas.width;
+ const fmt=n=>n.toFixed(3),enc=new TextEncoder(),chunks=[],offset=[0];let len=0;
+ const add=x=>{const a=typeof x==='string'?enc.encode(x):x;chunks.push(a);len+=a.byteLength};
+ const obj=(id,...parts)=>{offset[id]=len;add(id+' 0 obj\n');parts.forEach(add);add('\nendobj\n')};
+ add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+fmt(w)+' '+fmt(h)+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+ const commands='q\n'+fmt(w)+' 0 0 '+fmt(h)+' 0 0 cm\n/Im0 Do\nQ\n';obj(4,'<< /Length '+enc.encode(commands).byteLength+' >>\nstream\n',commands,'endstream');
+ obj(5,'<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.byteLength+' >>\nstream\n',jpg,'\nendstream');
+ const xref=len;add('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)add(String(offset[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(chunks,{type:'application/pdf'});
+}
+
+async function afSaveWalletAdminReceipt(orderNo,dialog){
+ if(!access.admin||afWalletReceiptBusy)return;
+ afWalletReceiptBusy=true;const b=dialog.querySelector('[data-pdf]');b.disabled=true;
+ try{
+  if(typeof window.html2canvas!=='function')await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';s.onload=resolve;s.onerror=reject;document.head.append(s)});
+  if(!access.admin||!dialog.open)return;
+  const canvas=await window.html2canvas($a('afWalletReceiptPoster'),{backgroundColor:document.documentElement.classList.contains('day')?'#fffdf7':'#090909',scale:2,useCORS:true});
+  if(!canvas.width||!canvas.height)throw Error('Receipt unavailable');
+  downloadAF('AF-TOP-UPS-Wallet-Payment-'+String(orderNo).replace(/[^a-zA-Z0-9_-]/g,'-')+'.pdf',afWalletReceiptPdfBlob(canvas));
+ }catch(e){console.warn(e);alert('PDF could not be saved. Try again.')}finally{afWalletReceiptBusy=false;b.disabled=false}
+}
+
 function drawAlerts(){
  if(!access.admin)return;
- const data=afAlertData(),unread={orders:data.orders.filter(afAlertOrderNew).length,chats:data.chats.filter(afAlertChatNew).length,refunds:data.refunds.filter(afAlertRefundNew).length,resellers:afResellerUnread,suppliers:afGpUnread};
- const count=unread.orders+unread.chats+unread.refunds+unread.resellers+unread.suppliers,badge=count>99?'99+':String(count);
+ const data=afAlertData(),unread={orders:data.orders.filter(afAlertOrderNew).length,chats:data.chats.filter(afAlertChatNew).length,refunds:data.refunds.filter(afAlertRefundNew).length,resellers:afResellerUnread,suppliers:afGpUnread,wallet:afWalletUnread};
+ const count=unread.orders+unread.chats+unread.refunds+unread.resellers+unread.suppliers+unread.wallet,badge=count>99?'99+':String(count);
  for(const id of ['alertCount','afWebAlertsCount']){const node=$a(id);if(node){node.hidden=!count;node.textContent=badge}}
  if($a('alertList').classList.contains('hidden'))return;
- const total=data.orders.length+data.chats.length+data.refunds.length+data.resellers.length+data.suppliers.length;
+ const total=data.orders.length+data.chats.length+data.refunds.length+data.resellers.length+data.suppliers.length+data.wallet.length;
  $a('afAlertSummary').textContent=afAlertRefreshing?'Refreshing…':count+' unread · '+total+' notifications'+(afAlertLoadError?' · Sync needs retry':'');
  const summaryButton=$a('alertList').querySelector('.afMarkRead');if(summaryButton)summaryButton.disabled=!count;
  $a('alertList').querySelector('.afAlertActions button').disabled=afAlertRefreshing;
  $a('afAlertFilters').querySelectorAll('button').forEach(b=>{const cat=b.dataset.category,n=cat==='all'?count:unread[cat];b.classList.toggle('active',cat===afAlertCategory);b.setAttribute('aria-pressed',String(cat===afAlertCategory));b.querySelector('b').textContent=n?String(n>99?'99+':n):''});
  const selected=afAlertCategory==='all'?Object.keys(afAlertCategories):[afAlertCategory];
- const sig=JSON.stringify([afAlertCategory,afAlertLimits,unread,afOrdersReady,adminNotifyReady,afAlertRefundReady,afGpAlertsReady,afAlertLoadError,selected.map(k=>[data[k].length,data[k].slice(0,afAlertLimits[k]||(afAlertCategory==='all'?4:20)).map(x=>[x.id,x.order_number,x.status,x.preview,x.customer_name,x.customer_email,x.refund_amount,x.account_title,x.player_id,x.created_at,x.requested_at,x.total,x.payment_method,x.items,x.kind,x.details,x.read_at])])]);
+ const sig=JSON.stringify([afAlertCategory,afAlertLimits,unread,afOrdersReady,adminNotifyReady,afAlertRefundReady,afGpAlertsReady,afWalletAlertsReady,afAlertLoadError,selected.map(k=>[data[k].length,data[k].slice(0,afAlertLimits[k]||(afAlertCategory==='all'?4:20)).map(x=>[x.id,x.order_number,x.status,x.preview,x.customer_name,x.customer_email,x.refund_amount,x.account_title,x.player_id,x.created_at,x.requested_at,x.total,x.payment_method,x.items,x.kind,x.details,x.read_at,x.account_code,x.amount,x.method])])]);
  if(sig===afAlertLastRender)return;afAlertLastRender=sig;
- const out=$a('alertRows'),top=out.scrollTop,sections=[],builders={orders:orderAlert,chats:chatAlertItem,refunds:refundAlertItem,resellers:resellerAlertItem,suppliers:afGpAlertItem};
+ const out=$a('alertRows'),top=out.scrollTop,sections=[],builders={orders:orderAlert,chats:chatAlertItem,refunds:refundAlertItem,resellers:resellerAlertItem,suppliers:afGpAlertItem,wallet:afWalletAlertItem};
  for(const key of selected){
   const rows=data[key],limit=afAlertLimits[key]||(afAlertCategory==='all'?4:20),section=document.createElement('section');section.className='afAlertGroup';
   const h=document.createElement('div');h.className='afAlertGroupHead';h.innerHTML='<h3>'+afAlertCategories[key].title+'</h3><small>'+rows.length+' · '+unread[key]+' unread</small>';section.append(h);
 
-  if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:key==='refunds'?!afAlertRefundReady:key==='resellers'?!afResellerReady:key==='suppliers'?!afGpAlertsReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
+  if(!rows.length){const empty=document.createElement('div');empty.className='afAlertEmpty';empty.textContent=(key==='orders'?!afOrdersReady:key==='refunds'?!afAlertRefundReady:key==='resellers'?!afResellerReady:key==='suppliers'?!afGpAlertsReady:key==='wallet'?!afWalletAlertsReady:!adminNotifyReady)?(key!=='orders'&&afAlertLoadError?'Could not load. Tap Refresh to retry.':'Loading…'):'No '+afAlertCategories[key].title.toLowerCase()+' notifications.';section.append(empty)}
   else{rows.slice(0,limit).forEach(x=>section.append(builders[key](x)));if(rows.length>limit){const more=document.createElement('button');more.type='button';more.className='afAlertMore';more.textContent='Show more · '+(rows.length-limit)+' remaining';more.onclick=()=>{afAlertLimits[key]=limit+20;drawAlerts()};section.append(more)}}
   sections.push(section)
  }
@@ -1636,9 +1706,9 @@ async function loadAdminExtraNotifications(full=false){
  try{
   const now=Date.now(),history=full||!adminNotifyReady;
   // Private chats are available only through the verified admin Edge Function.
-  const [resellerResult,chatResult,refundResult,supplierResult]=await Promise.allSettled([afLoadResellerAlerts().catch(e=>{console.warn(e);throw e}),aiChatCall({action:'notifications',history}),db.functions.invoke('af-refund',{body:{action:'list'}}),afLoadGpAlerts()]);
+  const [resellerResult,chatResult,refundResult,supplierResult,walletResult]=await Promise.allSettled([afLoadResellerAlerts().catch(e=>{console.warn(e);throw e}),aiChatCall({action:'notifications',history}),db.functions.invoke('af-refund',{body:{action:'list'}}),afLoadGpAlerts(),afLoadWalletAlerts()]);
   if(!access.admin)return;
-  let syncError=resellerResult.status==='rejected'||supplierResult.status==='rejected';
+  let syncError=resellerResult.status==='rejected'||supplierResult.status==='rejected'||walletResult.status==='rejected';
   if(chatResult.status==='fulfilled'&&chatResult.value?.ok&&Array.isArray(chatResult.value.notifications)){
    const chatRows=chatResult.value.notifications.filter(x=>x?.role==='user'&&x.id&&x.conversation_id);
    const receivedIds=chatRows.filter(x=>x.receipt_state===0).map(x=>x.id);
@@ -1666,7 +1736,7 @@ async function loadAdminExtraNotifications(full=false){
 }
 function startAdminExtraNotifications(){
  if(adminNotifyTimer)clearInterval(adminNotifyTimer);
- afResellerReady=false;afResellerAlerts=[];afResellerUnread=0;afGpAlertsReady=false;afGpAlertRows=[];afGpAlertKnown=new Set();afGpUnread=0;adminNotifyReady=false;afAlertRefundReady=false;afAlertKnownRefunds=new Set();window.__afChatNotifyRows=[];window.__afRefundNotifyRows=[];
+ afResellerReady=false;afResellerAlerts=[];afResellerUnread=0;afGpAlertsReady=false;afGpAlertRows=[];afGpAlertKnown=new Set();afGpUnread=0;afWalletAlertsReady=false;afWalletAlertRows=[];afWalletUnread=0;adminNotifyReady=false;afAlertRefundReady=false;afAlertKnownRefunds=new Set();window.__afChatNotifyRows=[];window.__afRefundNotifyRows=[];
  loadAdminExtraNotifications(true).catch(console.warn);
  adminNotifyTimer=setInterval(()=>loadAdminExtraNotifications().catch(console.warn),5000);
 }
@@ -2209,7 +2279,7 @@ async function afwAdmin(op='admin',arg={}){
  localBox.replaceChildren();const title=document.createElement('h3');title.textContent='AF Wallet · Local deposits ('+rows.length+')';localBox.append(title);
  if(action!=='list'){const msg=document.createElement('p');msg.role='status';msg.style.color='var(--green)';msg.textContent=action==='approve'?'Approved · Wallet credited successfully.':'Deposit rejected.';localBox.append(msg);if(action==='approve')creditNumber(arg.id)}
  for(const row of rows){
- const card=document.createElement('article');localBox.append(card);
+ const card=document.createElement('article');card.dataset.walletDeposit=row.id;localBox.append(card);
  card.innerHTML='<header><b></b><strong></strong></header><small></small><p></p><button type="button">View proof</button> <button type="button">Verify & credit</button> <button type="button" class="awReject">Reject</button><a target="_blank" rel="noopener noreferrer" hidden></a><section hidden><label>Transaction ID (optional)<input autocomplete="off" maxlength="100" placeholder="Transaction ID"></label><label>Amount received (PKR)<input inputmode="decimal" placeholder="Exact amount"></label><label><input type="checkbox"> I checked the payment in the receiving account and matched the proof.</label><button type="button" class="awConfirm">Confirm credit</button></section><div role="status"></div>';
  const find=s=>card.querySelector(s),[proof,verify,reject,confirmBtn]=card.querySelectorAll('button'),[tid,amount,check]=card.querySelectorAll('input'),link=find('a'),form=find('section'),msg=find('div');
  const keypad=row.provider==='JazzCash Till ID'&&row.proof?.startsWith('keypad:');
@@ -2252,7 +2322,7 @@ async function afwAdmin(op='admin',arg={}){
  }
  await localQueue();
  for(const r of c.queue||[]){
- const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=[r.code||r.uid,r.provider,'UID '+r.dest,r.units+' USDT','Rate '+(r.rate||'legacy'),'Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
+ const line=document.createElement('p');line.dataset.walletDeposit=r.id;line.style.overflowWrap='anywhere';line.textContent=[r.code||r.uid,r.provider,'UID '+r.dest,r.units+' USDT','Rate '+(r.rate||'legacy'),'Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
  for(const op of ['approve','reject']){const b=document.createElement('button');b.type='button';b.textContent=op==='approve'?'Verify & credit':'Reject';b.onclick=()=>{
  if(op==='reject'){if(window.confirm('Reject this deposit?'))afwAdmin(op,{id:r.id});return}
  const tid=window.prompt('Enter the TID from the received transfer');if(!tid)return;
