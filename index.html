@@ -1796,19 +1796,23 @@ async function afRefreshTransfers(popup=false){
  const uid=afCurrentUser?.id,seq=++afTransferFetch;
  if(!uid||!afVerifiedIdentity())return;
  try{
-  const {data,error}=await storeDB.rpc('afw_send',{op:'history',arg:{}});
+  const {data,error}=await storeDB.rpc('afw_local',{op:'dashboard',arg:{offset:0}});
   if(seq!==afTransferFetch||uid!==afCurrentUser?.id||error||!data)return;
-  const prior=new Set(afTransferNotices.map(n=>n.ref));
+  const prior=new Set(afTransferOwner===uid?afTransferNotices.map(n=>n.readKey):[]);
   afTransferOwner=uid;
-  afTransferNotices=data.history.map(t=>({category:'wallet',ref:t.id,created_at:t.created,readKey:'afwallet:'+uid+':'+t.id,
-    title:t.amount>0?(urdu?'Raqam mili':'Money received'):(urdu?'Raqam bhej di':'Money sent'),
-    message:awMoney(Math.abs(t.amount))+' · '+(t.amount>0?'From ':'To ')+(t.code||'AF Wallet')+' · TID '+t.tid}));
+  afTransferNotices=data.history.filter(t=>t.state==='posted'&&t.wallet_tid&&t.ref&&(['deposit','local deposit'].includes(t.reason)||/^(Sent to|Received from) /.test(t.reason))).map(t=>{
+   const credit=['deposit','local deposit'].includes(t.reason),incoming=Number(t.amount)>0;
+   const title=credit?(urdu?'Wallet balance add ho gaya':'Wallet balance added'):incoming?(urdu?'Raqam mili':'Money received'):(urdu?'Raqam bhej di':'Money sent');
+   const detail=credit?t.detail||'AF Wallet':t.reason.replace(/^Received from /,'From ').replace(/^Sent to /,'To ');
+   return {category:'wallet',credit,incoming,ref:t.ref,created_at:t.dt,readKey:(credit?'afcredit:':'afwallet:')+uid+':'+t.ref,title,
+    message:awMoney(Math.abs(t.amount))+' · '+detail+' · TID '+t.wallet_tid}
+  });
   noticeBadge();
   if(Q('updatesDialog').open)renderUpdates();
-  const incoming=afTransferNotices.find(n=>!prior.has(n.ref)&&afNoticeUnread(n)&&Date.now()-Date.parse(n.created_at)<90000&&data.history.some(t=>t.id===n.ref&&t.amount>0));
-  if(incoming&&popup&&!document.hidden){
+  const incoming=afTransferNotices.find(n=>n.incoming&&!prior.has(n.readKey)&&afNoticeUnread(n)&&Date.now()-Date.parse(n.created_at)<90000);
+  if(incoming){
    afWalletSync();
-   if(afNoticeCanShow())toast(incoming.title+' · '+incoming.message)
+   if(popup&&!document.hidden&&afNoticeCanShow())toast(incoming.title+' · '+incoming.message)
   }
  }catch{}
 }
@@ -1913,7 +1917,7 @@ function renderUpdates(){
    const body=afNoticeElement('p','',n.message||''),actions=afNoticeElement('div','afNoticeActions'),date=afNoticeElement('small','',afNoticeTime(n));actions.append(date);
    if(n.category==='wallet'){
     const receipt=afNoticeElement('button','afNoticeAction',urdu?'Receipt dekhein':'View receipt');receipt.type='button';
-    receipt.onclick=()=>{if(afTransferOwner!==afCurrentUser?.id)return;afMarkNoticeRead(n);renderUpdates();afReceiptById(n.ref)};actions.append(receipt)
+    receipt.onclick=()=>{if(afTransferOwner!==afCurrentUser?.id)return;afMarkNoticeRead(n);renderUpdates();afReceiptById(n.ref,n.credit)};actions.append(receipt)
    }
    if(n.order||unread){const btn=afNoticeElement('button','afNoticeAction',n.order?(urdu?'Order dekhein':'View order'):(urdu?'Parh liya':'Mark read'));btn.type='button';btn.onclick=()=>{if(n.order)afTrackNoticeOrder(n.order);else{afMarkNoticeRead(n);card.classList.remove('afNoticeUnread');head.querySelector('.afNoticeDot')?.remove();btn.remove()}};actions.append(btn)}
    content.append(head,body,actions);card.append(ico,content);section.append(card)
