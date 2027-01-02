@@ -751,6 +751,13 @@ body.light #afTrackingDenied .afErrorSymbol{background:#fff0ee;color:#a52832;bor
 #receiptPoster .receiptNoBox{border:1px solid #c9a34e88;border-radius:12px;padding:8px}
 #receiptPoster .receiptTitle{margin:18px 0 14px}
 #receiptPoster .receiptInfoBox,#receiptPoster .receiptTotals{border-radius:12px;border-color:#c9a34e88}
+/* Wallet-only receipt details inherit the existing light/dark receipt card. */
+#receiptPoster .afWalletReceiptTotals .afWalletReceiptHeading{margin:0 0 5px;color:#d7bd76;font-size:9px;letter-spacing:.7px;font-weight:900;text-transform:uppercase}
+#receiptPoster .afWalletReceiptTotals .receiptLine{gap:8px;align-items:baseline}
+#receiptPoster .afWalletReceiptTotals .receiptLine b{white-space:nowrap;text-align:right}
+#receiptPoster .afWalletReceiptTotals .afWalletReceiptDebit b{color:#ff7474}
+.light #receiptPoster .afWalletReceiptTotals .afWalletReceiptHeading{color:#805100}
+.light #receiptPoster .afWalletReceiptTotals .afWalletReceiptDebit b{color:#b53b38}
 #receiptPoster .receiptSectionTitle{border-radius:10px;background:linear-gradient(110deg,#e5b64d,#ffe6a1);color:#392600}
 #receiptPoster .receiptFooter{border-top:1px solid #c9a34e88}
 #receiptWrap .receiptAction{border-radius:12px}
@@ -3521,7 +3528,8 @@ async function afOpenTrackedReceipt(orderNo,download){
  const o=access.order;
  if(!Object.prototype.hasOwnProperty.call(o,'items')||!afCanShowOrderReceipt(o)){toast('Receipt abhi available nahi hai.');return}
  if(typeof o.items==='string'){try{o.items=JSON.parse(o.items)}catch(_){o.items=[]}}
- if(download)printReceipt(o);else openReceipt(o);
+ // Shared tracking still shows the normal receipt, but never private wallet balances.
+ if(download)printReceipt(o,access.access==='owner');else openReceipt(o,access.access==='owner');
 }
 function renderPublicTrack(o){
   // Keep a status-only fallback during deployment; never invent receipt details.
@@ -3622,7 +3630,25 @@ async function saveRejectReasonPic(){
 function receiptRows(items){
   return (items||[]).map(i=>`<tr><td><b>${escapeHtml(i.label||i.name||'Item')}</b><br><span style="font-size:11px;color:#999">Quantity: ${escapeHtml(i.qty||1)}</span></td><td>${money(i.line_total||0)}</td></tr>`).join('');
 }
-function receiptHtml(o){
+function afWalletReceiptAmount(value){
+  if(value===null||value===undefined||value===''||typeof value==='boolean')return null;
+  const number=Number(value);return Number.isFinite(number)&&number>=0?number:null;
+}
+function afWalletReceiptDetails(o,data){
+  if(!afFullWalletOrder(o)||o.status!=='delivered'||!data)return '';
+  const deducted=afWalletReceiptAmount(data.deducted);
+  if(deducted===null||deducted<=0||Math.abs(deducted-Number(o.total))>0.000001)return '';
+  let before=afWalletReceiptAmount(data.balance_before),after=afWalletReceiptAmount(data.balance_after);
+  if(before===null||after===null||Math.abs(before-deducted-after)>0.000001){before=null;after=null}
+  const amount=n=>n===null?'Unavailable':escapeHtml(money(n));
+  return `<div class="receiptTotals afWalletReceiptTotals">
+      <div class="afWalletReceiptHeading">Wallet Payment Details</div>
+      <div class="receiptLine"><span>Wallet Balance Before</span><b>${amount(before)}</b></div>
+      <div class="receiptLine afWalletReceiptDebit"><span>Wallet Amount Deducted</span><b>− ${amount(deducted)}</b></div>
+      <div class="receiptLine total"><span>Remaining Wallet Balance</span><b>${amount(after)}</b></div>
+    </div>`;
+}
+function receiptHtml(o,walletPayment=null){
   const info=purchaseInfo(o);
   const paid=o.status==='approved';
   const items=Array.isArray(o.items)?o.items:[];
@@ -3648,20 +3674,35 @@ function receiptHtml(o){
       <div class="receiptLine"><span>Subtotal</span><b>${money(subtotal)}</b></div>
       <div class="receiptLine discount"><span>Discount</span><b>${discount>0?'- ':''}${money(discount)}</b></div>
       <div class="receiptLine total"><span>Payment Paid</span><b>${money(total)}</b></div>
-    </div>
+    </div>${afWalletReceiptDetails(o,walletPayment)}
     <div class="receiptSuccess"><div class="receiptSuccessText"><strong>${paid?'Payment approved':'✓ '+escapeHtml(info.done)+' Successfully!'}</strong><span>${paid?'Aapka order abhi process ho raha hai.':'Thank you for choosing AF TOP-UPS!'}</span></div></div>
     <div class="receiptNote">AF TOP-UPS · ${paid?'Payment approved, delivery pending.':afFullWalletOrder(o)?'Wallet payment confirmed · '+escapeHtml(info.done)+'.':escapeHtml(info.done)+'.'}</div>
     <div class="receiptFooter"><div><b>AF TOP-UPS</b><br><span>Trusted • Fast • Secure</span></div><div style="text-align:right"><span>HELPLINE | SMS SUPPORT</span><br><span>+${escapeHtml(WA)}</span></div></div>
   </div>`;
 }
-function openReceipt(o){
-  if(!afCanShowOrderReceipt(o)){toast(afFullWalletOrder(o)?'Final receipt will be available after delivery.':'Payment approval pending');return}
+let afReceiptOpenSequence=0;
+async function openReceipt(o,allowWalletDetails=true){
+  if(!afCanShowOrderReceipt(o)){toast(afFullWalletOrder(o)?'Final receipt will be available after delivery.':'Payment approval pending');return false}
+  const sequence=++afReceiptOpenSequence,uid=afCurrentUser?.id||'';
+  let walletPayment=null;
+  if(allowWalletDetails&&afFullWalletOrder(o)&&uid){
+    try{
+      const {data,error}=await supabaseClient.rpc('afw_topup_receipt_balance',{p_order_number:o.order_number});
+      if(error)throw error;
+      walletPayment=data;
+    }catch(e){console.warn('Wallet receipt details unavailable',e)}
+    if(sequence!==afReceiptOpenSequence||uid!==(afCurrentUser?.id||''))return false;
+    if(!afWalletReceiptDetails(o,walletPayment))toast('Wallet payment details unavailable. Reopen the receipt to try again.');
+  }
+  if(sequence!==afReceiptOpenSequence||uid!==(afCurrentUser?.id||''))return false;
   document.getElementById('receiptNo').textContent=o.order_number;
-  document.getElementById('receiptBody').innerHTML=receiptHtml(o);
+  document.getElementById('receiptBody').innerHTML=receiptHtml(o,walletPayment);
   document.getElementById('receiptModal').classList.add('open');
   document.getElementById('receiptModal').setAttribute('aria-hidden','false');
+  return true;
 }
 function closeReceipt(){
+  ++afReceiptOpenSequence;
   document.getElementById('receiptModal').classList.remove('open');
   document.getElementById('receiptModal').setAttribute('aria-hidden','true');
 }
@@ -3699,9 +3740,11 @@ async function saveReceiptPDF(){
  receiptPdfBusy=true;const button=document.querySelector('.receiptPdfAction');if(button)button.disabled=true;
  try{const options=receiptImageOptions(),previous=options.onclone;options.onclone=doc=>{previous?.(doc);const wrap=doc.getElementById('receiptWrap');wrap.style.maxHeight='none';wrap.style.overflow='visible';wrap.scrollTop=0};const canvas=await html2canvas(poster,options);if(!canvas.width||!canvas.height)throw Error('Receipt unavailable');const blob=receiptPdfBlob(canvas),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='AF-TOP-UPS-Receipt-'+(document.getElementById('receiptNo').textContent||'AF').replace(/[^a-zA-Z0-9_-]/g,'-')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('PDF receipt ready');}catch(e){console.error(e);toast('PDF save nahi hui. Dobara try karein.')}finally{receiptPdfBusy=false;if(button)button.disabled=false}
 }
-function printReceipt(o){
+async function printReceipt(o,allowWalletDetails=true){
  if(!afCanShowOrderReceipt(o)){toast(afFullWalletOrder(o)?'Final receipt will be available after delivery.':'Payment approval pending');return}
- openReceipt(o);setTimeout(()=>saveReceiptPDF(),250);
+ if(!await openReceipt(o,allowWalletDetails))return;
+ const sequence=afReceiptOpenSequence;
+ setTimeout(()=>{if(sequence===afReceiptOpenSequence&&Q('receiptModal').classList.contains('open')&&Q('receiptNo').textContent===o.order_number)saveReceiptPDF()},250);
 }
 
 
