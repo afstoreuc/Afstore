@@ -2404,10 +2404,48 @@ function afMountCode(code){
  }
  if(!code&&Q('afTransfer')?.open)Q('afTransfer').close();
 }
+function afReceipt(r){
+ const d=Q('afReceiptPopup'),canvas=Q('afReceiptPaper'),ctx=canvas.getContext('2d');
+ const stamp=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true})+' PKT';
+ const money=awMoney(Number(r.amount)),ink='#241d12',gold='#ffd062',muted='#716654';
+ const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ function label(str,x,y,size,color=ink,align='left',weight=600,max=920){
+  ctx.font=weight+' '+size+'px system-ui, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(str),x,y,max)
+ }
+ function dot(x,y,rad,color){ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+ rect(0,0,1080,1350,'#fffcf4');rect(0,0,1080,146,'#1a1814');rect(0,146,1080,6,gold);
+ label('AF TOP-UPS',65,94,55,gold,'left',850);label('AF Wallet',1010,91,39,'#fff','right');
+ dot(540,257,67,'#dff5e9');dot(540,257,53,'#087b51');
+ ctx.beginPath();ctx.moveTo(513,257);ctx.lineTo(533,277);ctx.lineTo(569,236);ctx.strokeStyle='#ffffff';ctx.lineWidth=11;ctx.lineCap='round';ctx.stroke();
+ label('Transfer successful',540,389,48,'#086a47','center',700);
+ label(money,540,508,100,ink,'center',800);
+ for(let x=64;x<1010;x+=27)rect(x,568,14,3,'#cbbd9f');
+ function person(y,role,name,code){
+  const clean=(name||'AF customer').trim().replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'');
+  dot(124,y,54,'#ffdf85');label(Array.from(clean)[0]?.toUpperCase()||'A',124,y+18,51,ink,'center',750,82);
+  label(role,210,y-12,34,muted);label(clean,210,y+45,43,ink,'left',750,490);label(code,1010,y+16,38,ink,'right',600,290)
+ }
+ person(674,'Sender',r.senderName,r.sender);person(844,'Receiver',r.receiverName,r.receiver);
+ rect(68,945,944,2,'#ddcfb6');
+ label('Date & time',68,1024,35,muted);label(stamp,1010,1024,36,ink,'right',600,655);
+ label('Transfer ID',68,1109,35,muted);label(r.id,68,1171,39,ink,'left',600,940);
+ rect(0,1233,1080,117,'#f7eacb');label('www.aftopups.com',540,1307,38,ink,'center',700);
+ canvas.setAttribute('aria-label',['Transfer successful',money,r.senderName,r.sender,r.receiverName,r.receiver,stamp,r.id].join(' · '));
+ Q('afReceiptSave').onclick=()=>{const link=document.createElement('a');link.download='AF-Wallet-'+r.id+'.png';link.href=canvas.toDataURL('image/png');document.body.append(link);link.click();link.remove()};
+ if(!d.open)d.showModal();d.scrollTop=0;
+}
+async function afReceiptById(id){
+ const uid=afCurrentUser?.id;
+ try{const {data,error}=await supabaseClient.rpc('afw_send',{op:'receipt',arg:{id}});
+ if(!uid||uid!==afCurrentUser?.id)return;
+ if(error||!data?.receipt)throw error;
+ afReceipt(data.receipt)
+ }catch{if(uid===afCurrentUser?.id)alert('Receipt unavailable. Please retry from transaction history.')}
+}
 function afIdentityCard(holder,label,name,url){
  const root=Q(holder),pic=document.createElement('span'),title=document.createElement('div'),caption=document.createElement('small');
  const initial=(name||'A').trim().slice(0,1).toUpperCase();
- pic.textContent=initial;pic.className='afFace';
+ pic.textContent=initial;pic.className='afTransferInitial';
  if(/^https:\/\//i.test(url||'')){
   const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>pic.textContent=initial;img.src=url;pic.replaceChildren(img)
  }
@@ -2434,7 +2472,7 @@ async function afOpenSend(){
  if(error)throw error;
  Q('afSender').textContent=code+' · Available '+awMoney(data.balance);
  log.textContent=data.history.length?'':'No transfers yet.';
- for(const r of data.history){const row=document.createElement('p');row.textContent=(r.amount<0?'Sent ':'Received ')+awMoney(Math.abs(r.amount))+' · '+(r.code||'Closed account')+' · '+new Date(r.created).toLocaleString();log.append(row)}
+ for(const r of data.history){const row=document.createElement('p');row.textContent=(r.amount<0?'Sent ':'Received ')+awMoney(Math.abs(r.amount))+' · '+(r.code||'Closed account')+' · '+new Date(r.created).toLocaleString();const view=document.createElement('button');view.type='button';view.textContent='Receipt';view.onclick=()=>afReceiptById(r.id);row.append(' ',view);log.append(row)}
  }catch{if(active())log.textContent='History unavailable. Reopen to retry.'}
  }
  history();
@@ -2452,7 +2490,8 @@ async function afOpenSend(){
  draft={...arg,request:crypto.randomUUID()};review.textContent='Send '+awMoney(data.amount)+' to '+data.code+'? Check the account number carefully. This transfer is final.';
  review.hidden=edit.hidden=false;next.textContent='Confirm & send';info.textContent='';
  }else{
- info.textContent='Sent '+awMoney(arg.amount)+' to '+arg.account+'.';next.hidden=true;review.hidden=true;edit.textContent='New transfer';edit.onclick=()=>{reset();to.value=val.value='';next.hidden=false;edit.textContent='Edit';edit.onclick=reset};afWalletSync();history()
+ info.textContent='Sent '+awMoney(arg.amount)+' to '+arg.account+'.';next.hidden=true;review.hidden=true;edit.textContent='New transfer';edit.onclick=()=>{reset();to.value=val.value='';next.hidden=false;edit.textContent='Edit';edit.onclick=reset};afWalletSync();history();
+ try{if(data.receipt)afReceipt(data.receipt);else afReceiptById(data.id)}catch{info.textContent+=' Open receipt in Recent transfers.'}
  }
  }catch(e){info.textContent=e.code==='P0001'?e.message:send?'Result unclear. Check Recent transfers before starting another payment. Retry uses the same reference.':'Could not check recipient. Please retry.';if(send)history()}
  finally{dlg.dataset.busy='0';close.disabled=edit.disabled=next.disabled=false;to.disabled=val.disabled=!!draft}
@@ -2462,7 +2501,7 @@ async function afOpenSend(){
 function afWalletSync(){
  const uid=afVerifiedIdentity()?afCurrentUser.id:'',seq=++afWalletSeq;
  if(uid!==afWalletOwner||!uid){
-  Q('afDash')?.close();afWalletOwner=uid;afMountCode('');Q('afWalletTop').hidden=true;if(afFunding)closeCheckout();Q('afWalletTop').hidden=Q('afProfileFunds').hidden=true;
+  Q('afReceiptPopup')?.close();Q('afDash')?.close();afWalletOwner=uid;afMountCode('');Q('afWalletTop').hidden=true;if(afFunding)closeCheckout();Q('afWalletTop').hidden=Q('afProfileFunds').hidden=true;
   Q('afTopCash').textContent=Q('afProfileCash').textContent='';
   Q('afSecurity').open=false;
  }
@@ -2500,7 +2539,8 @@ async function afDashboard(offset=0){
    time.textContent=new Date(r.dt).toLocaleString()+(posted?'':' · '+r.state);
    amt.textContent=(posted?(r.amount<0?'−':'+'):'')+awMoney(Math.abs(r.amount));
    if(posted&&r.amount>0)amt.className='credit';
-   name.append(time);row.append(name,amt);history.append(row)
+   name.append(time);row.append(name,amt);history.append(row);
+   if(r.ref&&/^(Sent to|Received from) /.test(r.reason)){const view=document.createElement('button');view.type='button';view.textContent='Receipt';view.onclick=()=>afReceiptById(r.ref);name.append(view)}
   }
   if(!data.history.length)history.textContent='No transactions yet.';
   Q('afPages').hidden=!offset&&data.history.length<=50;
@@ -4685,8 +4725,8 @@ body.light #afDash #afDbalance{color:#704500!important}
 #afDash .cardD .rowD>div:last-child{text-align:right}
 #afTransfer .afIdentity:not(:empty){display:flex;align-items:center;gap:11px;padding:10px;margin:10px 0;background:#cb962118;border:1px solid #be95394a;border-radius:13px;font-weight:700;overflow-wrap:anywhere}
 #afTransfer .afIdentity small{display:block;font-size:12px;opacity:.8;font-weight:500}
-#afTransfer .afFace{display:grid;position:relative;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;background:#ffdf87;color:#39250b}
-#afTransfer .afFace img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;object-fit:cover!important;object-position:center!important}
+#afTransfer .afTransferInitial{display:grid;position:relative;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;background:#ffdf87!important;color:#39250b!important;-webkit-text-fill-color:#39250b!important;font:800 22px/1 system-ui!important;border:2px solid #d9a529;box-sizing:border-box}
+#afTransfer .afTransferInitial img{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:0!important;object-fit:cover!important;object-position:center!important}
 </style>
 <dialog id="afDash" aria-label="AF Wallet">
 <div class="rowD"><strong style="font-size:20px">AF Wallet</strong><button aria-label="Close wallet" onclick="Q('afDash').close()">✕</button></div>
@@ -4695,4 +4735,14 @@ body.light #afDash #afDbalance{color:#704500!important}
 <div class="rowD"><button class="afPrimary" onclick="Q('afDash').close();afOpenFunds()">＋ Add Money</button><button onclick="Q('afDash').close();afOpenSend()">Send Money ↗</button></div></div>
 <h3>Transaction history</h3><div id="afActivity" aria-live="polite"></div>
 <div hidden id="afPages"><button id="afPrev">Newer</button> <button id="afNext">Older</button></div>
-</dialog></body></html>
+</dialog>
+<style>
+#afReceiptPopup{background:#171612;color:white;width:min(94vw,440px);padding:10px;border:1px solid #dbae47;border-radius:19px;box-sizing:border-box;max-height:92dvh;overflow:auto}
+body.light #afReceiptPopup{background:#fffaf0;color:#221904}
+#afReceiptPopup::backdrop{background:#000b}
+#afReceiptPaper{display:block;width:100%;height:auto;border-radius:12px}
+#afReceiptPopup footer{display:flex;position:static;background:none;justify-content:space-between;gap:10px;margin:10px 0 0;padding:0}
+#afReceiptPopup button{border:1px solid #c59838;color:inherit;background:transparent;padding:12px 16px;font-weight:bold;border-radius:10px;cursor:pointer}
+#afReceiptPopup #afReceiptSave{flex:1;background:#ffcc52;color:#261b05!important}
+</style>
+<dialog id="afReceiptPopup" aria-label="AF Wallet transfer receipt"><canvas width="1080" height="1350" id="afReceiptPaper" role="img"></canvas><footer><button type="button" onclick="Q('afReceiptPopup').close()">Close</button><button type="button" id="afReceiptSave">Save receipt PNG</button></footer></dialog></body></html>
