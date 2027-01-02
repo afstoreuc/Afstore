@@ -1077,8 +1077,37 @@ body:not(.light) :is(input,textarea)::placeholder{color:#b5b0a6;opacity:1}
 #paymentInfo .afTinyCopy:hover,#aw .afTinyCopy:hover,#paymentInfo .afTinyCopy:focus-visible,#aw .afTinyCopy:focus-visible{background:#edbb322b!important;outline:1px solid #cf9b29}
 @supports (width:1cqi){#paymentInfo .payAccounts>div>strong.afDigits{font-size:clamp(11px,calc((100cqi - 32px) * 1.45 / var(--af-account-length,1)),18px)}}
 </style><div id="aw" hidden><style>#aw[hidden],#afPlaceOrderButton[hidden],#aw [hidden]{display:none!important}#aw .awRow{display:flex;gap:5px;margin:10px 0}#aw button{cursor:pointer;padding:11px 4px;font-weight:600;color:inherit;background:transparent;border:1px solid #8887;border-radius:10px;flex:1}#aw button[aria-pressed=true]{background:#ffcb3921;border-color:#e5aa21}#aw img{display:block;width:34px;height:34px;margin:0 auto 5px;object-fit:contain}#aw p{margin:9px 0;font-size:14px}#aw input{width:100%;padding:10px}#aw input,#aw button{font-size:13px}#aw{margin:12px 0}</style>
-<button type=button id=awRegion hidden onclick="awForeign=false;awPick('direct')">In Pakistan? Show local methods</button><div class="awRow"><button type=button id=awD onclick="awPick('direct')">Direct Payment</button><button type=button id=awW onclick="awPick('wallet')">AF Wallet</button><button type=button id=awU onclick="awPick('usdt')">USDT Payment</button></div>
-<div id=awBalance><b id=awCash></b> <button type=button id=awAdd onclick="awPick('fund')">＋ Add USDT</button><p id=awPart></p></div>
+<button type=button id=awRegion hidden onclick="awForeign=false;awPick('direct')">In Pakistan? Show local methods</button><div class="awRow"><button type=button id=awD onclick="awPick('direct')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><span>Direct Payment</span></button><button type=button id=awW onclick="awPick('wallet')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d="M20 9V7H5a2 2 0 0 1-.4-4L17 2v5M3 5v13a2 2 0 0 0 2 2h15v-5"/><rect x="14" y="10" width="8" height="5" rx="1.5"/><path d="M17 12.5h.3"/></svg><span>AF Wallet</span></button><button type=button id=awU onclick="awPick('usdt')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 7h8M12 7v10"/><ellipse cx="12" cy="12" rx="6" ry="1.5"/></svg><span>USDT Payment</span></button></div>
+<style>
+#aw{--aw-edge:#ffffff24;--aw-base:#1c1c1e;--aw-active:#302817;--aw-muted:#c4beb2;--aw-gold:#ffce54;--aw-ink:#fffaf0;--aw-field:#111113;color:var(--aw-ink)}
+body.light #aw{--aw-edge:#dedbd3;--aw-base:#fff;--aw-active:#fff5d8;--aw-muted:#665f50;--aw-gold:#865700;--aw-ink:#231f17;--aw-field:#fffcf5}
+#aw>.awRow{gap:7px;margin-bottom:13px}
+#aw>.awRow button{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;min-width:0;font-weight:650;font-size:clamp(11px,3.15vw,14px);border:1px solid var(--aw-edge);background:var(--aw-base);padding:13px 2px;border-radius:14px;box-shadow:0 2px 5px #00000008}
+#aw>.awRow svg{width:23px;height:23px}
+#aw>.awRow button[aria-pressed=true],#awCoin .awRow button[aria-pressed=true]{border-color:#e5ad23;color:var(--aw-gold);background:linear-gradient(130deg,var(--aw-active),var(--aw-base));box-shadow:inset 0 0 0 1px #e5ad2321}
+#aw .awRow button[aria-pressed=true]:after{content:'✓';position:absolute;right:5px;top:5px;display:grid;place-items:center;font:bold 11px system-ui;background:#ffc53b;color:#211906;width:16px;height:16px;border-radius:50%}
+#awBalance{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:19px 16px;color:#fffaf0;border-radius:17px;background:repeating-radial-gradient(circle at 107% 120%,transparent 0 9px,#ffdb7715 9px 10px),linear-gradient(115deg,#161616 35%,#463419);border:1px solid #ae843c66;box-shadow:0 6px 14px #0001}
+#awBalance small{display:block;color:#f0dcaf;font:600 12px system-ui;letter-spacing:.3px}
+#aw #awCash{display:block;font:750 clamp(24px,7vw,34px)/1.3 system-ui;letter-spacing:-.8px;overflow-wrap:anywhere}
+#aw #awAdd{flex:none;background:#ffcc51;color:#211805;border:0;font-weight:700;padding:10px 12px;border-radius:11px}
+#aw #awPart{scroll-margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:9px;background:var(--aw-active);padding:13px;border:1px solid #e5ad2360;border-radius:13px}
+#awPart strong{font-size:20px;color:var(--aw-gold)}
+#awPart small{display:block;font-size:12px;color:var(--aw-muted);margin-top:4px}
+#aw #awCoin{border:1px solid var(--aw-edge);background:var(--aw-base);border-radius:17px;padding:15px;margin-top:12px;box-shadow:0 4px 15px #00000008}
+#awCoin>p:first-child{font-size:16px;font-weight:700;margin:0 0 10px}
+#awCoin .awRow button{position:relative;display:flex;gap:9px;align-items:center;justify-content:center;font-weight:700;border-radius:12px}
+#awCoin .awRow img{margin:0;width:30px;height:30px}
+#awCoin label{display:block;font-size:13px;font-weight:650;color:var(--aw-ink);margin:13px 0 4px}
+#aw #awCoin input{box-sizing:border-box;display:block;width:100%;min-height:46px;margin-top:7px;outline:0;border:1px solid var(--aw-edge);background:var(--aw-field);color:var(--aw-ink);border-radius:12px;padding:12px 13px;font:500 15px system-ui}
+#aw #awCoin input:focus{border-color:#dca81d;box-shadow:0 0 0 3px #f5bf302b}
+#awCoin input::placeholder{color:var(--aw-muted);opacity:.85}
+#aw #awRate,#aw #awInstructions{font-size:12px;line-height:1.5;color:var(--aw-muted)}
+#aw #awRecipient{font-weight:650;font-size:14px;margin:10px 0}
+#aw #awPay:not(:empty){background:var(--aw-active);border-radius:10px;padding:11px;font-size:17px;font-weight:750;color:var(--aw-gold)}
+#aw #awLock,#aw #awSend{background:linear-gradient(115deg,#ffda77,#f5b722);color:#191408;border:0;width:100%;font-weight:750;padding:13px}
+#aw #awSend:disabled,#aw #awLock:disabled{opacity:.55}
+#paymentFields[hidden],#payAfter[hidden]{display:none!important}
+</style><div id=awBalance><div><small>Available balance</small><b id=awCash></b></div> <button type=button id=awAdd onclick="awPick('fund')">＋ Add USDT</button></div><div id=awPart hidden role=status><div><b>Direct Payment</b><small id=awBreak></small></div><strong id=awDue></strong></div>
 <div id=awCoin hidden><p>USDT · Wallet to Wallet</p><div class=awRow><button type=button id=awBinance onclick="awProvider('Binance')"><img src="data:image/svg+xml,%3Csvg%20role%3D%22img%22%20viewBox%3D%220%200%2024%2024%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Ctitle%3EBinance%3C%2Ftitle%3E%3Cpath%20fill%3D%22%23F3BA2F%22%20d%3D%22M16.624%2013.9202l2.7175%202.7154-7.353%207.353-7.353-7.352%202.7175-2.7164%204.6355%204.6595%204.6356-4.6595zm4.6366-4.6366L24%2012l-2.7154%202.7164L18.5682%2012l2.6924-2.7164zm-9.272.001l2.7163%202.6914-2.7164%202.7174v-.001L9.2721%2012l2.7164-2.7154zm-9.2722-.001L5.4088%2012l-2.6914%202.6924L0%2012l2.7164-2.7164zM11.9885.0115l7.353%207.329-2.7174%202.7154-4.6356-4.6356-4.6355%204.6595-2.7174-2.7154%207.353-7.353z%22%2F%3E%3C%2Fsvg%3E" alt="">Binance</button><button type=button id=awBybit onclick="awProvider('Bybit')"><img src="data:image/svg+xml,%3Csvg%20width%3D%2240%22%20height%3D%2241%22%20viewBox%3D%220%200%2040%2041%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Cg%20id%3D%22Group%2014160%22%3E%0A%3Crect%20id%3D%22Rectangle%20163%22%20y%3D%220.443359%22%20width%3D%2239.9976%22%20height%3D%2239.9976%22%20rx%3D%228%22%20fill%3D%22%2317181E%22%2F%3E%0A%3Cg%20id%3D%22Layer_x0020_1_0%22%3E%0A%3Cg%20id%3D%22Bybit_x0020_Logo.cdr%22%3E%0A%3Cpath%20id%3D%22Vector%22%20d%3D%22M26.382%2023.1523V15.4409H27.9327V23.1523H26.382Z%22%20fill%3D%22%23F6A500%22%2F%3E%0A%3Cpath%20id%3D%22Vector_2%22%20d%3D%22M8.31701%2025.4433H4.99408V17.7319H8.18409C9.7348%2017.7319%2010.6364%2018.576%2010.6364%2019.8985C10.6364%2020.7536%2010.056%2021.3074%209.65505%2021.4913C10.1335%2021.7084%2010.7472%2022.1957%2010.7472%2023.2236C10.7472%2024.6636%209.73258%2025.4433%208.31701%2025.4433ZM8.06004%2019.0744H6.54257V20.8511H8.06004C8.71798%2020.8511%209.08572%2020.4944%209.08572%2019.9627C9.08572%2019.4333%208.71798%2019.0744%208.06004%2019.0744ZM8.15973%2022.2046H6.54257V24.1009H8.15973C8.86197%2024.1009%209.19648%2023.6689%209.19648%2023.1483C9.19648%2022.6277%208.86197%2022.2068%208.15973%2022.2068V22.2046Z%22%20fill%3D%22white%22%2F%3E%0A%3Cpath%20id%3D%22Vector_3%22%20d%3D%22M15.4766%2022.2799V25.4433H13.937V22.2799L11.5511%2017.7319H13.2347L14.7167%2020.84L16.1788%2017.7319H17.8624L15.4766%2022.2799Z%22%20fill%3D%22white%22%2F%3E%0A%3Cpath%20id%3D%22Vector_4%22%20d%3D%22M22.2574%2025.4433H18.9344V17.7319H22.1245C23.6752%2017.7319%2024.5768%2018.576%2024.5768%2019.8985C24.5768%2020.7536%2023.9964%2021.3074%2023.5954%2021.4913C24.0739%2021.7084%2024.6876%2022.1957%2024.6876%2023.2236C24.6876%2024.6636%2023.6729%2025.4433%2022.2574%2025.4433ZM22.0004%2019.0744H20.4829V20.8511H22.0004C22.6583%2020.8511%2023.0261%2020.4944%2023.0261%2019.9627C23.0261%2019.4333%2022.6583%2019.0744%2022.0004%2019.0744ZM22.1001%2022.2046H20.4829V24.1009H22.1001C22.8023%2024.1009%2023.1368%2023.6689%2023.1368%2023.1483C23.1368%2022.6277%2022.8023%2022.2068%2022.1001%2022.2068V22.2046Z%22%20fill%3D%22white%22%2F%3E%0A%3Cpath%20id%3D%22Vector_5%22%20d%3D%22M32.928%2019.0744V25.4433H31.3796V19.0744H29.3038V17.7319H35.0038V19.0744H32.928Z%22%20fill%3D%22white%22%2F%3E%0A%3C%2Fg%3E%0A%3C%2Fg%3E%0A%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A" alt="">Bybit</button></div>
 <div id=awFund><label>USDT to add<input id=awUnits type=number step=0.01 min=0.01 max=9999 value=1 oninput="awRender()"></label></div>
 <p id=awRate></p><button type=button id=awLock onclick="awLockNow()">Lock rate · 15 min</button><div id="awRecipient" hidden></div><p id=awPay></p><label>TID / Transaction Hash<input id=awTid autocomplete=off maxlength=150 placeholder="Paste transaction ID"></label>
@@ -2150,7 +2179,7 @@ async function afLoadCheckoutPaymentSettings(){
   if(!error&&data){design.manual_checkout_enabled=data.manual_checkout_enabled;design.automatic_checkout_preview=data.automatic_checkout_preview;design.automatic_gateway_approval_reported=data.automatic_gateway_approval_reported;design.manual_player_name_enabled=data.manual_player_name_enabled;}
  }catch(e){console.warn('Payment settings refresh unavailable',e)}
 }
-let awForeign=false,awCfg={},awMode='direct',awBrand='',awBusy=false;
+let awStep=null,awForeign=false,awCfg={},awMode='direct',awBrand='',awBusy=false;
 let awTicket=null,awPoll=0;
 const awTime=()=>awTicket&&awTicket.provider===awBrand?Math.max(0,Math.floor((awTicket.until-Date.now())/1000)):0;
 function awMarket(){
@@ -2188,6 +2217,7 @@ setInterval(()=>{
  if(Date.now()-awPoll>60000){awPoll=Date.now();awFresh().catch(()=>{})}
 },1000);
 async function awLoad(){
+ awStep=null;
  awTicket=null;awPoll=Date.now();
  awCfg={};awMode='direct';awBrand='';Q('awNote').textContent='';Q('awTid').value='';
  try{const {data,error}=await supabaseClient.rpc('afw_api');if(!error&&data)awCfg=data}catch{}
@@ -2195,18 +2225,27 @@ async function awLoad(){
  awForeign=!!awBrand&&Intl.DateTimeFormat().resolvedOptions().timeZone!=='Asia/Karachi';if(awForeign)awMode='usdt'
 }
 function awProvider(v){if(awBusy)return;if(awBrand!==v)awTicket=null;awBrand=v;Q('awTid').value='';awRender()}
-function awPick(v){if(awBusy||afScreenshotUploading)return;if(v!==awMode){afResetScreenshotUploadState();Q('awTid').value='';Q('awNote').textContent=''}awMode=v;refreshCheckoutTotals();showPaymentDetails()}
+function awPick(v){if(awBusy||afScreenshotUploading)return;if(v!==awMode){awStep=null;afResetScreenshotUploadState();Q('awTid').value='';Q('awNote').textContent=''}awMode=v;refreshCheckoutTotals();showPaymentDetails()}
+function awMoney(n){return 'Rs. '+(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2})}
+function awContinue(total,take){
+ if(awMode!=='wallet'||take>=total||awStep)return false;
+ awStep={total,take};awRender();showPaymentDetails();
+ Q('awPart').scrollIntoView({block:'start',behavior:'smooth'});return true
+}
 function awRender(){
  const free=quoteValid&&cartGrandTotal()===0&&cartCredit()>0, manual=afCheckoutPaymentType==='manual'&&afPaymentAvailability().manual&&!free;
  const wallet=!!awCfg.wallet,crypto=!!awBrand,coin=['usdt','fund'].includes(awMode),fund=awMode==='fund',balance=Number(awCfg.balance||0),total=cartGrandTotal(),take=awMode==='wallet'?Math.min(balance,total):0;
  Q('aw').hidden=!manual||!(wallet||crypto);Q('awD').hidden=awForeign;Q('awW').hidden=awForeign||!wallet;Q('awRegion').hidden=!awForeign;Q('awU').hidden=!crypto;
  for(const [id,v] of [['awD','direct'],['awW','wallet'],['awU','usdt']])Q(id).setAttribute('aria-pressed',String(v===(fund?'wallet':awMode)));
- Q('awBalance').hidden=!wallet||!(awMode==='wallet'||fund);Q('awCash').textContent='AF Wallet · Rs. '+balance.toLocaleString('en-US')+(awCfg.pending?' · '+awCfg.pending+' pending':'');
+ Q('awBalance').hidden=!wallet||!(awMode==='wallet'||fund);Q('awCash').textContent=awMoney(balance);
  Q('awAdd').hidden=!crypto||fund;
- Q('awPart').textContent=fund?'Add money to AF Wallet':take>=total?'Pay Rs. '+total+' from AF Wallet': 'AF Wallet Rs. '+take+' + Direct Payment Rs. '+(total-take)+'. Upload proof for Rs. '+(total-take)+' only.';
+ if(awStep&&(awStep.total!==total||awStep.take!==take||awMode!=='wallet'||!manual)){awStep=null;if(Q('paymentScreenshot').files?.length)afResetScreenshotUploadState()}
+ Q('awPart').hidden=!awStep;
+ if(awStep){Q('awDue').textContent=awMoney(total-take);Q('awBreak').textContent=take?'AF Wallet · '+awMoney(take):'Full amount'}
+ Q('payAfter').hidden=!manual||fund||(awMode==='wallet'&&!awStep);
  Q('awCoin').hidden=!coin;Q('awFund').hidden=Q('awSend').hidden=!fund;Q('awUnits').disabled=!manual||!fund;
  for(const k of ['Binance','Bybit']){Q('aw'+k).hidden=!awCfg.providers?.[k];Q('aw'+k).setAttribute('aria-pressed',String(awBrand===k))}
- if(coin)awRateView();else Q('awTid').disabled=true;const local=manual&&!coin&&!(awMode==='wallet'&&take>0&&take>=total);
+ if(coin)awRateView();else Q('awTid').disabled=true;const local=manual&&!coin&&(awMode!=='wallet'||!!awStep);
  Q('paymentFields').hidden=!local;Q('paymentScreenshot').disabled=Q('payment').disabled=!local;Q('afPlaceOrderButton').hidden=manual&&fund;
 }
 async function awDeposit(btn){
@@ -2215,7 +2254,7 @@ async function awDeposit(btn){
  if(!/^[a-zA-Z0-9_-]{5,150}$/.test(tid)||!Q('awUnits').checkValidity()||!units){toast('Check USDT amount and transaction ID');return}
  awBusy=btn.disabled=true;
  try{const {data,error}=await supabaseClient.rpc('afw_api',{op:'deposit',arg:{lock:awTicket.id,tid,units,provider:awBrand,dest:awCfg.providers[awBrand]}});
- if(error)throw error;awTicket=null;awCfg=data;Q('awTid').value='';Q('awNote').textContent='Deposit submitted for verification. Do not pay again.';awMode='wallet';refreshCheckoutTotals()
+ if(error)throw error;awTicket=null;awCfg=data;Q('awTid').value='';Q('awNote').textContent='Deposit submitted for verification. Do not pay again.';awMode='wallet';awStep=null;refreshCheckoutTotals()
  }catch(e){Q('awNote').textContent=e.code==='23505'?'TID already submitted.':'Check deposit status with support before retrying.'}finally{awBusy=btn.disabled=false}
 }
 function refreshCheckoutTotals(){
@@ -2584,6 +2623,7 @@ async function submitOrder(e){
   if(!free&&(afCheckoutPaymentType!=='manual'||!afPaymentAvailability().manual)){toast('Please select an available Manual Payment method.');return}
   if(!free&&(awMode==='fund'||awBusy))return;
   const coin=!free&&awMode==='usdt',take=!free&&awMode==='wallet'?Math.min(orderTotal,+awCfg.balance||0):0,skip=free||coin||(take>0&&take===orderTotal),ref=coin?Q('awTid').value.trim():'';
+  if(!free&&awContinue(orderTotal,take))return;
   if(coin&&!awTime()){toast('Lock rate before payment. Already paid? Contact support.');return}
   if(coin&&!/^[A-Za-z0-9_-]{5,150}$/.test(ref)){toast('TID / Transaction Hash required');return}
   const method=coin?awBrand:take>0&&skip?'AF Wallet':free?'Reward Balance':document.getElementById('payment').value;
