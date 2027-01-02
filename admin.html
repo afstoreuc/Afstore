@@ -2064,7 +2064,7 @@ async function afwAdmin(op='admin',arg={}){
  if(error){alert(error.message);return}
  document.getElementById('afwAdminBox')?.remove();
  const box=document.createElement('div');box.className='box';box.id='afwAdminBox';pl().prepend(box);
- box.innerHTML='<h2>AF Wallet & USDT</h2><p><span id="afwMarket"></span> · Manual verification only. Verify receiver, amount and TID in the receiving account before approval. Review split payments against the direct amount in payment details.</p><label><input type="checkbox" id="awLive"> AF Wallet</label> <label><input id="acLive" type="checkbox"> USDT payments</label><p>Public receiving UID · Blank disables that provider</p><label>Bybit <input id="awBy" inputmode="numeric"></label><label>Binance <input id="awBin" inputmode="numeric"></label><button id="awSave" type="button">Save settings</button><button id="awRefresh" type="button">Refresh</button><h3>Pending USDT deposits</h3>';
+ box.innerHTML='<h2>AF Wallet & USDT</h2><p><span id="afwMarket"></span> · Check the receiving account and amount. Local TID is optional for manual approval. USDT requires a transaction ID. Review split payments against the direct amount in payment details.</p><label><input type="checkbox" id="awLive"> AF Wallet</label> <label><input id="acLive" type="checkbox"> USDT payments</label><p>Public receiving UID · Blank disables that provider</p><label>Bybit <input id="awBy" inputmode="numeric"></label><label>Binance <input id="awBin" inputmode="numeric"></label><button id="awSave" type="button">Save settings</button><button id="awRefresh" type="button">Refresh</button><h3>Pending USDT deposits</h3>';
  const el=id=>box.querySelector('#'+id);
  el('awLive').checked=c.wallet;el('acLive').checked=c.crypto;el('awBy').value=c.providers.Bybit;el('awBin').value=c.providers.Binance;
  function paint(rates){el('afwMarket').textContent=['Bybit','Binance'].map(k=>k+' P2P · '+(rates?.[k]?'Rs. '+Number(rates[k].rate).toFixed(2)+' · '+new Date(rates[k].observed).toLocaleTimeString():'Unavailable')).join(' | ')}
@@ -2103,13 +2103,15 @@ async function afwAdmin(op='admin',arg={}){
  if(action!=='list'){const msg=document.createElement('p');msg.role='status';msg.style.color='var(--green)';msg.textContent=action==='approve'?'Approved · Wallet credited successfully.':'Deposit rejected.';localBox.append(msg)}
  for(const row of rows){
  const card=document.createElement('article');localBox.append(card);
- card.innerHTML='<header><b></b><strong></strong></header><small></small><p></p><button type="button">View proof</button> <button type="button">Verify & credit</button> <button type="button" class="awReject">Reject</button><a target="_blank" rel="noopener noreferrer" hidden></a><section hidden><label>Full TID from receiving account<input autocomplete="off" maxlength="100" placeholder="Transaction ID"></label><label>Amount received (PKR)<input inputmode="decimal" placeholder="Exact amount"></label><label><input type="checkbox"> I checked the payment in the receiving account and matched the proof.</label><button type="button" class="awConfirm">Confirm credit</button></section><div role="status"></div>';
+ card.innerHTML='<header><b></b><strong></strong></header><small></small><p></p><button type="button">View proof</button> <button type="button">Verify & credit</button> <button type="button" class="awReject">Reject</button><a target="_blank" rel="noopener noreferrer" hidden></a><section hidden><label>Transaction ID (optional)<input autocomplete="off" maxlength="100" placeholder="Transaction ID"></label><label>Amount received (PKR)<input inputmode="decimal" placeholder="Exact amount"></label><label><input type="checkbox"> I checked the payment in the receiving account and matched the proof.</label><button type="button" class="awConfirm">Confirm credit</button></section><div role="status"></div>';
  const find=s=>card.querySelector(s),[proof,verify,reject,confirmBtn]=card.querySelectorAll('button'),[tid,amount,check]=card.querySelectorAll('input'),link=find('a'),form=find('section'),msg=find('div');
  const keypad=row.provider==='JazzCash Till ID'&&row.proof?.startsWith('keypad:');
  find('b').textContent=row.display_name||'Customer';find('strong').textContent='Rs. '+row.amount;
  find('small').textContent=(row.code||row.uid)+' · '+new Date(row.created).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});
  find('p').textContent=row.provider+' · '+row.dest+(keypad?' · Keypad TID '+row.tid:'');
  proof.hidden=keypad;
+ if(keypad)tid.closest('label').hidden=true;
+ else tid.placeholder='Optional · helps prevent duplicate credit';
  let loaded=false,busy=false;
  proof.onclick=async()=>{
  if(proof.disabled)return;
@@ -2122,7 +2124,7 @@ async function afwAdmin(op='admin',arg={}){
  }catch{msg.textContent='Proof could not load. Tap View proof to retry.'}
  finally{proof.disabled=false}
  };
- verify.onclick=()=>{form.hidden=false;if(!keypad&&!loaded)proof.onclick();else tid.focus()};
+ verify.onclick=()=>{form.hidden=false;if(!keypad&&!loaded)proof.onclick();else (keypad?amount:tid).focus()};
  async function review(action,params){
  if(busy)return;busy=true;reject.disabled=confirmBtn.disabled=true;
  msg.textContent='Checking request…';
@@ -2133,10 +2135,10 @@ async function afwAdmin(op='admin',arg={}){
  confirmBtn.onclick=()=>{
  const tx=tid.value.replace(/[\s-]/g,'').toUpperCase();
  if(!keypad&&!loaded){msg.textContent='Open and check the proof before approval.';return}
- if(!/^[A-Z0-9]{5,100}$/.test(tx)||keypad&&tx!==row.tid){msg.textContent='Check the full transaction ID.';return}
+ if(tid.value.trim()&&!/^[A-Z0-9]{5,100}$/.test(tx)){msg.textContent='Check the full transaction ID.';return}
  if(!/^\d+(\.\d{1,2})?$/.test(amount.value.trim())||Number(amount.value)!==Number(row.amount)){msg.textContent='Received amount must match Rs. '+row.amount;return}
  if(!check.checked){msg.textContent='Confirm receipt in your account first.';return}
- review('approve',{id:row.id,tid:tx,amount:amount.value.trim()})
+ review('approve',{id:row.id,tid:tx,verified:check.checked,amount:amount.value.trim()})
  };
  reject.onclick=()=>{if(window.confirm('Reject this deposit of Rs. '+row.amount+'?'))review('reject',{id:row.id})};
  }
