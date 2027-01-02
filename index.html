@@ -3630,7 +3630,7 @@ function receiptHtml(o){
   const payment=escapeHtml(o.payment_method||'Payment Confirmed');
   return `<div>
     <div class="receiptTitle">
-      <h2>${escapeHtml(info.game)} · ${paid?'Payment Receipt':'Receipt'}</h2>
+      <h2>${escapeHtml(info.game)} · ${paid?'Payment Receipt':afFullWalletOrder(o)?'Wallet Top-Up Receipt':'Receipt'}</h2>
       <p>${escapeHtml(info.summary)}</p>
       <span class="receiptDelivered">${paid?'✓ PAYMENT VERIFIED':'✓ '+escapeHtml(info.done)+' Successfully'}</span>
     </div>
@@ -3650,7 +3650,7 @@ function receiptHtml(o){
       <div class="receiptLine total"><span>Payment Paid</span><b>${money(total)}</b></div>
     </div>
     <div class="receiptSuccess"><div class="receiptSuccessText"><strong>${paid?'Payment approved':'✓ '+escapeHtml(info.done)+' Successfully!'}</strong><span>${paid?'Aapka order abhi process ho raha hai.':'Thank you for choosing AF TOP-UPS!'}</span></div></div>
-    <div class="receiptNote">AF TOP-UPS · ${paid?'Payment approved, delivery pending.':escapeHtml(info.done)+'.'}</div>
+    <div class="receiptNote">AF TOP-UPS · ${paid?'Payment approved, delivery pending.':afFullWalletOrder(o)?'Wallet payment confirmed · '+escapeHtml(info.done)+'.':escapeHtml(info.done)+'.'}</div>
     <div class="receiptFooter"><div><b>AF TOP-UPS</b><br><span>Trusted • Fast • Secure</span></div><div style="text-align:right"><span>HELPLINE | SMS SUPPORT</span><br><span>+${escapeHtml(WA)}</span></div></div>
   </div>`;
 }
