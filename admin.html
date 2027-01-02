@@ -293,6 +293,25 @@ html{min-width:0;min-height:100%;-webkit-text-size-adjust:100%}body{min-height:1
 .afCompactPack b{font-weight:600}.afCompactPack span{color:var(--gold2);font-weight:700;border-left:1px solid var(--af-muted);padding-left:9px}
 .afFullOrder{border-top:1px solid var(--line);padding:14px;overflow-wrap:anywhere}
 @media(min-width:850px){.afOrderFold>summary{grid-template-columns:145px minmax(0,1fr) auto;padding:15px 18px}.afCompactNo{grid-row:1/3}.afCompactState{grid-area:1/3/3/4}.afCompactCustomer,.afCompactPack{grid-column:2}}
+</style><style>
+#afwAdminBox{color:var(--white);background:var(--panel);border:1px solid var(--line);padding:clamp(10px,3vw,22px);border-radius:16px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#afwAdminBox [hidden]{display:none!important}
+#afwAdminBox :is(h2,h3){font-size:17px;margin:14px 0 10px}
+#afwAdminBox>section:first-child h2{background:linear-gradient(115deg,#221d14,#493311);color:#ffe19b!important;padding:15px;border-radius:12px;margin-top:0}
+#afwAdminBox :is(article,details),#afwAdminBox>p{padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin:9px 0}
+#afwAdminBox article header{position:static;background:none;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0}
+#afwAdminBox :is(summary,strong){color:var(--gold2);font-weight:700}
+#afwAdminBox summary{padding:2px 0!important}
+#afwAdminBox :is(small,p){color:var(--muted);font-size:13px}
+#afwAdminBox label{display:block;font-size:13px;margin:9px 0}
+#afwAdminBox input:not([type=checkbox]),#afwAdminBox button{font:inherit;color:var(--white);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:8px 10px;margin:4px 0}
+#afwAdminBox input:not([type=checkbox]){width:100%;display:block}
+#afwAdminBox input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#e4a71d}
+#afwAdminBox button{cursor:pointer;font-size:13px;font-weight:700;margin-right:4px}
+#afwAdminBox :is(#awSave,.awConfirm,article>button:nth-of-type(2)){background:linear-gradient(115deg,#ffdf79,#f5b324)!important;color:#241a06!important}
+#afwAdminBox .awReject,#afwAdminBox [role=status]{color:var(--red);font-size:13px}
+#afwAdminBox img{display:block;max-width:100%;max-height:280px;margin:10px auto;border-radius:10px}
+#afwAdminBox button:disabled{opacity:.6}
 </style></head>
 <body>
 <div id="loginView" class="login">
@@ -2062,7 +2081,7 @@ async function afwAdmin(op='admin',arg={}){
  if(error){stats.textContent='Wallet history unavailable. Refresh to retry.';return}
  const cash=x=>'Rs. '+Number(x).toLocaleString('en-PK',{maximumFractionDigits:2});
  const heading=document.createElement('h2');heading.textContent='AF Wallet · '+cash(data.balances.reduce((v,r)=>v+Number(r.balance),0))+' total balance';stats.append(heading);
- const filter=document.createElement('input');filter.type='search';filter.placeholder='Search name, user ID, order or TID';filter.style.width='100%';stats.append(filter);
+ const filter=document.createElement('input');filter.type='search';filter.placeholder='Search name, AFC number, order or TID';filter.style.width='100%';stats.append(filter);
  function group(title,rows,format){
  const d=document.createElement('details'),h=document.createElement('summary');d.append(h);stats.append(d);
  h.style.cssText='cursor:pointer;padding:12px 0;font-weight:bold';h.textContent=title+' ('+rows.length+')';
@@ -2070,7 +2089,7 @@ async function afwAdmin(op='admin',arg={}){
  for(const row of rows){const p=document.createElement('p');p.style.cssText='overflow-wrap:anywhere;border-bottom:1px solid #9995;padding:8px 0';p.textContent=format(row);list.append(p)}
  if(!rows.length)list.textContent='No wallet transactions yet.';
  }
- const user=r=>(r.display_name||'Customer')+' · '+r.uid;
+ const user=r=>(r.display_name||'Customer')+' · '+(r.code||r.uid);
  group('Customer balances',data.balances,r=>cash(r.balance)+' · '+user(r));
  group('Latest transactions · up to 100',data.activity,r=>[new Date(r.dt).toLocaleString(),cash(r.amount),r.reason,r.provider,r.order_number,r.tid&&'TID '+r.tid,user(r)].filter(Boolean).join(' · '));
  filter.oninput=()=>{const q=filter.value.toLowerCase().trim();stats.querySelectorAll('details').forEach(d=>{if(q)d.open=true;d.querySelectorAll('p').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(q))})};
@@ -2081,35 +2100,50 @@ async function afwAdmin(op='admin',arg={}){
  if(!box.isConnected||!access.admin)return;
  if(error){alert(error.code==='23505'?'Duplicate transaction or screenshot':error.message);return}
  localBox.replaceChildren();const title=document.createElement('h3');title.textContent='AF Wallet · Local deposits ('+rows.length+')';localBox.append(title);
+ if(action!=='list'){const msg=document.createElement('p');msg.role='status';msg.style.color='var(--green)';msg.textContent=action==='approve'?'Approved · Wallet credited successfully.':'Deposit rejected.';localBox.append(msg)}
  for(const row of rows){
- const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=(row.display_name||'Customer')+' · '+row.uid+' · '+row.provider+' · '+row.dest+' · Rs. '+row.amount+' · '+new Date(row.created).toLocaleString();localBox.append(line);
- const proof=document.createElement('button');proof.type='button';const keypad=row.provider==='JazzCash Till ID'&&row.proof?.startsWith('keypad:');
- if(keypad)line.textContent+=' · Keypad TID '+row.tid;
- proof.hidden=keypad;proof.textContent='View proof';localBox.append(proof);
- const link=document.createElement('a');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;localBox.append(link);
+ const card=document.createElement('article');localBox.append(card);
+ card.innerHTML='<header><b></b><strong></strong></header><small></small><p></p><button type="button">View proof</button> <button type="button">Verify & credit</button> <button type="button" class="awReject">Reject</button><a target="_blank" rel="noopener noreferrer" hidden></a><section hidden><label>Full TID from receiving account<input autocomplete="off" maxlength="100" placeholder="Transaction ID"></label><label>Amount received (PKR)<input inputmode="decimal" placeholder="Exact amount"></label><label><input type="checkbox"> I checked the payment in the receiving account and matched the proof.</label><button type="button" class="awConfirm">Confirm credit</button></section><div role="status"></div>';
+ const find=s=>card.querySelector(s),[proof,verify,reject,confirmBtn]=card.querySelectorAll('button'),[tid,amount,check]=card.querySelectorAll('input'),link=find('a'),form=find('section'),msg=find('div');
+ const keypad=row.provider==='JazzCash Till ID'&&row.proof?.startsWith('keypad:');
+ find('b').textContent=row.display_name||'Customer';find('strong').textContent='Rs. '+row.amount;
+ find('small').textContent=(row.code||row.uid)+' · '+new Date(row.created).toLocaleString('en-PK',{timeZone:'Asia/Karachi'});
+ find('p').textContent=row.provider+' · '+row.dest+(keypad?' · Keypad TID '+row.tid:'');
+ proof.hidden=keypad;
+ let loaded=false,busy=false;
  proof.onclick=async()=>{
+ if(proof.disabled)return;
+ proof.disabled=true;msg.textContent='Loading proof…';
+ try{
  const {data,error}=await supabaseClient.storage.from('Screenshot').createSignedUrl(row.proof,300);
- if(error||!data?.signedUrl){alert('Could not open screenshot');return}
- const img=document.createElement('img');img.style.cssText='display:block;max-width:100%;max-height:350px;object-fit:contain';img.alt='Wallet deposit proof';img.src=link.href=data.signedUrl;link.replaceChildren(img);link.hidden=false
+ if(error||!data?.signedUrl)throw Error();
+ const img=document.createElement('img');img.alt='Wallet deposit proof';img.src=link.href=data.signedUrl;await img.decode();
+ link.replaceChildren(img);link.hidden=false;loaded=true;msg.textContent='Tap image to enlarge. Match the receipt with your account.';proof.textContent='Reload proof'
+ }catch{msg.textContent='Proof could not load. Tap View proof to retry.'}
+ finally{proof.disabled=false}
  };
- for(const act of ['approve','reject']){
- const b=document.createElement('button');b.type='button';b.textContent=act==='approve'?'Verify & credit':'Reject';localBox.append(b);
- b.onclick=async()=>{
- const params={id:row.id};
- if(act==='approve'){
- if(!keypad&&link.hidden){alert('Check the screenshot and the receiving account first.');return}
- params.tid=window.prompt(keypad?'Enter full TID from your JazzCash Business receipt':'Enter full TID from the receiving account. Check it matches the screenshot.');if(!params.tid)return;
- params.amount=window.prompt('Enter exact PKR received');if(!params.amount)return;
- if(!window.confirm('Credit Rs. '+row.amount+' to this wallet after verifying receipt?'))return
- }else if(!window.confirm('Reject this wallet deposit?'))return;
- b.disabled=true;try{await localQueue(act,params);await report()}finally{b.disabled=false}
+ verify.onclick=()=>{form.hidden=false;if(!keypad&&!loaded)proof.onclick();else tid.focus()};
+ async function review(action,params){
+ if(busy)return;busy=true;reject.disabled=confirmBtn.disabled=true;
+ msg.textContent='Checking request…';
+ try{await localQueue(action,params);if(card.isConnected)msg.textContent='Request not completed. Check details and refresh.';else await report()}
+ catch{msg.textContent='Could not confirm result. Refresh before retrying.'}
+ finally{busy=false;reject.disabled=confirmBtn.disabled=false}
  }
- }
+ confirmBtn.onclick=()=>{
+ const tx=tid.value.replace(/[\s-]/g,'').toUpperCase();
+ if(!keypad&&!loaded){msg.textContent='Open and check the proof before approval.';return}
+ if(!/^[A-Z0-9]{5,100}$/.test(tx)||keypad&&tx!==row.tid){msg.textContent='Check the full transaction ID.';return}
+ if(!/^\d+(\.\d{1,2})?$/.test(amount.value.trim())||Number(amount.value)!==Number(row.amount)){msg.textContent='Received amount must match Rs. '+row.amount;return}
+ if(!check.checked){msg.textContent='Confirm receipt in your account first.';return}
+ review('approve',{id:row.id,tid:tx,amount:amount.value.trim()})
+ };
+ reject.onclick=()=>{if(window.confirm('Reject this deposit of Rs. '+row.amount+'?'))review('reject',{id:row.id})};
  }
  }
  await localQueue();
  for(const r of c.queue||[]){
- const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=[r.uid,r.provider,'UID '+r.dest,r.units+' USDT','Rate '+(r.rate||'legacy'),'Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
+ const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=[r.code||r.uid,r.provider,'UID '+r.dest,r.units+' USDT','Rate '+(r.rate||'legacy'),'Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
  for(const op of ['approve','reject']){const b=document.createElement('button');b.type='button';b.textContent=op==='approve'?'Verify & credit':'Reject';b.onclick=()=>{
  if(op==='reject'){if(window.confirm('Reject this deposit?'))afwAdmin(op,{id:r.id});return}
  const tid=window.prompt('Enter the TID from the received transfer');if(!tid)return;
