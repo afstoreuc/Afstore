@@ -4824,4 +4824,60 @@ body.light #afReceiptPopup{background:#fffaf0;color:#221904}
 #afReceiptPopup button{border:1px solid #c59838;color:inherit;background:transparent;padding:12px 16px;font-weight:bold;border-radius:10px;cursor:pointer}
 #afReceiptPopup #afReceiptSave{flex:1;background:#ffcc52;color:#261b05!important}
 </style>
-<dialog id="afReceiptPopup" aria-label="AF Wallet transfer receipt"><canvas width="1080" height="1680" id="afReceiptPaper" role="img"></canvas><footer><button type="button" onclick="Q('afReceiptPopup').close()">Close</button><button type="button" id="afReceiptSave">Save receipt PNG</button></footer></dialog></body></html>
+<dialog id="afReceiptPopup" aria-label="AF Wallet transfer receipt"><canvas width="1080" height="1680" id="afReceiptPaper" role="img"></canvas><footer><button type="button" onclick="Q('afReceiptPopup').close()">Close</button><button type="button" id="afReceiptSave">Save receipt PNG</button></footer></dialog><style id="afWalletResponsive">
+:is(#afDash,#afTransfer,#afReceiptPopup),#checkoutModal.afFunding .modalBox{
+ --wf:clamp(15px,2vw,17px);--ww:min(94vw,680px);--gap:clamp(10px,2.8vw,22px);
+ box-sizing:border-box;max-width:calc(100vw - 16px);max-height:94vh;max-height:calc(100dvh - max(20px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)));
+ width:var(--ww);font-size:var(--wf);padding:var(--gap);margin:auto;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border-radius:1.15em
+}
+#afDash{--paper:#171717}
+body.light #afDash{--paper:white}
+#afDash>.rowD{position:sticky;top:calc(-1 * var(--gap));z-index:2;background:var(--paper);margin-top:calc(-1 * var(--gap));padding:.8em 0 .65em}
+#afDash>.rowD strong{font-size:1.35em!important}
+#afDash button,#afTransfer button,#afReceiptPopup button{font-size:.94em;line-height:1.3;min-height:2.85em;padding:.6em .85em;border-radius:.8em;white-space:normal}
+#afDash>.rowD button,#afTransfer #afDismiss{min-width:2.7em;min-height:2.7em;padding:.4em}
+#afDash small,#afTransfer small{font-size:.86em}
+#afDash .cardD{padding:1em;margin:.2em 0 .85em;border-radius:1em}
+#afDash #afDbalance{font-size:1.95em;margin:.12em 0 .5em}
+#afDash .rowD{gap:.6em;flex-wrap:wrap}
+#afDash .cardD .rowD>div{flex:1 1 7em}
+#afSummary>.rowD{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr))}
+#afSummary>.rowD button{padding:.72em .25em;height:100%}
+#afDash h3{font-size:1.12em;margin:1em 0 .55em}
+#afDash #afActivity>div{padding:.8em 0;gap:.5em;flex-wrap:wrap}
+#afDash #afActivity>div>span{min-width:0;flex:1 1 10em}
+#afDash #afActivity>div>b{max-width:100%;margin-left:auto;text-align:right}
+#afActivity small{margin:.2em 0}
+#afActivity button{font-size:.84em;padding:.4em .95em;min-height:2.6em}
+#afTransfer{width:min(var(--ww),34em)}
+#afTransfer h2{font-size:1.4em}
+#afTransfer :is(label,p,summary){font-size:1em}
+#afTransfer input{min-width:0;box-sizing:border-box;font-size:max(16px,1em);padding:.8em}
+#afTransfer .afIdentity:not(:empty){gap:.75em;padding:.75em}
+#afTransfer .afIdentity .afTransferInitial{font-size:1.5em!important;width:2em;height:2em;flex-basis:2em}
+#afTransfer .afIdentity>div{min-width:0}
+#afTransfer .afIdentity small{font-size:.85em}
+#afReceiptPopup{padding:.6em;width:min(var(--ww),max(310px,calc(62dvh - 4.5em)));max-width:94vw}
+#afReceiptPopup footer{margin:.6em 0 0;gap:.5em;flex-wrap:wrap}
+#afReceiptPopup footer button{padding:.65em .5em}
+#afReceiptPopup #afReceiptPaper{height:auto;width:100%}
+#checkoutModal.afFunding .modalBox{max-width:100%;min-width:0}
+#checkoutModal.afFunding :is(input,select){max-width:100%;min-width:0;box-sizing:border-box}
+@media (min-width:520px) and (max-aspect-ratio:2/3){
+ :is(#afDash,#afTransfer,#afReceiptPopup),#checkoutModal.afFunding .modalBox{--ww:92vw;--wf:3.75vw;--gap:3.8vw}
+ #checkoutModal.afFunding .modalBox :is(button,label,small,select,input,p,.afSendBar span){font-size:calc(var(--wf)*.94)!important;line-height:1.4;white-space:normal}
+ #checkoutModal.afFunding .modalBox :is(button,input,select){height:auto;min-height:2.5em;padding:.5em!important}
+ #checkoutModal.afFunding .modalBox :is(h2,#awCash){font-size:calc(var(--wf)*1.4)!important}
+ #checkoutModal.afFunding .modalBox :is(.afSendBar,#awBalance){flex-wrap:wrap;gap:.4em}
+}
+@media (max-height:520px) and (orientation:landscape){
+ :is(#afDash,#afTransfer,#afReceiptPopup),#checkoutModal.afFunding .modalBox{--gap:10px;max-height:94dvh}
+ #afDash>.rowD{padding:.32em 0}
+ #afDash .cardD{padding:.7em}
+ #afReceiptPopup{width:min(94vw,560px)}
+ #afReceiptPopup[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,35%);gap:.7em;align-items:center}
+ #afReceiptPopup #afReceiptPaper{max-height:calc(94dvh - 2em);object-fit:contain}
+ #afReceiptPopup footer{display:grid;margin:0}
+}
+</style>
+</body></html>
