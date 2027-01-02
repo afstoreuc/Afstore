@@ -1755,7 +1755,7 @@ function tickSales(){
  if(expiredGift&&typeof resetPromo==='function'&&cart.length)resetPromo(false);
  document.querySelectorAll('[data-sale-end]').forEach(s=>{const t=Math.max(0,Math.floor((Date.parse(s.dataset.saleEnd)-Date.now())/1000));if(!t&&!s.hidden){s.hidden=true;paintRates()}if(t)s.querySelector('time').textContent=Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m '+t%60+'s'})
 }
-const noticeCategories=[['all','All','Sab'],['order','Orders','Orders'],['promotion','Offers','Offers'],['event','Events','Events'],['announcement','Announcements','Elaan'],['support','Support','Support']];
+const noticeCategories=[['all','All','Sab'],['order','Orders','Orders'],['wallet','Wallet','Wallet'],['promotion','Offers','Offers'],['event','Events','Events'],['announcement','Announcements','Elaan'],['support','Support','Support']];
 let publicNotices=[],noticeFilter='all',noticesRequest=0;
 let seenPublicNotices=new Set();try{seenPublicNotices=new Set(JSON.parse(localStorage.getItem('af_notice_seen')||'[]'))}catch{}
 let privateOrderRows=[],privateOrderOwner='',privateOrderRequest=0,orderNoticeSeen=new Set(),orderPopupSeen=new Set(),afActiveOrderNotice=null;
@@ -1791,9 +1791,31 @@ function afPublicNoticeEntries(){
  if(!Q('afBanner').hidden){const msg=Q('offerPercent').textContent;result.push({category:'promotion',title:urdu?'Special Offer':'Special Offer',message:msg+' · '+Q('afuc5Countdown').textContent,readKey:'local:offer:'+msg+':'+Q('offerTitle').textContent})}
  return result;
 }
+let afTransferNotices=[],afTransferFetch=0,afTransferOwner='';
+async function afRefreshTransfers(popup=false){
+ const uid=afCurrentUser?.id,seq=++afTransferFetch;
+ if(!uid||!afVerifiedIdentity())return;
+ try{
+  const {data,error}=await storeDB.rpc('afw_send',{op:'history',arg:{}});
+  if(seq!==afTransferFetch||uid!==afCurrentUser?.id||error||!data)return;
+  const prior=new Set(afTransferNotices.map(n=>n.ref));
+  afTransferOwner=uid;
+  afTransferNotices=data.history.map(t=>({category:'wallet',ref:t.id,created_at:t.created,readKey:'afwallet:'+uid+':'+t.id,
+    title:t.amount>0?(urdu?'Raqam mili':'Money received'):(urdu?'Raqam bhej di':'Money sent'),
+    message:awMoney(Math.abs(t.amount))+' · '+(t.amount>0?'From ':'To ')+(t.code||'AF Wallet')+' · TID '+t.tid}));
+  noticeBadge();
+  if(Q('updatesDialog').open)renderUpdates();
+  const incoming=afTransferNotices.find(n=>!prior.has(n.ref)&&afNoticeUnread(n)&&Date.now()-Date.parse(n.created_at)<90000&&data.history.some(t=>t.id===n.ref&&t.amount>0));
+  if(incoming&&popup&&!document.hidden){
+   afWalletSync();
+   if(afNoticeCanShow())toast(incoming.title+' · '+incoming.message)
+  }
+ }catch{}
+}
 function afNoticeEntries(){
  const personal=privateOrderOwner&&privateOrderOwner===afCurrentUser?.id?privateOrderRows.map(o=>({category:'order',title:afNoticeStatus(o.status),message:o.order_number+' · '+afOrderNoticeMessage(o),created_at:o.updated_at||o.created_at,order:o,readKey:orderNoticeKey(o)})):[];
- return [...afPublicNoticeEntries(),...personal].sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+ const wallet=afTransferOwner&&afTransferOwner===afCurrentUser?.id?afTransferNotices:[];
+ return [...afPublicNoticeEntries(),...personal,...wallet].sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
 }
 function afNoticeUnread(n){return n.order?isTerminalNotice(n.order)&&!orderNoticeSeen.has(n.readKey):!seenPublicNotices.has(n.readKey)}
 function noticeBadge(){
@@ -1804,7 +1826,7 @@ function noticeBadge(){
 function afSaveNoticeReads(){afWriteLocal('af_notice_seen',[...seenPublicNotices].slice(-500));if(privateOrderOwner&&privateOrderOwner===afCurrentUser?.id)afWriteLocal('af_notice_orders_seen_'+privateOrderOwner,[...orderNoticeSeen].slice(-300));noticeBadge()}
 function afResetPrivateNotices(uid){
  if(privateOrderOwner===uid)return;
- privateOrderOwner=uid;privateOrderRequest++;privateOrderRows=[];dismissOrderAlert();
+ privateOrderOwner=uid;privateOrderRequest++;privateOrderRows=[];afTransferFetch++;afTransferOwner='';afTransferNotices=[];dismissOrderAlert();
  orderNoticeSeen=new Set(afReadLocal('af_notice_orders_seen_'+uid)||[]);orderPopupSeen=new Set(afReadLocal('af_order_popup_seen_'+uid)||[]);noticeBadge();
  if(Q('updatesDialog').open)renderUpdates();
 }
@@ -1839,6 +1861,7 @@ function showOrderAlert(o){
 }
 async function refreshDeviceOrderNotices(allowPopup=true){
  const uid=afCurrentUser?.id||'';afResetPrivateNotices(uid);if(!uid)return;
+ afRefreshTransfers(allowPopup);
  const req=++privateOrderRequest;
  try{
   const {data,error}=await storeDB.from('orders').select('id,order_number,status,updated_at,created_at,rejection_reason,items').eq('user_id',uid).order('updated_at',{ascending:false}).limit(30);
@@ -1888,6 +1911,10 @@ function renderUpdates(){
    const content=afNoticeElement('div','afNoticeContent'),head=afNoticeElement('div','afNoticeRowTitle'),title=afNoticeElement('b','',n.title||'AF TOP-UPS');head.append(title);
    if(unread){const dot=afNoticeElement('span','afNoticeDot');dot.setAttribute('role','img');dot.setAttribute('aria-label',urdu?'Nayi':'Unread');head.append(dot)}
    const body=afNoticeElement('p','',n.message||''),actions=afNoticeElement('div','afNoticeActions'),date=afNoticeElement('small','',afNoticeTime(n));actions.append(date);
+   if(n.category==='wallet'){
+    const receipt=afNoticeElement('button','afNoticeAction',urdu?'Receipt dekhein':'View receipt');receipt.type='button';
+    receipt.onclick=()=>{if(afTransferOwner!==afCurrentUser?.id)return;afMarkNoticeRead(n);renderUpdates();afReceiptById(n.ref)};actions.append(receipt)
+   }
    if(n.order||unread){const btn=afNoticeElement('button','afNoticeAction',n.order?(urdu?'Order dekhein':'View order'):(urdu?'Parh liya':'Mark read'));btn.type='button';btn.onclick=()=>{if(n.order)afTrackNoticeOrder(n.order);else{afMarkNoticeRead(n);card.classList.remove('afNoticeUnread');head.querySelector('.afNoticeDot')?.remove();btn.remove()}};actions.append(btn)}
    content.append(head,body,actions);card.append(ico,content);section.append(card)
   }
@@ -2525,7 +2552,7 @@ async function afOpenSend(){
  draft={...arg,request:crypto.randomUUID()};review.textContent='Send '+awMoney(data.amount)+' to '+data.code+'? Check the account number carefully. This transfer is final.';
  review.hidden=edit.hidden=false;next.textContent='Confirm & send';info.textContent='';
  }else{
- info.textContent='Sent '+awMoney(arg.amount)+' to '+arg.account+'. TID '+data.receipt.tid;next.hidden=true;review.hidden=true;edit.textContent='New transfer';edit.onclick=()=>{reset();to.value=val.value='';next.hidden=false;edit.textContent='Edit';edit.onclick=reset};afWalletSync();history();
+ info.textContent='Sent '+awMoney(arg.amount)+' to '+arg.account+'. TID '+data.receipt.tid;next.hidden=true;review.hidden=true;edit.textContent='New transfer';edit.onclick=()=>{reset();to.value=val.value='';next.hidden=false;edit.textContent='Edit';edit.onclick=reset};afWalletSync();history();afRefreshTransfers(false);
  try{if(data.receipt)afReceipt(data.receipt);else afReceiptById(data.id)}catch{info.textContent+=' Open receipt in Recent transfers.'}
  }
  }catch(e){info.textContent=e.code==='P0001'?e.message:send?'Result unclear. Check Recent transfers before starting another payment. Retry uses the same reference.':'Could not check recipient. Please retry.';if(send)history()}
@@ -2550,6 +2577,9 @@ function afWalletSync(){
    const cash=awMoney(Number(data.balance||0));
    Q('afTopCash').textContent=Q('afProfileCash').textContent=cash;
    Q('afWalletTop').setAttribute('aria-label','AF Wallet '+cash+' · Wallet dashboard');
+   if(data.wallet&&new URL(location.href).searchParams.get('wallet')==='1'&&!document.querySelector('dialog[open]')){
+    const dest=new URL(location.href);dest.searchParams.delete('wallet');history.replaceState(history.state,'',dest);afDashboard()
+   }
   }catch{}
  },0)
 }
@@ -2717,7 +2747,7 @@ function awRender(){
  Q('awPart').hidden=!awStep;
  if(awStep){Q('awDue').textContent=awMoney(total-take);Q('awBreak').textContent=take?'AF Wallet · '+awMoney(take):'Full amount'}
  Q('payAfter').hidden=!manual||adding||(awMode==='wallet'&&!awStep);
- Q('awCoin').hidden=!coin;Q('awFund').hidden=Q('awSend').hidden=!fund;Q('awUnits').disabled=!manual||!fund;
+ afGuestOrderEmail();Q('awCoin').hidden=!coin;Q('awFund').hidden=Q('awSend').hidden=!fund;Q('awUnits').disabled=!manual||!fund;
  for(const k of ['Binance','Bybit']){Q('aw'+k).hidden=!awCfg.providers?.[k];Q('aw'+k).setAttribute('aria-pressed',String(awBrand===k))}
  if(coin)awRateView();else Q('awTid').disabled=true;const local=manual&&!coin&&(awMode!=='wallet'||!!awStep);
  Q('paymentFields').hidden=!local;Q('paymentScreenshot').disabled=Q('payment').disabled=!local;Q('afPlaceOrderButton').hidden=manual&&adding;afTillSync();
@@ -2819,12 +2849,16 @@ function playerInput(role){
  const d=checkoutSchema.find(x=>x.role===role);
  return d?byId('answer-'+d.id):null
 }
+function afGuestOrderEmail(){
+ const show=afDeviceGuest()&&awMode==='usdt'&&!afFunding&&afCheckoutPaymentType==='manual';
+ const field=byId('guestEmailField');field.hidden=!show;field.style.display=show?'block':'none';byId('customerEmail').disabled=!show
+}
 function syncCheckoutAccount(){
  const u=afCurrentUser;
- byId('guestEmailField').style.display='none';
+ afGuestOrderEmail();
  byId('accountEmailNotice').style.display='none';
  byId('accountOrderEmail').textContent=afDeviceGuest(u)?'Guest account · Order status and alerts on this device.':afIsProvisional(u)?'Email unverified · Verify it to receive account emails. Track your order using the order number.':(u?.email||'Account email unavailable');
- if(u)byId('customerEmail').value='';
+ if(!afDeviceGuest(u))byId('customerEmail').value='';
  const show=!!(u&&!orderGame()&&schemaCart&&playerInput('player'));
  byId('accountPlayerCheckout').style.display=show?'block':'none';
  if(show)loadMyPubgIds()
@@ -3117,7 +3151,7 @@ async function submitOrder(e){
       }
     }
   }
-  const customerEmail=afCurrentUser ? '' : document.getElementById('customerEmail').value.trim().toLowerCase();
+  const customerEmail=afDeviceGuest()&&awMode==='usdt' ? document.getElementById('customerEmail').value.trim().toLowerCase() : '';
   const creditUsed=cartCredit(),free=orderTotal===0&&creditUsed>0&&quoteValid;
   if(!free&&(afCheckoutPaymentType!=='manual'||!afPaymentAvailability().manual)){toast('Please select an available Manual Payment method.');return}
   if(!free&&(awMode==='fund'||awMode==='localFund'||awBusy))return;
