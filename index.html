@@ -882,6 +882,10 @@ body.light #afWalletTop :is(small,b),body.light #afProfileFunds :is(span,b){colo
 #afAccountModal #myOrdersList button{font-size:11px;padding:7px;min-height:33px}
 #afAccountModal #afOlder{width:100%;margin-top:8px}
 #afAccountModal #afLogoutBtn{width:100%;border:1px solid var(--af-line);background:var(--af-panel);color:var(--af-bad)!important;margin-top:6px!important}
+</style><style>
+#checkoutModal #paymentInfo .afGuide .afSenderNote:not([hidden]){display:block;margin:10px 0 0;border-radius:9px;padding:9px 11px;border-inline-start:3px solid #e7ae28;background:var(--af-soft);color:var(--af-accent)!important;font:600 12px/1.5 system-ui}
+#checkoutModal #paymentInfo .afGuide li{white-space:normal;overflow-wrap:anywhere}
+#checkoutModal #paymentInfo .afGuide .afSenderNote[hidden]{display:none!important}
 </style></head>
 <body>
 <header><div class="wrap nav">
@@ -1621,18 +1625,27 @@ function afDirectGuide(){
  const u=afGuideUrdu(),name=m.name.trim(),key=name.toLowerCase().replace(/[^a-z0-9]/g,'');
  const till=key.includes('till')||key.includes('jazzcashbusiness'),deposit=awMode==='localFund';
  const due=deposit?Number(Q('awPKR').value):awMode==='wallet'?Math.max(0,cartGrandTotal()-Number(awCfg.balance||0)):cartGrandTotal();
- let route;
- if(till)route=u?'JazzCash mein merchant payment kholein. '+(m.qr?'QR scan karein ya ':'')+'Till ID darj karein.':'Open JazzCash merchant payments. '+(m.qr?'Scan the QR code or enter the Till ID.':'Enter the Till ID above.');
- else if(key.includes('easypaisa'))route=u?'Easypaisa kholein. Send Money mein Easypaisa account chunein aur upar wala mobile number dalein.':'Open Easypaisa, choose Send Money to an Easypaisa account and enter the mobile number above.';
- else if(key.includes('jazzcash'))route=u?'JazzCash kholein. Send Money mein JazzCash account chunein aur upar wala mobile number dalein.':'Open JazzCash, choose Send Money to a JazzCash account and enter the mobile number above.';
- else if(key.includes('meezan'))route=u?'Apni bank app mein Funds Transfer kholein. Meezan Bank chunein aur upar wala account number ya IBAN dalein.':'In your banking app, open Funds Transfer, choose Meezan Bank and enter the account number or IBAN above.';
- else route=u?name+' ke liye '+(m.qr?'QR scan karein ya ':'')+'upar di hui account details istemal karein.':'For '+name+', '+(m.qr?'scan the QR code or ':'')+'use the account details above.';
  const valid=due>0&&due>=Number(m.minimum||0)&&(m.maximum==null||due<=m.maximum)&&(!deposit||Q('awPKR').checkValidity());
  const check=valid?(u?'Naam aur number check karke sirf '+awMoney(due)+' bhejein.':'Check the recipient name and number, then send only '+awMoney(due)+'.'):deposit&&!due?(u?'Pehle upar deposit amount likhein. Phir naam aur amount check karein.':'Enter your deposit amount above, then check the recipient and amount.'):(u?'Abhi paisay na bhejein. Amount aur payment limit check karein.':'Do not send yet. Check the amount and payment limits.');
  const proof=u?'Payment ki receipt ka screenshot upload karke '+(deposit?'Submit wallet deposit':'Place Order')+' dabayein.':'Upload a screenshot of your payment receipt and tap '+(deposit?'Submit wallet deposit.':'Place Order.');
- box.querySelector('b').textContent=name+(u?' se payment':' payment guide');
+ const route=u?'JazzCash merchant payment mein '+(m.qr?'QR scan karein ya ':'')+'Till ID darj karein.':'In JazzCash merchant payments, '+(m.qr?'scan the QR code or ':'')+'enter the Till ID above.';
+ const amount=valid?(u?'Upar diya gaya account number ya IBAN aur '+awMoney(due)+' darj karein.':'Enter the account number or IBAN shown above and '+awMoney(due)+'.'):check;
+ const steps=till?[route,check,proof]:[
+  u?'Apni koi bhi banking ya wallet app kholein.':'Open any banking or wallet app that supports this transfer.',
+  u?'Send Money ya Bank Transfer par jayein.':'Choose Send Money or Bank Transfer.',
+  u?'Jis account mein paisay bhejne hain, us ke liye '+name+' chunein.':'Select '+name+' as the receiving bank or wallet.',
+  amount,
+  ...(valid?[u?'Receiver ka naam aur amount check karein. Dono sahi hon to payment bhejein.':'Check the recipient name and amount. Send only if both match.']:[]),
+  proof
+ ];
+ box.querySelector('b').textContent=name+(u?' mein payment':' payment guide');
  box.querySelector('button').textContent=u?'English':'Roman Urdu';
- box.querySelectorAll('li').forEach((el,n)=>el.textContent=[route,check,proof][n])
+ const list=box.querySelector('ol');
+ list.replaceChildren(...steps.map(line=>{const li=document.createElement('li');li.textContent=line;return li}));
+ const note=box.querySelector('.afSenderNote');
+ note.hidden=till;
+ note.textContent=till?'':u?'Aapki app aur receiver ka bank ya wallet alag ho sakte hain. Bas aapki app mein is account par transfer ki sahulat ho.':'You can pay from a different bank or wallet if your app supports transfers to this account.'
+
 }
 function showPaymentDetails(){
  const pick=Q('payment');if(pick.dataset.lastMethod&&pick.dataset.lastMethod!==pick.value&&Q('paymentScreenshot').files?.length)afResetScreenshotUploadState();pick.dataset.lastMethod=pick.value;
@@ -1643,7 +1656,7 @@ function showPaymentDetails(){
  const recipient=escapeHtml(m.title),account=escapeHtml(m.account);
  const accountPanel='<div class="payAccounts"><div><small>Account title</small><b>'+recipient+'</b></div><div><small>Account number</small><strong>'+account+'</strong></div></div>';
  const details=till?'<div class="tillDetails"><span class="tillBrand">JazzCash Business · Raast</span><b>'+recipient+'</b><span class="tillLabel">TILL ID</span><strong>'+account+'</strong></div>':accountPanel;
- const help='<section id="afLocalGuide" class="afGuide"><div class="afGuideBar"><b></b><button type="button" class="afGuideLang" onclick="afSwitchGuide()"></button></div><ol><li></li><li></li><li></li></ol></section>';
+ const help='<section id="afLocalGuide" class="afGuide"><div class="afGuideBar"><b></b><button type="button" class="afGuideLang" onclick="afSwitchGuide()"></button></div><ol></ol><p class="afSenderNote" hidden></p></section>';
  box.innerHTML=(m.qr?'<div class="qrPayment'+(till?' tillPanel':'')+'"><img src="'+escapeHtml(imagePath(m.qr))+'" alt="Payment QR">'+details+'</div>':details)+help;
  afDirectGuide();
  // Presentation only: fit the text to the available column while preserving the exact stored values.
