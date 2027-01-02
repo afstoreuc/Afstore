@@ -2406,37 +2406,65 @@ function afMountCode(code){
 }
 const afReceiptLogo=new Image();
 afReceiptLogo.src='/af-media/af-logo-dark.webp?v=logo2';
+const afWalletHeaders={};
+let afVisibleReceipt;
+function afReceiptHeader(light){
+ const mode=light?'light':'dark';
+ if(afWalletHeaders[mode])return afWalletHeaders[mode];
+ const header=afWalletHeaders[mode]=new Image();
+ header.onload=header.onerror=()=>{
+  if(afVisibleReceipt&&Q('afReceiptPopup')?.open&&document.body.classList.contains('light')===light)afReceipt(afVisibleReceipt)
+ };
+ header.src='/af-media/af-wallet-mail-'+mode+'-v1.png';
+ return header
+}
 function afReceipt(r){
  if(!r.tid){afReceiptById(r.id);return}
  const d=Q('afReceiptPopup'),canvas=Q('afReceiptPaper'),ctx=canvas.getContext('2d');
+ afVisibleReceipt=r;
+ const light=document.body.classList.contains('light');
+ if(!d.afThemeWatch){
+  d.afThemeWatch=new MutationObserver(()=>{if(d.open&&afVisibleReceipt&&d.afLight!==document.body.classList.contains('light'))afReceipt(afVisibleReceipt)});
+  d.addEventListener('close',()=>{d.afThemeWatch.disconnect();afVisibleReceipt=null})
+ }
+ d.afLight=light;d.afThemeWatch.observe(document.body,{attributes:true,attributeFilter:['class']});
+ const afReceiptBanner=afReceiptHeader(light);
  const stamp=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true})+' PKT';
- const money=awMoney(Number(r.amount)),ink='#241d12',gold='#ffd062',muted='#716654';
+ const money=awMoney(Number(r.amount)),ink=light?'#24201a':'#f8f5ef',gold=light?'#865600':'#ffda74',muted=light?'#716654':'#d0c7b8';
  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
  function label(str,x,y,size,color=ink,align='left',weight=600,max=920){
-  ctx.font=weight+' '+size+'px system-ui, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(str),x,y,max)
+  ctx.font=(weight>=700?700:weight)+' '+size+'px system-ui, sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(String(str),x,y,max)
  }
  function dot(x,y,rad,color){ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
- rect(0,0,1080,1350,'#fffcf4');rect(0,0,1080,146,'#1a1814');rect(0,146,1080,6,gold);
- const save=Q('afReceiptSave');save.disabled=true;
- const drawBrand=()=>{ctx.drawImage(afReceiptLogo,52,5,136,136);save.disabled=false};
- if(afReceiptLogo.complete&&afReceiptLogo.naturalWidth)drawBrand();
- else {afReceiptLogo.onload=drawBrand;afReceiptLogo.onerror=()=>{save.disabled=false};afReceiptLogo.src='/af-media/af-logo-dark.webp?v=logo2'}label('AF Wallet',1010,91,39,'#fff','right');
- ctx.save();ctx.translate(540,696);ctx.rotate(-Math.PI/6);label('AF TOP-UPS',0,40,145,'rgba(132,87,10,0.13)','center',900,1100);ctx.restore();
- dot(540,257,67,'#dff5e9');dot(540,257,53,'#087b51');
+ const bg=light?'#ffffff':'#111318',line=light?'#ddcfb6':'#6e5425';
+ canvas.height=1680;rect(0,0,1080,1680,bg);rect(0,0,1080,476,light?'#fff':'#111111');
+ const ready=afReceiptBanner.complete&&afReceiptBanner.naturalWidth>0;
+ Q('afReceiptSave').disabled=!afReceiptBanner.complete;
+ if(ready)ctx.drawImage(afReceiptBanner,0,0,1080,336);
+ else if(afReceiptLogo.complete&&afReceiptLogo.naturalWidth)ctx.drawImage(afReceiptLogo,394,18,292,292);
+ else label('AF Wallet',540,190,60,gold,'center',800);
+ ctx.save();ctx.textAlign='center';ctx.fillStyle=gold;ctx.font='italic 900 48px Arial, sans-serif';ctx.fillText('AF TOP-UPS',540,377);
+ ctx.font='bold 21px Arial, sans-serif';ctx.fillStyle=light?'#302716':'#eee8d6';ctx.letterSpacing='4px';ctx.fillText('AF WALLET',540,415);
+ ctx.letterSpacing='0px';ctx.fillStyle=light?'#795313':'#d7b65f';ctx.font='500 23px Arial, sans-serif';ctx.fillText('Secure · Fast · Trusted',540,456);ctx.restore();
+ rect(0,476,1080,5,'#dba52d');
+ ctx.save();ctx.translate(0,330);
+ ctx.save();ctx.translate(540,696);ctx.rotate(-Math.PI/6);label('AF TOP-UPS',0,40,145,light?'rgba(132,87,10,0.13)':'rgba(255,215,120,.11)','center',900,1100);ctx.restore();
+ dot(540,257,67,light?'#dff5e9':'#153b31');dot(540,257,53,'#087b51');
  ctx.beginPath();ctx.moveTo(513,257);ctx.lineTo(533,277);ctx.lineTo(569,236);ctx.strokeStyle='#ffffff';ctx.lineWidth=11;ctx.lineCap='round';ctx.stroke();
- label(r.kind==='credit'?'Wallet credited':'Transfer successful',540,389,48,'#086a47','center',700);
+ label(r.kind==='credit'?'Wallet credited':'Transfer successful',540,389,48,light?'#086a47':'#70e4b0','center',700);
  label(money,540,508,100,ink,'center',800);
- for(let x=64;x<1010;x+=27)rect(x,568,14,3,'#cbbd9f');
+ for(let x=64;x<1010;x+=27)rect(x,568,14,3,line);
  function person(y,role,name,code){
   const clean=(name||'AF customer').trim().replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'');
-  dot(124,y,54,'#ffdf85');label(Array.from(clean)[0]?.toUpperCase()||'A',124,y+18,51,ink,'center',750,82);
+  dot(124,y,54,'#ffdf85');label(Array.from(clean)[0]?.toUpperCase()||'A',124,y+18,51,'#251b0c','center',750,82);
   label(role,210,y-12,34,muted);label(clean,210,y+45,43,ink,'left',750,490);label(code,1010,y+16,38,ink,'right',600,290)
  }
  person(674,r.kind==='credit'?'Deposit via':'Sender',r.senderName,r.sender);person(844,'Receiver',r.receiverName,r.receiver);
- rect(68,945,944,2,'#ddcfb6');
+ rect(68,945,944,2,line);
  label('Date & time',68,1024,35,muted);label(stamp,1010,1024,36,ink,'right',600,655);
  label('TID',68,1150,38,muted);label(r.tid,1010,1150,48,ink,'right',750,780);
- rect(0,1233,1080,117,'#f7eacb');label('www.aftopups.com',540,1307,38,ink,'center',700);
+ rect(0,1233,1080,117,light?'#fff4d6':'#211d15');label('www.aftopups.com',540,1307,38,ink,'center',700);
+ ctx.restore();
  canvas.setAttribute('aria-label',[r.kind==='credit'?'Wallet credited':'Transfer successful',money,r.senderName,r.sender,r.receiverName,r.receiver,stamp,r.tid].join(' · '));
  Q('afReceiptSave').onclick=()=>{const link=document.createElement('a');link.download='AF-Wallet-'+r.tid+'.png';link.href=canvas.toDataURL('image/png');document.body.append(link);link.click();link.remove()};
  if(!d.open)d.showModal();d.scrollTop=0;
@@ -4752,4 +4780,4 @@ body.light #afReceiptPopup{background:#fffaf0;color:#221904}
 #afReceiptPopup button{border:1px solid #c59838;color:inherit;background:transparent;padding:12px 16px;font-weight:bold;border-radius:10px;cursor:pointer}
 #afReceiptPopup #afReceiptSave{flex:1;background:#ffcc52;color:#261b05!important}
 </style>
-<dialog id="afReceiptPopup" aria-label="AF Wallet transfer receipt"><canvas width="1080" height="1350" id="afReceiptPaper" role="img"></canvas><footer><button type="button" onclick="Q('afReceiptPopup').close()">Close</button><button type="button" id="afReceiptSave">Save receipt PNG</button></footer></dialog></body></html>
+<dialog id="afReceiptPopup" aria-label="AF Wallet transfer receipt"><canvas width="1080" height="1680" id="afReceiptPaper" role="img"></canvas><footer><button type="button" onclick="Q('afReceiptPopup').close()">Close</button><button type="button" id="afReceiptSave">Save receipt PNG</button></footer></dialog></body></html>
