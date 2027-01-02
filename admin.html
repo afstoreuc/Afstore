@@ -2050,6 +2050,37 @@ async function afwAdmin(op='admin',arg={}){
  const timer=setInterval(async()=>{if(!box.isConnected||panelKey!=='Payments'||!access.admin){clearInterval(timer);return}const r=await supabaseClient.rpc('afw_api',{op:'rates'});paint(r.data)},60000);
  el('awRefresh').onclick=()=>afwAdmin();
  el('awSave').onclick=()=>afwAdmin('save',{wallet:el('awLive').checked,crypto:el('acLive').checked,Bybit:el('awBy').value.trim(),Binance:el('awBin').value.trim()});
+ const localBox=document.createElement('section');box.prepend(localBox);
+ async function localQueue(action='list',arg={}){
+ const {data:rows,error}=await supabaseClient.rpc('afw_local',{op:action,arg});
+ if(!box.isConnected||!access.admin)return;
+ if(error){alert(error.code==='23505'?'Duplicate transaction or screenshot':error.message);return}
+ localBox.replaceChildren();const title=document.createElement('h3');title.textContent='AF Wallet · Local deposits ('+rows.length+')';localBox.append(title);
+ for(const row of rows){
+ const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=row.provider+' · '+row.dest+' · Rs. '+row.amount+' · '+new Date(row.created).toLocaleString();localBox.append(line);
+ const proof=document.createElement('button');proof.type='button';proof.textContent='View proof';localBox.append(proof);
+ const link=document.createElement('a');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;localBox.append(link);
+ proof.onclick=async()=>{
+ const {data,error}=await supabaseClient.storage.from('Screenshot').createSignedUrl(row.proof,300);
+ if(error||!data?.signedUrl){alert('Could not open screenshot');return}
+ const img=document.createElement('img');img.style.cssText='display:block;max-width:100%;max-height:350px;object-fit:contain';img.alt='Wallet deposit proof';img.src=link.href=data.signedUrl;link.replaceChildren(img);link.hidden=false
+ };
+ for(const act of ['approve','reject']){
+ const b=document.createElement('button');b.type='button';b.textContent=act==='approve'?'Verify & credit':'Reject';localBox.append(b);
+ b.onclick=async()=>{
+ const params={id:row.id};
+ if(act==='approve'){
+ if(link.hidden){alert('Check the screenshot and the receiving account first.');return}
+ params.tid=window.prompt('Enter full TID from the receiving account. Check it matches the screenshot.');if(!params.tid)return;
+ params.amount=window.prompt('Enter exact PKR received');if(!params.amount)return;
+ if(!window.confirm('Credit Rs. '+row.amount+' to this wallet after verifying receipt?'))return
+ }else if(!window.confirm('Reject this wallet deposit?'))return;
+ b.disabled=true;try{await localQueue(act,params)}finally{b.disabled=false}
+ }
+ }
+ }
+ }
+ await localQueue();
  for(const r of c.queue||[]){
  const line=document.createElement('p');line.style.overflowWrap='anywhere';line.textContent=[r.provider,'UID '+r.dest,r.units+' USDT','Rate '+(r.rate||'legacy'),'Rs. '+r.amount,'TID '+r.tid,new Date(r.at_time).toLocaleString()].join(' · ');box.append(line);
  for(const op of ['approve','reject']){const b=document.createElement('button');b.type='button';b.textContent=op==='approve'?'Verify & credit':'Reject';b.onclick=()=>{
